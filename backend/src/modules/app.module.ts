@@ -16,6 +16,7 @@ import { BULLMQ_ROOT_OPTIONS } from '../libs/bullmq.config';
 import dataSource from '../libs/typeorm.config';
 import { AdminModule } from './admin/admin.module';
 import { GenresModule } from './genres/genres.module';
+import { BooksModule } from './books/books.module';
 import { AuthModule } from './auth/auth.module';
 import { HealthCheckModule } from './health-check/health-check.module';
 import { PublishersModule } from './publishers/publishers.module';
@@ -52,6 +53,7 @@ import { UsersModule } from './users/users.module';
     SubscriptionsModule,
     PublishersModule,
     GenresModule,
+    BooksModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

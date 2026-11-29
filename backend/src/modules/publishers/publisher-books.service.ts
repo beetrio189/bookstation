@@ -47,7 +47,7 @@ export interface PublisherBookItem {
 
 export interface PublisherBookDetail extends PublisherBookItem {
   description: string | null;
-  publishedYear: number | null;
+  publishingDecisionDate: string;
   updatedAt: Date;
 }
 
@@ -215,7 +215,7 @@ export class PublisherBooksService {
             slug: await this.freeSlug(manager, dto.title),
             description: dto.description || null,
             contributors: toContributors(dto.contributors),
-            publishedYear: dto.publishedYear ?? null,
+            publishingDecisionDate: dto.publishingDecisionDate,
             coverPublicId: dto.coverPublicId ?? null,
           }),
         );
@@ -272,7 +272,6 @@ export class PublisherBooksService {
         let changed = false;
 
         const description = dto.description || null;
-        const publishedYear = dto.publishedYear ?? null;
         const coverPublicId = dto.coverPublicId ?? null;
         const contributors = toContributors(dto.contributors);
 
@@ -287,8 +286,8 @@ export class PublisherBooksService {
           changed = true;
         }
 
-        if (publishedYear !== book.publishedYear) {
-          book.publishedYear = publishedYear;
+        if (dto.publishingDecisionDate !== book.publishingDecisionDate) {
+          book.publishingDecisionDate = dto.publishingDecisionDate;
           changed = true;
         }
 
@@ -379,7 +378,10 @@ export class PublisherBooksService {
   ): Promise<PublisherBookDetail> {
     const book = await this.selectBooks(publisherId)
       .addSelect('book.description', 'description')
-      .addSelect('book.published_year', 'publishedYear')
+      .addSelect(
+        "to_char(book.publishing_decision_date, 'YYYY-MM-DD')",
+        'publishingDecisionDate',
+      )
       .addSelect('book.updated_at', 'updatedAt')
       .andWhere('book.id = :id', { id })
       .getRawOne<PublisherBookDetail>();

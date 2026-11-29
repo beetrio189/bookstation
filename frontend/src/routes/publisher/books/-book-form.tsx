@@ -14,7 +14,11 @@ import {
   BOOK_TITLE_MAX_LENGTH,
   CONTRIBUTOR_NAME_MAX_LENGTH,
   CONTRIBUTORS_MAX,
+  formatDateInput,
   NOTE_MAX_LENGTH,
+  toDisplayDate,
+  todayInVietnam,
+  toIsoDate,
   type Contributor,
   type PublisherBookDetail,
 } from "@/lib/books";
@@ -43,7 +47,7 @@ interface Errors {
   contributors?: string;
   names?: Record<number, string>;
   genres?: string;
-  year?: string;
+  decisionDate?: string;
   cover?: string;
   form?: string;
 }
@@ -53,7 +57,7 @@ interface Values {
   title: string;
   description: string | null;
   contributors: Contributor[];
-  publishedYear: number | null;
+  publishingDecisionDate: string | null;
   genreIds: string[];
   coverPublicId: string | null;
 }
@@ -62,7 +66,7 @@ const valuesOf = (book: PublisherBookDetail): Values => ({
   title: book.title,
   description: book.description ?? null,
   contributors: book.contributors.map(({ name, role }) => ({ name, role })),
-  publishedYear: book.publishedYear ?? null,
+  publishingDecisionDate: book.publishingDecisionDate,
   genreIds: book.genres.map((genre) => genre.id),
   coverPublicId: book.coverPublicId ?? null,
 });
@@ -72,7 +76,7 @@ const isSameBook = (before: Values, after: Values) =>
   after.title === before.title &&
   after.description === before.description &&
   JSON.stringify(after.contributors) === JSON.stringify(before.contributors) &&
-  after.publishedYear === before.publishedYear &&
+  after.publishingDecisionDate === before.publishingDecisionDate &&
   after.coverPublicId === before.coverPublicId &&
   after.genreIds.length === before.genreIds.length &&
   after.genreIds.every((id) => before.genreIds.includes(id));
@@ -94,7 +98,9 @@ export function BookForm({ book }: { book?: PublisherBookDetail }) {
   const [genreIds, setGenreIds] = useState(
     () => book?.genres.map((genre) => genre.id) ?? [],
   );
-  const [year, setYear] = useState(book?.publishedYear?.toString() ?? "");
+  const [decisionDate, setDecisionDate] = useState(
+    book ? toDisplayDate(book.publishingDecisionDate) : "",
+  );
   const [description, setDescription] = useState(book?.description ?? "");
   const [note, setNote] = useState("");
   const [cover, setCover] = useState(book?.coverPublicId ?? null);
@@ -113,7 +119,7 @@ export function BookForm({ book }: { book?: PublisherBookDetail }) {
       name: normalizeText(name),
       role,
     })),
-    publishedYear: year.trim() === "" ? null : Number(year.trim()),
+    publishingDecisionDate: toIsoDate(decisionDate),
     genreIds,
     coverPublicId: cover,
   };
@@ -122,8 +128,6 @@ export function BookForm({ book }: { book?: PublisherBookDetail }) {
   const validate = (): Errors => {
     const found: Errors = {};
     const names: Record<number, string> = {};
-    const currentYear = new Date().getFullYear();
-    const yearText = year.trim();
 
     if (!values.title) found.title = "Tên sách không được để trống";
     contributors.forEach((row, i) => {
@@ -136,10 +140,12 @@ export function BookForm({ book }: { book?: PublisherBookDetail }) {
       found.contributors = "Cần ít nhất một tác giả";
     }
     if (genreIds.length === 0) found.genres = "Chọn ít nhất một thể loại";
-    if (yearText && (!/^\d{1,4}$/.test(yearText) || Number(yearText) < 1)) {
-      found.year = "Năm xuất bản không hợp lệ";
-    } else if (yearText && Number(yearText) > currentYear) {
-      found.year = "Năm xuất bản không được lớn hơn năm hiện tại";
+    if (!decisionDate) {
+      found.decisionDate = "Vui lòng nhập ngày quyết định xuất bản";
+    } else if (!values.publishingDecisionDate) {
+      found.decisionDate = "Ngày quyết định xuất bản không hợp lệ";
+    } else if (values.publishingDecisionDate > todayInVietnam()) {
+      found.decisionDate = "Ngày quyết định xuất bản không được sau hôm nay";
     }
 
     return found;
@@ -169,10 +175,8 @@ export function BookForm({ book }: { book?: PublisherBookDetail }) {
       title: values.title,
       contributors: values.contributors,
       genreIds,
+      publishingDecisionDate: values.publishingDecisionDate,
       ...(values.description && { description: values.description }),
-      ...(values.publishedYear !== null && {
-        publishedYear: values.publishedYear,
-      }),
       ...(cover && { coverPublicId: cover }),
       ...(trimmedNote && { note: trimmedNote }),
     };
@@ -376,19 +380,19 @@ export function BookForm({ book }: { book?: PublisherBookDetail }) {
             />
           </div>
 
-          <div className="sm:max-w-75">
+          <div className="sm:max-w-105">
             <BoxedInput
-              id={`${id}-year`}
-              label="Năm xuất bản (không bắt buộc)"
-              placeholder={`VD: ${new Date().getFullYear()}`}
+              id={`${id}-decision-date`}
+              label="Ngày quyết định xuất bản"
+              placeholder="dd/mm/yyyy"
               inputMode="numeric"
-              maxLength={4}
-              value={year}
+              maxLength={10}
+              value={decisionDate}
               onChange={(event) => {
-                setYear(event.target.value.replace(/\D/g, ""));
-                clearError("year");
+                setDecisionDate(formatDateInput(event.target.value));
+                clearError("decisionDate");
               }}
-              error={errors.year}
+              error={errors.decisionDate}
             />
           </div>
 

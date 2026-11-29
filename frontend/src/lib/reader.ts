@@ -1,9 +1,8 @@
 import { api } from "@/lib/api";
+import { coverUrl } from "@/lib/books";
+import { imageUrl } from "@/lib/cloudinary";
 import { normalizeName } from "@/lib/moderators";
-import {
-  MOCK_BOOKS,
-  MOCK_PUBLISHERS,
-} from "@/lib/reader-mock";
+import { MOCK_BOOKS, MOCK_PUBLISHERS } from "@/lib/reader-mock";
 
 // Dữ liệu cho khu độc giả. Backend bỏ trường null nên trường có thể thiếu là tùy chọn.
 
@@ -82,3 +81,100 @@ export async function searchCatalog(keyword: string): Promise<SearchResult> {
 // Số ngày còn lại của khảo sát, làm tròn lên ("Còn 1 ngày" khi chỉ còn vài giờ)
 export const daysLeft = (endsAt: string) =>
   Math.max(0, Math.ceil((Date.parse(endsAt) - Date.now()) / 86_400_000));
+
+// Một cuốn trong GET /api/books/newest (BE bỏ trường null)
+export interface NewestBook extends BookSummary {
+  publisherName: string;
+  // 300 ký tự đầu của mô tả; sách không có mô tả thì không có
+  description?: string;
+}
+
+// Vị trí cuốn cuối trang trước (ngày QĐXB, id), BE trả ở `next`
+export interface NewestBooksPosition {
+  afterDate: string;
+  afterId: string;
+}
+
+export interface BookPage {
+  books: NewestBook[];
+  // Không có là đã hết sách
+  next?: NewestBooksPosition;
+}
+
+/** Sách mới nhất theo ngày quyết định xuất bản, mỗi lần 10 cuốn; after = `next` của lần trước */
+export async function fetchNewestBooks(
+  after?: NewestBooksPosition,
+): Promise<BookPage> {
+  const query = after ? `?${new URLSearchParams({ ...after }).toString()}` : "";
+  const { items, next } = await api<{
+    items: {
+      id: string;
+      slug: string;
+      title: string;
+      description?: string;
+      coverPublicId?: string;
+      authors: string[];
+      publisherName: string;
+      ratingAvg?: number;
+      ratingCount: number;
+    }[];
+    next?: NewestBooksPosition;
+  }>(`/books/newest${query}`);
+
+  return {
+    books: items.map(({ coverPublicId, ...book }) => ({
+      ...book,
+      coverUrl: coverUrl(coverPublicId, "card"),
+    })),
+    next,
+  };
+}
+
+export interface FeaturedPublisher {
+  publisher: Pick<
+    PublisherSummary,
+    "id" | "slug" | "publisherName" | "logoUrl"
+  >;
+  books: BookSummary[];
+}
+
+/**
+ * Hàng "Sách mới từ NXB …" (GET /api/publishers/featured): một NXB bốc thăm theo trọng số
+ * gói, kèm 7 sách mới nhất. Không NXB nào đủ điều kiện thì BE trả {} → null (ẩn hàng).
+ */
+export async function fetchFeaturedPublisher(): Promise<FeaturedPublisher | null> {
+  const { publisher, books } = await api<{
+    publisher?: {
+      id: string;
+      slug: string;
+      name: string;
+      logoPublicId?: string;
+    };
+    books?: {
+      id: string;
+      slug: string;
+      title: string;
+      coverPublicId?: string;
+      authors: string[];
+      ratingAvg?: number;
+      ratingCount: number;
+    }[];
+  }>("/publishers/featured");
+
+  if (!publisher || !books) {
+    return null;
+  }
+
+  return {
+    publisher: {
+      id: publisher.id,
+      slug: publisher.slug,
+      publisherName: publisher.name,
+      logoUrl: imageUrl(publisher.logoPublicId, "logoSmall"),
+    },
+    books: books.map(({ coverPublicId, ...book }) => ({
+      ...book,
+      coverUrl: coverUrl(coverPublicId, "card"),
+    })),
+  };
+}

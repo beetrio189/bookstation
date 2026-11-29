@@ -38,8 +38,9 @@ export class Book {
   @Column({ type: 'jsonb' })
   contributors: Contributor[];
 
-  @Column({ name: 'published_year', type: 'smallint', nullable: true })
-  publishedYear: number | null;
+  // Ngày quyết định xuất bản (YYYY-MM-DD), dùng để xếp "Sách mới"
+  @Column({ name: 'publishing_decision_date', type: 'date' })
+  publishingDecisionDate: string;
 
   // public_id ảnh bìa trên Cloudinary; FE tự ghép URL kèm cỡ ảnh
   @Column({ name: 'cover_public_id', type: 'text', nullable: true })

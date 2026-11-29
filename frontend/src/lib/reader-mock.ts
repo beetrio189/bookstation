@@ -67,16 +67,6 @@ export const MOCK_TOP_RATED: BookSummary[] = [
   B.nhiepChinh,
 ];
 
-export const MOCK_NEWEST: BookSummary[] = [
-  B.tinhGiac,
-  B.acQuy,
-  B.khiAnh,
-  B.khoiNguon,
-  B.karamazov,
-  B.sunAlsoRises,
-  B.cuaDo,
-];
-
 // Chưa có logo: hiện chữ viết tắt trên nền màu (PublisherLogo)
 export const MOCK_PUBLISHERS: PublisherSummary[] = [
   "Kim Đồng",

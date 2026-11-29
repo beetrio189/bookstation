@@ -24,6 +24,7 @@ import { Route as ResendVerificationIndexRouteImport } from './routes/resend-ver
 import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/index'
 import { Route as ResetPasswordDoneRouteImport } from './routes/reset-password/done'
 import { Route as VerifyEmailIndexRouteImport } from './routes/verify-email/index'
+import { Route as ReaderBooksNewestRouteImport } from './routes/_reader/books/newest'
 import { Route as ReaderPlansIndexRouteImport } from './routes/_reader/plans/index'
 import { Route as AdminGenresIndexRouteImport } from './routes/admin/genres/index'
 import { Route as AdminModeratorsIndexRouteImport } from './routes/admin/moderators/index'
@@ -118,6 +119,11 @@ const VerifyEmailIndexRoute = VerifyEmailIndexRouteImport.update({
   id: '/verify-email/',
   path: '/verify-email/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ReaderBooksNewestRoute = ReaderBooksNewestRouteImport.update({
+  id: '/books/newest',
+  path: '/books/newest',
+  getParentRoute: () => ReaderRouteRoute,
 } as any)
 const ReaderPlansIndexRoute = ReaderPlansIndexRouteImport.update({
   id: '/plans/',
@@ -241,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/resend-verification/': typeof ResendVerificationIndexRoute
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/verify-email/': typeof VerifyEmailIndexRoute
+  '/books/newest': typeof ReaderBooksNewestRoute
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
@@ -275,6 +282,7 @@ export interface FileRoutesByTo {
   '/resend-verification': typeof ResendVerificationIndexRoute
   '/reset-password': typeof ResetPasswordIndexRoute
   '/verify-email': typeof VerifyEmailIndexRoute
+  '/books/newest': typeof ReaderBooksNewestRoute
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
@@ -313,6 +321,7 @@ export interface FileRoutesById {
   '/resend-verification/': typeof ResendVerificationIndexRoute
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/verify-email/': typeof VerifyEmailIndexRoute
+  '/_reader/books/newest': typeof ReaderBooksNewestRoute
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
@@ -351,6 +360,7 @@ export interface FileRouteTypes {
     | '/resend-verification/'
     | '/reset-password/'
     | '/verify-email/'
+    | '/books/newest'
     | '/admin/moderators/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
@@ -385,6 +395,7 @@ export interface FileRouteTypes {
     | '/resend-verification'
     | '/reset-password'
     | '/verify-email'
+    | '/books/newest'
     | '/admin/moderators/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
@@ -422,6 +433,7 @@ export interface FileRouteTypes {
     | '/resend-verification/'
     | '/reset-password/'
     | '/verify-email/'
+    | '/_reader/books/newest'
     | '/admin/moderators/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
@@ -568,6 +580,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyEmailIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_reader/books/newest': {
+      id: '/_reader/books/newest'
+      path: '/books/newest'
+      fullPath: '/books/newest'
+      preLoaderRoute: typeof ReaderBooksNewestRouteImport
+      parentRoute: typeof ReaderRouteRoute
+    }
     '/_reader/plans/': {
       id: '/_reader/plans/'
       path: '/plans'
@@ -713,11 +732,13 @@ declare module '@tanstack/react-router' {
 
 interface ReaderRouteRouteChildren {
   ReaderIndexRoute: typeof ReaderIndexRoute
+  ReaderBooksNewestRoute: typeof ReaderBooksNewestRoute
   ReaderPlansIndexRoute: typeof ReaderPlansIndexRoute
 }
 
 const ReaderRouteRouteChildren: ReaderRouteRouteChildren = {
   ReaderIndexRoute: ReaderIndexRoute,
+  ReaderBooksNewestRoute: ReaderBooksNewestRoute,
   ReaderPlansIndexRoute: ReaderPlansIndexRoute,
 }
 

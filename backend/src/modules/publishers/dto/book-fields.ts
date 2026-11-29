@@ -1,8 +1,12 @@
+import { applyDecorators } from '@nestjs/common';
 import { Transform, Type } from 'class-transformer';
 import {
+  IsDefined,
   IsEnum,
+  IsISO8601,
   IsNotEmpty,
   IsString,
+  Matches,
   MaxLength,
   ValidateBy,
 } from 'class-validator';
@@ -56,12 +60,27 @@ export const HasAuthor = () =>
     },
   });
 
-export const IsNotFutureYear = () =>
-  ValidateBy({
-    name: 'isNotFutureYear',
-    validator: {
-      validate: (value: unknown) =>
-        typeof value === 'number' && value <= new Date().getFullYear(),
-      defaultMessage: () => 'Năm xuất bản không được lớn hơn năm hiện tại',
-    },
-  });
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Hôm nay theo giờ Việt Nam, dạng YYYY-MM-DD (so chuỗi được) */
+const todayInVietnam = () =>
+  new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+
+/** Ngày quyết định xuất bản: bắt buộc, dạng YYYY-MM-DD, ngày có thật, không sau hôm nay */
+export const IsDecisionDate = () =>
+  applyDecorators(
+    IsDefined({ message: 'Vui lòng nhập ngày quyết định xuất bản' }),
+    Matches(DATE_ONLY, { message: 'Ngày quyết định xuất bản không hợp lệ' }),
+    IsISO8601(
+      { strict: true },
+      { message: 'Ngày quyết định xuất bản không hợp lệ' },
+    ),
+    ValidateBy({
+      name: 'isNotFutureDate',
+      validator: {
+        validate: (value: unknown) =>
+          typeof value === 'string' && value <= todayInVietnam(),
+        defaultMessage: () => 'Ngày quyết định xuất bản không được sau hôm nay',
+      },
+    }),
+  );

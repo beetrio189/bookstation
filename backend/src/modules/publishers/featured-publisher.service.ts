@@ -2,7 +2,8 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import Redis from 'ioredis';
 import { DataSource } from 'typeorm';
 import { UserStatus } from '../../utils/enums/user-status.enum';
-import { Book, ContributorRole } from '../books/entities/book.entity';
+import { BOOK_CARD_COLUMNS, BookCard, toBookCard } from '../books/book-card';
+import { Book } from '../books/entities/book.entity';
 import { REDIS_CLIENT } from '../redis/redis.module';
 import { ACTIVE_PERIOD } from '../subscriptions/plan-subscribers';
 
@@ -17,15 +18,7 @@ export interface FeaturedPublisher {
     slug: string;
     logoPublicId: string | null;
   };
-  books?: {
-    id: string;
-    slug: string;
-    title: string;
-    coverPublicId: string | null;
-    authors: string[];
-    ratingAvg: number | null;
-    ratingCount: number;
-  }[];
+  books?: BookCard[];
 }
 
 /**
@@ -131,35 +124,17 @@ export class FeaturedPublisherService {
     return undefined;
   }
 
-  /** 7 sách mới nhất (index books (publisher_id, created_at DESC)); authors = tên người có role author */
+  /** 7 sách mới nhất theo ngày quyết định xuất bản (index books (publisher_id, publishing_decision_date DESC, id DESC)); authors = tên người có role author */
   private async newestBooks(
     publisherId: string,
   ): Promise<NonNullable<FeaturedPublisher['books']>> {
     const books = await this.dataSource.manager.find(Book, {
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        coverPublicId: true,
-        contributors: true,
-        ratingAvg: true,
-        ratingCount: true,
-      },
+      select: [...BOOK_CARD_COLUMNS],
       where: { publisherId },
-      order: { createdAt: 'DESC', id: 'DESC' },
+      order: { publishingDecisionDate: 'DESC', id: 'DESC' },
       take: BOOKS_LIMIT,
     });
 
-    return books.map((book) => ({
-      id: book.id,
-      slug: book.slug,
-      title: book.title,
-      coverPublicId: book.coverPublicId,
-      authors: book.contributors
-        .filter((c) => c.role === ContributorRole.AUTHOR)
-        .map((c) => c.name),
-      ratingAvg: book.ratingAvg,
-      ratingCount: book.ratingCount,
-    }));
+    return books.map(toBookCard);
   }
 }

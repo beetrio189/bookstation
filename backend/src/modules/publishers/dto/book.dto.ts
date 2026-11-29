@@ -3,13 +3,11 @@ import {
   ArrayMinSize,
   ArrayUnique,
   IsArray,
-  IsInt,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
   MaxLength,
-  Min,
   ValidateNested,
   IsNotEmpty,
 } from 'class-validator';
@@ -24,7 +22,7 @@ import {
   ContributorType,
   CONTRIBUTORS_MAX,
   HasAuthor,
-  IsNotFutureYear,
+  IsDecisionDate,
   LowercaseList,
   TrimText,
 } from './book-fields';
@@ -52,11 +50,8 @@ export class BookDto extends ActionNoteDto {
   @IsArray({ message: 'Người đóng góp không hợp lệ' })
   contributors: ContributorDto[];
 
-  @IsNotFutureYear()
-  @Min(1, { message: 'Năm xuất bản không hợp lệ' })
-  @IsInt({ message: 'Năm xuất bản không hợp lệ' })
-  @IsOptional()
-  publishedYear?: number;
+  @IsDecisionDate()
+  publishingDecisionDate: string;
 
   @LowercaseList()
   @IsUUID('all', { each: true, message: 'Thể loại không hợp lệ' })

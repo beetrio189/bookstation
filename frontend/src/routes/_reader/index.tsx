@@ -1,14 +1,18 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BookCard } from "@/components/reader/book-card";
 import { PublisherLogo } from "@/components/reader/publisher-logo";
 import { ScrollRow } from "@/components/reader/scroll-row";
 import { SurveyCard } from "@/components/reader/survey-card";
-import type { BookSummary } from "@/lib/reader";
+import {
+  fetchFeaturedPublisher,
+  fetchNewestBooks,
+  type BookSummary,
+  type FeaturedPublisher,
+} from "@/lib/reader";
 import {
   MOCK_GENRES,
-  MOCK_NEWEST,
   MOCK_PUBLISHERS,
   MOCK_SURVEYS,
   MOCK_TOP_RATED,
@@ -16,6 +20,9 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_reader/")({ component: Home });
+
+// Số sách mỗi hàng ở trang chủ
+const HOME_ROW_SIZE = 6;
 
 // Lề trái/phải chung với header
 const GUTTER = "px-4 md:px-10 2xl:px-25";
@@ -28,20 +35,32 @@ const SCROLL_ROW = cn(
 
 function Section({
   title,
+  seeAllTo,
   children,
 }: {
   title: string;
+  // Trang "Xem tất cả"; chưa có trang thì để chữ, không bấm được
+  seeAllTo?: "/books/newest";
   children: ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-3.5 md:gap-7.5">
       <div className={cn("flex items-center justify-between gap-4", GUTTER)}>
         <h2 className="text-xl font-bold uppercase md:text-[28px]">{title}</h2>
-        {/* Trang "xem tất cả" chưa có */}
-        <span className="flex shrink-0 items-center text-sm font-semibold text-primary md:text-lg">
-          Xem tất cả
-          <ChevronRight className="size-4 md:size-5" />
-        </span>
+        {seeAllTo ? (
+          <Link
+            to={seeAllTo}
+            className="flex shrink-0 items-center text-sm font-semibold text-primary hover:underline md:text-lg"
+          >
+            Xem tất cả
+            <ChevronRight className="size-4 md:size-5" />
+          </Link>
+        ) : (
+          <span className="flex shrink-0 items-center text-sm font-semibold text-primary md:text-lg">
+            Xem tất cả
+            <ChevronRight className="size-4 md:size-5" />
+          </span>
+        )}
       </div>
       {children}
     </section>
@@ -56,15 +75,67 @@ function BookRow({ books }: { books: BookSummary[] }) {
       className={cn(SCROLL_ROW, "gap-3.5 pb-3 md:gap-6 xl:gap-8")}
       arrowClassName="md:top-[132px] xl:top-[150px]"
     >
-      {books.map((book) => (
+      {books.slice(0, HOME_ROW_SIZE).map((book) => (
         <BookCard key={book.id} book={book} />
       ))}
     </ScrollRow>
   );
 }
 
-// Trang chủ độc giả (Figma "Trang chủ (mới)"). Dữ liệu đang là mock trong reader-mock.ts
+/**
+ * Figma "Sách mới từ NXB (View all)" / mobile "Sách mới từ NXB": tiêu đề có logo + tên NXB.
+ * Desktop "(Xem NXB)" đứng ngay sau tên; mobile "Xem NXB ›" màu xanh ở bên phải.
+ * Trang NXB cho độc giả chưa có nên "Xem NXB" chưa bấm được.
+ */
+function FeaturedPublisherSection({
+  featured,
+}: {
+  featured: FeaturedPublisher;
+}) {
+  return (
+    <section className="flex flex-col gap-3.5 md:gap-7.5">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-4 md:justify-start md:gap-3",
+          GUTTER,
+        )}
+      >
+        <h2 className="flex min-w-0 items-center gap-1.5 text-xl font-bold uppercase md:gap-3 md:text-[28px]">
+          <span className="shrink-0">Sách mới từ</span>
+          <PublisherLogo
+            publisher={featured.publisher}
+            className="w-6 border border-white md:w-10"
+          />
+          <span className="truncate">{featured.publisher.publisherName}</span>
+        </h2>
+        <span className="flex shrink-0 items-center text-sm font-semibold text-primary md:text-lg md:font-medium md:text-foreground">
+          <span className="md:hidden">Xem NXB</span>
+          <ChevronRight className="size-4 md:hidden" />
+          <span className="hidden md:inline">(Xem NXB)</span>
+        </span>
+      </div>
+      <BookRow books={featured.books} />
+    </section>
+  );
+}
+
+// Trang chủ độc giả (Figma "Trang chủ (mới)"). "Sách mới" và "Sách mới từ NXB" lấy từ API; các hàng khác còn là mock trong reader-mock.ts
 function Home() {
+  // null = đang tải; [] = chưa có sách hoặc lỗi → ẩn hàng
+  const [newest, setNewest] = useState<BookSummary[] | null>(null);
+  // null = đang tải, chưa có NXB nào đủ điều kiện hoặc lỗi → ẩn hàng
+  const [featured, setFeatured] = useState<FeaturedPublisher | null>(null);
+
+  useEffect(() => {
+    fetchNewestBooks()
+      // API trả 10 (trang đầu của "Xem tất cả", dùng chung cache); BookRow chỉ hiện 6
+      .then(({ books }) => setNewest(books))
+      .catch(() => setNewest([]));
+    fetchFeaturedPublisher()
+      .then(setFeatured)
+      .catch(() => setFeatured(null));
+  }, []);
+
   return (
     <div className="mx-auto flex w-full max-w-480 flex-col gap-7 pt-1 md:gap-12 md:pt-2">
       {/* Bấm thể loại chưa lọc được: trang thể loại chưa có */}
@@ -82,13 +153,17 @@ function Home() {
         ))}
       </div>
 
+      {featured && <FeaturedPublisherSection featured={featured} />}
+
       <Section title="Đánh giá cao nhất">
         <BookRow books={MOCK_TOP_RATED} />
       </Section>
 
-      <Section title="Sách mới">
-        <BookRow books={MOCK_NEWEST} />
-      </Section>
+      {newest !== null && newest.length > 0 && (
+        <Section title="Sách mới" seeAllTo="/books/newest">
+          <BookRow books={newest} />
+        </Section>
+      )}
 
       <Section title="Khảo sát đang mở">
         <div

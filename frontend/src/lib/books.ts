@@ -38,7 +38,8 @@ export interface PublisherBookPage {
 // Khớp GET /api/publisher/books/:id
 export interface PublisherBookDetail extends PublisherBookItem {
   description?: string;
-  publishedYear?: number;
+  // YYYY-MM-DD
+  publishingDecisionDate: string;
   updatedAt: string;
 }
 
@@ -149,3 +150,39 @@ export async function uploadCover(file: File): Promise<string> {
 
   return sig.publicId;
 }
+
+// Ngày quyết định xuất bản: BE nhận YYYY-MM-DD, ô nhập hiện dd/mm/yyyy
+
+/** Gõ số thì tự chèn dấu "/": "15062023" → "15/06/2023" */
+export const formatDateInput = (text: string) => {
+  const digits = text.replace(/\D/g, "").slice(0, 8);
+
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)]
+    .filter(Boolean)
+    .join("/");
+};
+
+/** "2023-06-15" → "15/06/2023" */
+export const toDisplayDate = (isoDate: string) =>
+  isoDate.split("-").reverse().join("/");
+
+/** "15/06/2023" → "2023-06-15"; sai dạng hoặc ngày không có thật (30/02) → null */
+export const toIsoDate = (displayDate: string) => {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(displayDate);
+
+  if (!match) {
+    return null;
+  }
+
+  const [, day, month, year] = match;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  const isoDate = `${year}-${month}-${day}`;
+
+  return Number(year) >= 1 && date.toISOString().slice(0, 10) === isoDate
+    ? isoDate
+    : null;
+};
+
+/** Hôm nay theo giờ Việt Nam, dạng YYYY-MM-DD (so chuỗi được), giống BE */
+export const todayInVietnam = () =>
+  new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" });
