@@ -1,7 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import Redis from 'ioredis';
 import { DataSource } from 'typeorm';
-import { UserStatus } from '../../utils/enums/user-status.enum';
 import { BOOK_CARD_COLUMNS, BookCard, toBookCard } from '../books/book-card';
 import { Book } from '../books/entities/book.entity';
 import { REDIS_CLIENT } from '../redis/redis.module';
@@ -22,12 +21,11 @@ export interface FeaturedPublisher {
 }
 
 /**
- * NXB đủ điều kiện lên hàng "Sách mới từ NXB …": tài khoản không bị khóa, đang có
- * gói trả phí còn hiệu lực (gói Free không có dòng payments), có ít nhất 1 sách.
- * $1 = trạng thái active.
+ * NXB đủ điều kiện lên hàng "Sách mới từ NXB …": đang có gói trả phí còn hiệu lực
+ * (gói Free không có dòng payments), có ít nhất 1 sách. NXB bị khóa vẫn được lên
+ * (khóa chỉ chặn đăng nhập).
  */
 const ELIGIBLE = `
-  JOIN users u ON u.id = p.user_id AND u.status = $1
   WHERE EXISTS (SELECT 1 FROM payments pm WHERE pm.publisher_id = p.id AND ${ACTIVE_PERIOD})
     AND EXISTS (SELECT 1 FROM books b WHERE b.publisher_id = p.id)`;
 
@@ -87,8 +85,8 @@ export class FeaturedPublisherService {
       NonNullable<FeaturedPublisher['publisher']>[]
     >(
       `SELECT p.id, p.publisher_name AS name, p.slug, p.logo_public_id AS "logoPublicId"
-       FROM publishers p ${ELIGIBLE} AND p.id = $2`,
-      [UserStatus.ACTIVE, id],
+       FROM publishers p ${ELIGIBLE} AND p.id = $1`,
+      [id],
     );
 
     return row;
@@ -104,10 +102,8 @@ export class FeaturedPublisherService {
     const rows = await this.dataSource.query<{ id: string; weight: number }[]>(
       `SELECT p.id, pm.featured_weight AS weight
        FROM publishers p
-       JOIN users u ON u.id = p.user_id AND u.status = $1
        JOIN payments pm ON pm.publisher_id = p.id AND ${ACTIVE_PERIOD}
        WHERE EXISTS (SELECT 1 FROM books b WHERE b.publisher_id = p.id)`,
-      [UserStatus.ACTIVE],
     );
     const total = rows.reduce((sum, row) => sum + row.weight, 0);
     const ticket = Math.random() * total;

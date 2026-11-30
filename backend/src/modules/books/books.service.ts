@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { UserStatus } from '../../utils/enums/user-status.enum';
 import { Publisher } from '../publishers/entities/publisher.entity';
-import { User } from '../users/entities/user.entity';
 import { NewestBooksQuery } from './dto/newest-books.query';
 import { TopRatedBooksQuery } from './dto/top-rated-books.query';
 import { Book, Contributor, ContributorRole } from './entities/book.entity';
@@ -65,9 +63,6 @@ export class BooksService {
       .addSelect('b.rating_score::float8', 'ratingScore')
       .addSelect('b.publishing_decision_date::text', 'publishingDecisionDate')
       .innerJoin(Publisher, 'p', 'p.id = b.publisher_id')
-      .innerJoin(User, 'u', 'u.id = p.user_id AND u.status = :active', {
-        active: UserStatus.ACTIVE,
-      })
       .orderBy('b.publishing_decision_date', 'DESC')
       .addOrderBy('b.id', 'DESC')
       .limit(PAGE_SIZE + 1);
@@ -141,9 +136,6 @@ export class BooksService {
       .addSelect('b.rating_count', 'ratingCount')
       .addSelect('b.rating_score::float8', 'ratingScore')
       .innerJoin(Publisher, 'p', 'p.id = b.publisher_id')
-      .innerJoin(User, 'u', 'u.id = p.user_id AND u.status = :active', {
-        active: UserStatus.ACTIVE,
-      })
       .orderBy('b.rating_score', 'DESC')
       .addOrderBy('b.rating_count', 'DESC')
       .addOrderBy('b.id', 'DESC')

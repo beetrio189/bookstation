@@ -53,7 +53,7 @@ describe('FeaturedPublisherService', () => {
     await expect(service.get()).resolves.toMatchObject({
       publisher: { id: winner },
     });
-    expect(query.mock.calls[1][1]).toEqual(['active', winner]);
+    expect(query.mock.calls[1][1]).toEqual([winner]);
     expect(redis.set).toHaveBeenCalledWith(
       'home:featured-publisher',
       winner,
