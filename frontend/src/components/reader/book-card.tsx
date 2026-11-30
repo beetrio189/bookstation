@@ -1,6 +1,8 @@
+import { Link } from "@tanstack/react-router";
 import { Star } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useRef, useState } from "react";
+import { DEFAULT_COVER_URL } from "@/lib/books";
 import type { BookSummary } from "@/lib/reader";
 import { cn } from "@/lib/utils";
 
@@ -21,8 +23,11 @@ export function RatingLine({
   ratingCount,
   ratingScore,
   className,
+  countClassName,
 }: Pick<BookSummary, "ratingAvg" | "ratingCount" | "ratingScore"> & {
   className?: string;
+  // Kiểu riêng cho "(312)", vd trang chi tiết: điểm to, số đánh giá nhỏ và mờ
+  countClassName?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   // Chuột: mở/đóng theo rê chuột, bấm không đóng tooltip; chạm: Popover tự bật/tắt
@@ -33,7 +38,10 @@ export function RatingLine({
   const line = (
     <>
       <Star className="size-[1em] fill-[#faa819] text-[#faa819]" />
-      {formatRating(avg)} ({ratingCount.toLocaleString("vi-VN")})
+      {formatRating(avg)}{" "}
+      <span className={countClassName}>
+        ({ratingCount.toLocaleString("vi-VN")})
+      </span>
     </>
   );
 
@@ -97,32 +105,20 @@ export function BookCover({
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = book.coverUrl;
-  const base = cn(
-    "aspect-[2/3] w-full rounded-[10px] shadow-[0_4px_20px_rgba(0,0,0,0.18)]",
-    className,
-  );
-
-  if (src && failedSrc !== src) {
-    return (
-      <img
-        src={src}
-        alt={book.title}
-        loading="lazy"
-        onError={() => setFailedSrc(src)}
-        className={cn(base, "object-cover")}
-      />
-    );
-  }
+  const hasCover = Boolean(src) && failedSrc !== src;
 
   return (
-    <div
+    <img
+      src={hasCover ? src : DEFAULT_COVER_URL}
+      alt={book.title}
+      loading="lazy"
+      onError={() => src && setFailedSrc(src)}
       className={cn(
-        base,
-        "flex items-center justify-center bg-linear-to-br from-[#e2dccb] to-[#cfc6ad] p-3 text-center text-sm font-bold text-foreground/60",
+        "aspect-[2/3] w-full rounded-[10px] object-cover shadow-[0_4px_20px_rgba(0,0,0,0.18)]",
+        !hasCover && "bg-white",
+        className,
       )}
-    >
-      {book.title}
-    </div>
+    />
   );
 }
 
@@ -130,13 +126,22 @@ export function BookCover({
 export function BookCard({ book }: { book: BookSummary }) {
   return (
     <article className="flex w-31 shrink-0 snap-start flex-col gap-2 md:w-44 xl:w-50 xl:gap-5">
-      <BookCover book={book} />
+      {/* Chỉ bìa và tên là link: dòng điểm là nút tooltip, không lồng trong link */}
+      <Link to="/books/$slug" params={{ slug: book.slug }} tabIndex={-1}>
+        <BookCover book={book} />
+      </Link>
       <div className="flex flex-col gap-0.5 xl:gap-1">
         <h3
           title={book.title}
-          className="line-clamp-2 text-sm leading-snug font-bold md:text-base xl:text-xl"
+          className="line-clamp-2 text-sm leading-snug font-bold wrap-anywhere md:text-base xl:text-xl"
         >
-          {book.title}
+          <Link
+            to="/books/$slug"
+            params={{ slug: book.slug }}
+            className="hover:underline"
+          >
+            {book.title}
+          </Link>
         </h3>
         <p className="truncate text-xs font-medium text-foreground/60 md:text-sm xl:text-lg xl:text-foreground">
           {book.authors.join(", ")}

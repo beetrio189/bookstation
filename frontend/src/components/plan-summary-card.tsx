@@ -30,12 +30,12 @@ export function PlanSummaryCard({
       <div
         className={cn("flex flex-1 flex-col gap-3.5", dimmed && "opacity-45")}
       >
-        <h3 className="text-[22px] font-bold break-words">{title}</h3>
+        <h3 className="text-[22px] font-bold wrap-anywhere">{title}</h3>
         <p className="text-[28px] font-bold text-primary">
           {formatPrice(plan.price)}
         </p>
         {plan.description && (
-          <p className="text-base font-medium break-words whitespace-pre-line text-foreground/60">
+          <p className="text-base font-medium wrap-anywhere whitespace-pre-line text-foreground/60">
             {plan.description}
           </p>
         )}

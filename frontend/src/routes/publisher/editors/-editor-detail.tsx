@@ -82,7 +82,7 @@ export function EditorDetail() {
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-8">
           <Avatar src={detail.avatarUrl} size={120} />
           <div className="flex min-w-0 flex-col gap-2.5">
-            <h1 className="text-[28px] font-bold break-words sm:text-[32px]">
+            <h1 className="text-[28px] font-bold wrap-anywhere sm:text-[32px]">
               {detail.name}
             </h1>
             <p className="text-xl font-medium break-all text-foreground/75">

@@ -102,6 +102,9 @@ const COVER_SIZES = {
   detail: "coverDetail",
 } as const;
 
+// Bìa mặc định cho sách chưa có ảnh bìa hoặc ảnh lỗi (200×300)
+export const DEFAULT_COVER_URL = "/images/default-cover.png";
+
 export const coverUrl = (
   publicId: string | undefined,
   size: keyof typeof COVER_SIZES,

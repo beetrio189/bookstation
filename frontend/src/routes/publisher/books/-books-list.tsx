@@ -10,10 +10,15 @@ import { api } from "@/lib/api";
 import {
   contributorLine,
   coverUrl,
+  DEFAULT_COVER_URL,
   type PublisherBookItem,
   type PublisherBookPage,
 } from "@/lib/books";
-import { formatDate, formatNumber, type CurrentSubscription } from "@/lib/plans";
+import {
+  formatDate,
+  formatNumber,
+  type CurrentSubscription,
+} from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import { DeleteBookDialog } from "./-delete-book-dialog";
 
@@ -33,21 +38,19 @@ const formatRating = (value: number) =>
     maximumFractionDigits: 1,
   });
 
-// Bìa 40×60 (named transformation t_cover_thumb); chưa có / lỗi ảnh thì ô xám
+// Bìa 40×60 (named transformation t_cover_thumb); chưa có / lỗi ảnh thì bìa mặc định
 function CoverThumb({ book }: { book: PublisherBookItem }) {
   const src = coverUrl(book.coverPublicId, "thumb");
   const [failed, setFailed] = useState(false);
 
-  return src && !failed ? (
+  return (
     <img
-      src={src}
+      src={src && !failed ? src : DEFAULT_COVER_URL}
       alt=""
       loading="lazy"
       onError={() => setFailed(true)}
       className="h-15 w-10 shrink-0 rounded-[4px] object-cover"
     />
-  ) : (
-    <span className="h-15 w-10 shrink-0 rounded-[4px] bg-linear-to-br from-[#e2dccb] to-[#cfc6ad]" />
   );
 }
 
@@ -68,7 +71,10 @@ export function BooksList() {
   const navigate = route.useNavigate();
   const [input, setInput] = useState(q);
   // Gắn kết quả với bộ lọc đã gọi: đổi trang / lọc thì biết dữ liệu đang hiện đã cũ
-  const [result, setResult] = useState<{ key: string; data: PublisherBookPage }>();
+  const [result, setResult] = useState<{
+    key: string;
+    data: PublisherBookPage;
+  }>();
   const [usage, setUsage] = useState<{ books: number; bookLimit: number }>();
   const [deleting, setDeleting] = useState<PublisherBookItem | null>(null);
   const key = `${page}|${q}|${genres}`;
@@ -110,7 +116,11 @@ export function BooksList() {
 
     const timer = setTimeout(() => {
       void navigate({
-        search: (prev) => ({ ...prev, q: keyword || undefined, page: undefined }),
+        search: (prev) => ({
+          ...prev,
+          q: keyword || undefined,
+          page: undefined,
+        }),
         replace: true,
       });
     }, SEARCH_DELAY_MS);
@@ -269,7 +279,10 @@ export function BooksList() {
               <span className="flex min-w-0 flex-1 basis-full items-center gap-4 sm:basis-0">
                 <CoverThumb book={book} />
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <span title={book.title} className="truncate text-lg font-bold">
+                  <span
+                    title={book.title}
+                    className="truncate text-lg font-bold"
+                  >
                     {book.title}
                   </span>
                   <span className="truncate text-[15px] font-medium text-foreground/60">
@@ -277,7 +290,10 @@ export function BooksList() {
                   </span>
                   {/* Dạng thẻ: thể loại, đánh giá, ngày thêm xếp dưới tên */}
                   <span className="flex flex-wrap items-center gap-x-2 text-[15px] font-medium text-foreground/60 xl:hidden">
-                    <span>{genreNames || "Chưa phân loại"}</span>·
+                    <span className="min-w-0 wrap-anywhere">
+                      {genreNames || "Chưa phân loại"}
+                    </span>
+                    ·
                     <Rating book={book} />·
                     <span>{formatDate(book.createdAt)}</span>
                   </span>

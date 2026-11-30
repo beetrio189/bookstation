@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { coverUrl } from "@/lib/books";
+import { type Contributor, coverUrl } from "@/lib/books";
 import { imageUrl } from "@/lib/cloudinary";
 import { normalizeName } from "@/lib/moderators";
 import { MOCK_BOOKS, MOCK_PUBLISHERS } from "@/lib/reader-mock";
@@ -210,5 +210,42 @@ export async function fetchFeaturedPublisher(): Promise<FeaturedPublisher | null
       ...book,
       coverUrl: coverUrl(coverPublicId, "card"),
     })),
+  };
+}
+
+// GET /api/books/:slug (BE bỏ trường null: không có bìa / mô tả / logo thì thiếu trường)
+export interface BookDetail {
+  id: string;
+  slug: string;
+  title: string;
+  description?: string;
+  coverUrl?: string;
+  contributors: Contributor[];
+  // YYYY-MM-DD
+  publishingDecisionDate: string;
+  ratingAvg: number;
+  ratingCount: number;
+  ratingScore: number;
+  publisher: { name: string; slug: string };
+  genres: { name: string; slug: string }[];
+}
+
+/**
+ * Chi tiết sách cho độc giả. BE trả Cache-Control: no-cache + ETag nên trình duyệt
+ * tự hỏi lại, sách không đổi thì nhận 304. Không có sách → ApiError 404.
+ */
+export async function fetchBookDetail(slug: string): Promise<BookDetail> {
+  const { coverPublicId, publisher, ...book } = await api<
+    Omit<BookDetail, "coverUrl" | "publisher"> & {
+      coverPublicId?: string;
+      // BE trả cả logo nhưng trang chi tiết không hiện logo
+      publisher: { name: string; slug: string; logoPublicId?: string };
+    }
+  >(`/books/${encodeURIComponent(slug)}`);
+
+  return {
+    ...book,
+    coverUrl: coverUrl(coverPublicId, "detail"),
+    publisher: { name: publisher.name, slug: publisher.slug },
   };
 }

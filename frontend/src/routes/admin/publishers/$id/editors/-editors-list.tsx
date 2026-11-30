@@ -60,7 +60,7 @@ export function EditorsList() {
   return (
     <>
       {back}
-      <h1 className="mt-6 text-[28px] font-bold break-words sm:text-[32px]">
+      <h1 className="mt-6 text-[28px] font-bold wrap-anywhere sm:text-[32px]">
         Biên tập viên{publisherName && ` của ${publisherName}`}
       </h1>
 

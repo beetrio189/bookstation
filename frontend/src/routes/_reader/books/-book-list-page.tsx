@@ -9,24 +9,34 @@ import type { BookListItem, BookPage } from "@/lib/reader";
 function BookRow({ book }: { book: BookListItem }) {
   return (
     <article className="flex gap-3.5 rounded-2xl bg-white p-3 md:gap-6 md:rounded-[20px] md:p-5">
-      <BookCover
-        book={book}
-        className="w-18 shrink-0 self-start rounded-lg md:w-25"
-      />
+      <Link
+        to="/books/$slug"
+        params={{ slug: book.slug }}
+        tabIndex={-1}
+        className="w-18 shrink-0 self-start md:w-25"
+      >
+        <BookCover book={book} className="rounded-lg" />
+      </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:gap-1.5">
         <h2
           title={book.title}
-          className="line-clamp-2 text-base font-bold md:text-[22px]"
+          className="line-clamp-2 text-base font-bold wrap-anywhere md:text-[22px]"
         >
-          {book.title}
+          <Link
+            to="/books/$slug"
+            params={{ slug: book.slug }}
+            className="hover:underline"
+          >
+            {book.title}
+          </Link>
         </h2>
-        <p className="text-sm font-medium text-foreground/70 md:hidden">
+        <p className="text-sm font-medium wrap-anywhere text-foreground/70 md:hidden">
           {book.authors.join(", ")}
         </p>
-        <p className="text-sm font-medium text-foreground/70 md:hidden">
+        <p className="text-sm font-medium wrap-anywhere text-foreground/70 md:hidden">
           {book.publisherName}
         </p>
-        <p className="hidden text-[17px] font-medium text-foreground/70 md:block">
+        <p className="hidden text-[17px] font-medium wrap-anywhere text-foreground/70 md:block">
           {book.authors.join(", ")} · {book.publisherName}
         </p>
         <RatingLine
@@ -36,7 +46,7 @@ function BookRow({ book }: { book: BookListItem }) {
           className="text-sm md:text-[17px]"
         />
         {book.description && (
-          <p className="hidden text-base/[1.4] font-normal text-foreground/75 md:line-clamp-3">
+          <p className="hidden text-base/[1.4] font-normal wrap-anywhere text-foreground/75 md:line-clamp-3">
             {book.description}
           </p>
         )}

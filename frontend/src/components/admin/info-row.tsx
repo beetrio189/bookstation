@@ -11,7 +11,7 @@ export function InfoRow({
   return (
     <div className="flex flex-col gap-1 sm:flex-row">
       <dt className="shrink-0 font-bold text-foreground/60 sm:w-50">{label}</dt>
-      <dd className="min-w-0 font-medium break-words">{children}</dd>
+      <dd className="min-w-0 font-medium wrap-anywhere">{children}</dd>
     </div>
   );
 }

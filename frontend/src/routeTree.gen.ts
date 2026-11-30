@@ -24,6 +24,7 @@ import { Route as ResendVerificationIndexRouteImport } from './routes/resend-ver
 import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/index'
 import { Route as ResetPasswordDoneRouteImport } from './routes/reset-password/done'
 import { Route as VerifyEmailIndexRouteImport } from './routes/verify-email/index'
+import { Route as ReaderBooksSlugRouteImport } from './routes/_reader/books/$slug'
 import { Route as ReaderBooksNewestRouteImport } from './routes/_reader/books/newest'
 import { Route as ReaderBooksTopRatedRouteImport } from './routes/_reader/books/top-rated'
 import { Route as ReaderPlansIndexRouteImport } from './routes/_reader/plans/index'
@@ -120,6 +121,11 @@ const VerifyEmailIndexRoute = VerifyEmailIndexRouteImport.update({
   id: '/verify-email/',
   path: '/verify-email/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ReaderBooksSlugRoute = ReaderBooksSlugRouteImport.update({
+  id: '/books/$slug',
+  path: '/books/$slug',
+  getParentRoute: () => ReaderRouteRoute,
 } as any)
 const ReaderBooksNewestRoute = ReaderBooksNewestRouteImport.update({
   id: '/books/newest',
@@ -253,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/resend-verification/': typeof ResendVerificationIndexRoute
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/verify-email/': typeof VerifyEmailIndexRoute
+  '/books/$slug': typeof ReaderBooksSlugRoute
   '/books/newest': typeof ReaderBooksNewestRoute
   '/books/top-rated': typeof ReaderBooksTopRatedRoute
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
@@ -289,6 +296,7 @@ export interface FileRoutesByTo {
   '/resend-verification': typeof ResendVerificationIndexRoute
   '/reset-password': typeof ResetPasswordIndexRoute
   '/verify-email': typeof VerifyEmailIndexRoute
+  '/books/$slug': typeof ReaderBooksSlugRoute
   '/books/newest': typeof ReaderBooksNewestRoute
   '/books/top-rated': typeof ReaderBooksTopRatedRoute
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
@@ -329,6 +337,7 @@ export interface FileRoutesById {
   '/resend-verification/': typeof ResendVerificationIndexRoute
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/verify-email/': typeof VerifyEmailIndexRoute
+  '/_reader/books/$slug': typeof ReaderBooksSlugRoute
   '/_reader/books/newest': typeof ReaderBooksNewestRoute
   '/_reader/books/top-rated': typeof ReaderBooksTopRatedRoute
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
@@ -369,6 +378,7 @@ export interface FileRouteTypes {
     | '/resend-verification/'
     | '/reset-password/'
     | '/verify-email/'
+    | '/books/$slug'
     | '/books/newest'
     | '/books/top-rated'
     | '/admin/moderators/$id'
@@ -405,6 +415,7 @@ export interface FileRouteTypes {
     | '/resend-verification'
     | '/reset-password'
     | '/verify-email'
+    | '/books/$slug'
     | '/books/newest'
     | '/books/top-rated'
     | '/admin/moderators/$id'
@@ -444,6 +455,7 @@ export interface FileRouteTypes {
     | '/resend-verification/'
     | '/reset-password/'
     | '/verify-email/'
+    | '/_reader/books/$slug'
     | '/_reader/books/newest'
     | '/_reader/books/top-rated'
     | '/admin/moderators/$id'
@@ -591,6 +603,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/verify-email/'
       preLoaderRoute: typeof VerifyEmailIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_reader/books/$slug': {
+      id: '/_reader/books/$slug'
+      path: '/books/$slug'
+      fullPath: '/books/$slug'
+      preLoaderRoute: typeof ReaderBooksSlugRouteImport
+      parentRoute: typeof ReaderRouteRoute
     }
     '/_reader/books/newest': {
       id: '/_reader/books/newest'
@@ -751,6 +770,7 @@ declare module '@tanstack/react-router' {
 
 interface ReaderRouteRouteChildren {
   ReaderIndexRoute: typeof ReaderIndexRoute
+  ReaderBooksSlugRoute: typeof ReaderBooksSlugRoute
   ReaderBooksNewestRoute: typeof ReaderBooksNewestRoute
   ReaderBooksTopRatedRoute: typeof ReaderBooksTopRatedRoute
   ReaderPlansIndexRoute: typeof ReaderPlansIndexRoute
@@ -758,6 +778,7 @@ interface ReaderRouteRouteChildren {
 
 const ReaderRouteRouteChildren: ReaderRouteRouteChildren = {
   ReaderIndexRoute: ReaderIndexRoute,
+  ReaderBooksSlugRoute: ReaderBooksSlugRoute,
   ReaderBooksNewestRoute: ReaderBooksNewestRoute,
   ReaderBooksTopRatedRoute: ReaderBooksTopRatedRoute,
   ReaderPlansIndexRoute: ReaderPlansIndexRoute,

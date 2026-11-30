@@ -31,7 +31,7 @@ function PlanCard({
 }) {
   return (
     <article className="flex flex-col gap-3.5 rounded-[20px] bg-white px-7 py-6.5">
-      <h3 className="text-[22px] font-bold break-words">{plan.name}</h3>
+      <h3 className="text-[22px] font-bold wrap-anywhere">{plan.name}</h3>
       <p className="text-[28px] font-bold text-primary">
         {formatPrice(plan.price)}
       </p>
@@ -41,7 +41,7 @@ function PlanCard({
         <p>Tối đa {formatNumber(plan.editorLimit)} biên tập viên</p>
       </div>
       {/* flex-1 đẩy nút xuống đáy để các thẻ cùng hàng thẳng nút */}
-      <p className="flex-1 text-base font-medium break-words whitespace-pre-line text-foreground/60">
+      <p className="flex-1 text-base font-medium wrap-anywhere whitespace-pre-line text-foreground/60">
         {plan.description}
       </p>
       <div className="flex justify-end gap-2.5">

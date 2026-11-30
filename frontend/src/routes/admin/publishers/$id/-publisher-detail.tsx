@@ -124,7 +124,7 @@ export function PublisherDetail() {
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-8">
           <Avatar src={imageUrl(detail.logoPublicId, "logoLarge")} size={120} />
           <div className="flex min-w-0 flex-col gap-2.5">
-            <h1 className="text-[28px] font-bold break-words sm:text-[32px]">
+            <h1 className="text-[28px] font-bold wrap-anywhere sm:text-[32px]">
               {detail.publisherName}
             </h1>
             <p className="text-xl font-medium break-all text-foreground/75">

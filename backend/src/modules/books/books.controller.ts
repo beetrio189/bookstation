@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Query } from '@nestjs/common';
+import { Controller, Get, Header, Param, Query } from '@nestjs/common';
 import { Public } from '../../decorators/public.decorator';
 import { BooksService } from './books.service';
 import { NewestBooksQuery } from './dto/newest-books.query';
@@ -20,5 +20,12 @@ export class BooksController {
   @Header('Cache-Control', 'public, max-age=300')
   topRated(@Query() params: TopRatedBooksQuery) {
     return this.booksService.topRated(params);
+  }
+
+  @Public()
+  @Get(':slug')
+  @Header('Cache-Control', 'no-cache')
+  findBySlug(@Param('slug') slug: string) {
+    return this.booksService.findBySlug(slug);
   }
 }

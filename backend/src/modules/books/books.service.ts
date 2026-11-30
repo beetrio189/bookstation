@@ -1,11 +1,35 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { AppException } from '../../utils/errors/app.exception';
+import { ERRORS } from '../../utils/errors/errors';
+import { Genre } from '../genres/entities/genre.entity';
 import { Publisher } from '../publishers/entities/publisher.entity';
 import { NewestBooksQuery } from './dto/newest-books.query';
 import { TopRatedBooksQuery } from './dto/top-rated-books.query';
 import { Book, Contributor, ContributorRole } from './entities/book.entity';
 
 const PAGE_SIZE = 10;
+const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const MAX_SLUG_LENGTH = 255;
+
+export interface BookDetail {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  coverPublicId: string | null;
+  contributors: Contributor[];
+  publishingDecisionDate: string;
+  ratingAvg: number;
+  ratingCount: number;
+  ratingScore: number;
+  publisher: {
+    name: string;
+    slug: string;
+    logoPublicId: string | null;
+  };
+  genres: { name: string; slug: string }[];
+}
 
 export interface NewestBooksPage {
   items: {
@@ -44,8 +68,83 @@ export class BooksService {
   constructor(private readonly dataSource: DataSource) {}
 
   /**
+   * Chi tiết sách cho độc giả (công khai). Slug sai dạng thì 404 luôn, không chạm DB.
+   * Sách của NXB bị khóa vẫn hiện. Thể loại lấy bằng query thứ hai, xếp theo tên; không có thì [].
+   */
+  async findBySlug(slug: string): Promise<BookDetail> {
+    if (slug.length > MAX_SLUG_LENGTH || !SLUG_PATTERN.test(slug)) {
+      throw new AppException(ERRORS.NOT_FOUND);
+    }
+
+    const row = await this.dataSource.manager
+      .createQueryBuilder(Book, 'b')
+      .select('b.id', 'id')
+      .addSelect('b.slug', 'slug')
+      .addSelect('b.title', 'title')
+      .addSelect('b.description', 'description')
+      .addSelect('b.cover_public_id', 'coverPublicId')
+      .addSelect('b.contributors', 'contributors')
+      .addSelect('b.publishing_decision_date::text', 'publishingDecisionDate')
+      .addSelect('b.rating_avg::float8', 'ratingAvg')
+      .addSelect('b.rating_count', 'ratingCount')
+      .addSelect('b.rating_score::float8', 'ratingScore')
+      .addSelect('p.publisher_name', 'publisherName')
+      .addSelect('p.slug', 'publisherSlug')
+      .addSelect('p.logo_public_id', 'publisherLogoPublicId')
+      .innerJoin(Publisher, 'p', 'p.id = b.publisher_id')
+      .where('b.slug = :slug', { slug })
+      .getRawOne<{
+        id: string;
+        slug: string;
+        title: string;
+        description: string | null;
+        coverPublicId: string | null;
+        contributors: Contributor[];
+        publishingDecisionDate: string;
+        ratingAvg: number;
+        ratingCount: number;
+        ratingScore: number;
+        publisherName: string;
+        publisherSlug: string;
+        publisherLogoPublicId: string | null;
+      }>();
+
+    if (!row) {
+      throw new AppException(ERRORS.NOT_FOUND);
+    }
+
+    const genres = await this.dataSource.manager
+      .createQueryBuilder(Genre, 'g')
+      .select('g.name', 'name')
+      .addSelect('g.slug', 'slug')
+      .innerJoin('book_genres', 'bg', 'bg.genre_id = g.id')
+      .where('bg.book_id = :bookId', { bookId: row.id })
+      .orderBy('g.name')
+      .getRawMany<{ name: string; slug: string }>();
+
+    return {
+      id: row.id,
+      slug: row.slug,
+      title: row.title,
+      description: row.description,
+      coverPublicId: row.coverPublicId,
+      contributors: row.contributors,
+      publishingDecisionDate: row.publishingDecisionDate,
+      ratingAvg: row.ratingAvg,
+      ratingCount: row.ratingCount,
+      ratingScore: row.ratingScore,
+      publisher: {
+        name: row.publisherName,
+        slug: row.publisherSlug,
+        logoPublicId: row.publisherLogoPublicId,
+      },
+      genres,
+    };
+  }
+
+  /**
    * Sách mới nhất theo ngày quyết định xuất bản (index (publishing_decision_date DESC,
-   * id DESC)), ẩn sách của NXB bị khóa. Phân trang keyset: lấy dư 1 cuốn để biết còn
+   * id DESC)), kể cả sách của NXB bị khóa. Phân trang keyset: lấy dư 1 cuốn để biết còn
    * trang sau không; trang sau là các cuốn đứng sau (ngày, id) của cuốn cuối.
    */
   async newest(params: NewestBooksQuery): Promise<NewestBooksPage> {
@@ -119,8 +218,8 @@ export class BooksService {
   /**
    * Sách đánh giá cao nhất theo trung bình Bayes rating_score (job hằng tuần tính lại),
    * cùng điểm thì sách nhiều đánh giá hơn trước (index (rating_score DESC, rating_count
-   * DESC, id DESC)). Sách chưa có đánh giá (score 0) vẫn lấy, nằm cuối; ẩn sách của NXB
-   * bị khóa. Keyset như newest; rating_score của vị trí trả dạng chuỗi x.xx.
+   * DESC, id DESC)). Sách chưa có đánh giá (score 0) vẫn lấy, nằm cuối; sách của NXB
+   * bị khóa vẫn hiện. Keyset như newest; rating_score của vị trí trả dạng chuỗi x.xx.
    */
   async topRated(params: TopRatedBooksQuery): Promise<TopRatedBooksPage> {
     const query = this.dataSource.manager
