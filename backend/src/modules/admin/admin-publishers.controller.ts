@@ -16,13 +16,13 @@ import type { AuthUser } from '../../utils/types/auth-user';
 import { CreatePublisherDto } from './dto/create-publisher.dto';
 import { SearchPageQuery } from '../../utils/dto/search-page.query';
 import { RequiredNoteDto } from './dto/required-note.dto';
-import { PublishersService } from './publishers.service';
+import { AdminPublishersService } from './admin-publishers.service';
 
 // Admin và KDV làm được mọi thao tác trên NXB, trừ xóa (chỉ admin). :id là publishers.id
 @Roles(RoleCode.ADMIN, RoleCode.MODERATOR)
 @Controller('admin/publishers')
-export class PublishersController {
-  constructor(private readonly publishersService: PublishersService) {}
+export class AdminPublishersController {
+  constructor(private readonly publishersService: AdminPublishersService) {}
 
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreatePublisherDto) {

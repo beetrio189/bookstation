@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { QueryFailedError, Repository } from 'typeorm';
-import { PlansService } from '../../../src/modules/admin/plans.service';
+import { AdminPlansService } from '../../../src/modules/admin/admin-plans.service';
 import { MailQueueService } from '../../../src/modules/mail/mail-queue.service';
 import { Plan } from '../../../src/modules/subscriptions/entities/plan.entity';
 import { SystemLog } from '../../../src/modules/system-logs/entities/system-log.entity';
@@ -42,7 +42,7 @@ const FREE = {
   editorLimit: 0,
 };
 
-describe('PlansService', () => {
+describe('AdminPlansService', () => {
   // Query builder giả: mọi hàm nối chuỗi trả lại chính nó
   const queryBuilder = {
     getRawMany: jest.fn(),
@@ -76,7 +76,7 @@ describe('PlansService', () => {
     enqueuePlanUpdated: jest.fn(),
     enqueuePlanDeletedNotices: jest.fn(),
   };
-  const service = new PlansService(
+  const service = new AdminPlansService(
     {
       manager,
       createQueryBuilder: jest.fn(() => queryBuilder),

@@ -1,17 +1,17 @@
 import { DataSource, EntityManager } from 'typeorm';
 import { MailQueueService } from '../../../src/modules/mail/mail-queue.service';
 import * as paymentSuccess from '../../../src/modules/subscriptions/payment-success';
-import { SepayIpnService } from '../../../src/modules/subscriptions/sepay-ipn.service';
+import { SubscriptionSepayIpnService } from '../../../src/modules/subscriptions/subscription-sepay-ipn.service';
 import { PaymentStatus } from '../../../src/utils/enums/payment-status.enum';
 import { ERRORS } from '../../../src/utils/errors/errors';
 
-describe('SepayIpnService', () => {
+describe('SubscriptionSepayIpnService', () => {
   const manager = {} as EntityManager;
   const dataSource = {
     transaction: jest.fn((run: (m: EntityManager) => unknown) => run(manager)),
   } as unknown as DataSource;
   const mailQueueService = { enqueuePaymentReceipt: jest.fn() };
-  const service = new SepayIpnService(
+  const service = new SubscriptionSepayIpnService(
     dataSource,
     mailQueueService as unknown as MailQueueService,
   );

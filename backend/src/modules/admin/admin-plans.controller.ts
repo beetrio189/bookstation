@@ -15,12 +15,12 @@ import type { AuthUser } from '../../utils/types/auth-user';
 import { RequiredNoteDto } from './dto/required-note.dto';
 import { CreatePlanDto } from './dto/create-plan.dto';
 import { UpdatePlanDto } from './dto/update-plan.dto';
-import { PlansService } from './plans.service';
+import { AdminPlansService } from './admin-plans.service';
 
 @Roles(RoleCode.ADMIN)
 @Controller('admin/plans')
-export class PlansController {
-  constructor(private readonly plansService: PlansService) {}
+export class AdminPlansController {
+  constructor(private readonly plansService: AdminPlansService) {}
 
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreatePlanDto) {

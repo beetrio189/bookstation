@@ -1,6 +1,6 @@
 import Redis from 'ioredis';
 import { Repository } from 'typeorm';
-import { EditorsService } from '../../../src/modules/admin/editors.service';
+import { AdminEditorsService } from '../../../src/modules/admin/admin-editors.service';
 import { RefreshToken } from '../../../src/modules/auth/entities/refresh-token.entity';
 import { MailQueueService } from '../../../src/modules/mail/mail-queue.service';
 import { Editor } from '../../../src/modules/publishers/entities/editor.entity';
@@ -20,7 +20,7 @@ const TARGET = {
   status: UserStatus.ACTIVE,
 };
 
-describe('EditorsService', () => {
+describe('AdminEditorsService', () => {
   const queryBuilder = { getRawOne: jest.fn() } as Record<string, jest.Mock>;
   for (const method of [
     'leftJoin',
@@ -46,7 +46,7 @@ describe('EditorsService', () => {
   );
   const mailQueueService = { enqueueAccountPasswordResetEmail: jest.fn() };
   const redis = { incr: jest.fn(), expire: jest.fn(), decr: jest.fn() };
-  const service = new EditorsService(
+  const service = new AdminEditorsService(
     { manager } as unknown as Repository<Editor>,
     mailQueueService as unknown as MailQueueService,
     redis as unknown as Redis,

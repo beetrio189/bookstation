@@ -1,14 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Star } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { BookCover, RatingLine } from "@/components/reader/book-card";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { type ContributorRole, toDisplayDate } from "@/lib/books";
 import { type BookDetail, fetchBookDetail } from "@/lib/reader";
 import { getRole } from "@/lib/session";
-import { cn } from "@/lib/utils";
+import { ReviewSection, StarPicker, useMyReview } from "./-book-reviews";
 
 export const Route = createFileRoute("/_reader/books/$slug")({
   component: BookDetailPage,
@@ -28,13 +27,11 @@ const ROLE_LABEL: Record<ContributorRole, string> = {
   illustrator: "Minh họa",
 };
 
-const STARS = [1, 2, 3, 4, 5];
 const DESCRIPTION_PREVIEW_LENGTH = 300;
 
 /**
  * Chi tiết sách (Figma "Chi tiết sách", kiểu Goodreads): cột trái bìa + chấm điểm (trôi
  * theo khi cuộn trên desktop), cột phải thông tin, mô tả, thể loại, đánh giá.
- * Chưa có API đánh giá: chọn sao / gửi đánh giá chưa lưu được.
  */
 function BookDetailPage() {
   const { slug } = Route.useParams();
@@ -110,28 +107,36 @@ function BookDetailPage() {
     );
   }
 
-  // key = slug: sang sách khác thì số sao đang chọn về 0
+  // key = slug: sang sách khác thì đánh giá, bản nháp và điểm tải lại từ đầu
   return <BookDetailView key={slug} book={result.book} />;
 }
 
 function BookDetailView({ book }: { book: BookDetail }) {
-  // Số sao đang chọn, dùng chung cho hàng sao dưới bìa và ô "Đánh giá của bạn"
-  const [rating, setRating] = useState(0);
+  // Điểm sách: viết/sửa/xóa đánh giá xong thì lấy điểm mới BE trả về
+  const [rating, setRating] = useState({
+    ratingAvg: book.ratingAvg,
+    ratingCount: book.ratingCount,
+    ratingScore: book.ratingScore,
+  });
   const reviewBoxRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  // Khu độc giả chỉ có khách và độc giả (role khác bị đưa về khu của mình)
   const isGuest = getRole() === null;
+  const my = useMyReview(book.id, !isGuest, setRating);
 
-  // Sao dưới bìa: khách thì đi đăng nhập; độc giả thì chọn sẵn và cuộn tới ô đánh giá
+  // Sao dưới bìa: khách thì đi đăng nhập; độc giả thì gửi luôn (hoặc chọn sao trong ô
+  // đang soạn dở rồi cuộn tới ô)
   const rateFromCover = (value: number) => {
     if (isGuest) {
       void navigate({ to: "/login" });
       return;
     }
-    setRating(value);
-    reviewBoxRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
+    if (my.rateFromCover(value)) {
+      reviewBoxRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }
   };
 
   return (
@@ -153,8 +158,9 @@ function BookDetailView({ book }: { book: BookDetail }) {
           <BookCover book={book} className="w-50 md:w-75" />
           <div className="flex flex-col items-center gap-1 md:gap-2">
             <StarPicker
-              value={rating}
+              value={my.coverRating}
               onChange={rateFromCover}
+              disabled={my.isSaving}
               className="size-8 md:size-9.5"
             />
             <p className="text-[15px] font-medium text-foreground/80 md:text-lg">
@@ -169,9 +175,9 @@ function BookDetailView({ book }: { book: BookDetail }) {
           </h1>
           <ContributorLine book={book} />
           <RatingLine
-            ratingAvg={book.ratingAvg}
-            ratingCount={book.ratingCount}
-            ratingScore={book.ratingScore}
+            ratingAvg={rating.ratingAvg}
+            ratingCount={rating.ratingCount}
+            ratingScore={rating.ratingScore}
             className="text-2xl font-bold md:text-[32px]"
             countClassName="text-base font-medium text-foreground/60 md:text-xl"
           />
@@ -209,10 +215,9 @@ function BookDetailView({ book }: { book: BookDetail }) {
 
           <ReviewSection
             ref={reviewBoxRef}
-            ratingCount={book.ratingCount}
+            bookId={book.id}
             isGuest={isGuest}
-            rating={rating}
-            onRatingChange={setRating}
+            my={my}
           />
         </div>
       </div>
@@ -270,137 +275,6 @@ function Description({ text }: { text: string }) {
         </button>
       )}
     </div>
-  );
-}
-
-// Hàng 5 sao chọn điểm; rê chuột thì sáng tới sao đang trỏ
-function StarPicker({
-  value,
-  onChange,
-  className,
-}: {
-  value: number;
-  onChange: (value: number) => void;
-  className?: string;
-}) {
-  const [hovered, setHovered] = useState(0);
-  const shown = hovered || value;
-
-  return (
-    <div className="flex gap-1.5 md:gap-2" onPointerLeave={() => setHovered(0)}>
-      {STARS.map((star) => (
-        <button
-          key={star}
-          type="button"
-          aria-label={`${star} sao`}
-          onPointerEnter={(event) => {
-            if (event.pointerType === "mouse") setHovered(star);
-          }}
-          onClick={() => onChange(star)}
-          className="rounded outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-        >
-          <Star
-            className={cn(
-              "text-[#faa819]",
-              star <= shown && "fill-[#faa819]",
-              className,
-            )}
-            strokeWidth={1.5}
-          />
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/**
- * Thẻ "Đánh giá (n)": ô "Đánh giá của bạn" (khách thì mời đăng nhập) và danh sách.
- * Khu độc giả chỉ có khách và độc giả (role khác bị đưa về khu của mình).
- */
-function ReviewSection({
-  ref,
-  ratingCount,
-  isGuest,
-  rating,
-  onRatingChange,
-}: {
-  ref: React.Ref<HTMLDivElement>;
-  ratingCount: number;
-  isGuest: boolean;
-  rating: number;
-  onRatingChange: (value: number) => void;
-}) {
-  const [comment, setComment] = useState("");
-
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
-
-    if (rating === 0) {
-      toast.error("Vui lòng chọn số sao");
-      return;
-    }
-
-    // TODO: gọi API đánh giá khi BE có
-    toast.info("Chức năng đánh giá đang được hoàn thiện");
-  };
-
-  return (
-    <section className="mt-3 flex flex-col gap-2 rounded-2xl bg-white p-4 md:mt-5 md:rounded-[20px] md:p-8">
-      <h2 className="text-lg font-bold md:text-2xl">
-        Đánh giá ({ratingCount.toLocaleString("vi-VN")})
-      </h2>
-
-      <div
-        ref={ref}
-        className="rounded-xl bg-cream/50 p-3.5 md:rounded-2xl md:p-5"
-      >
-        {isGuest ? (
-          <div className="flex flex-col items-start gap-3 md:flex-row md:items-center md:justify-between">
-            <p className="text-[15px] font-semibold md:text-lg">
-              Đăng nhập để viết đánh giá
-            </p>
-            <Button
-              asChild
-              className="h-10 rounded-[10px] px-5 text-base font-bold"
-            >
-              <Link to="/login">Đăng nhập</Link>
-            </Button>
-          </div>
-        ) : (
-          <form onSubmit={submit} className="flex flex-col gap-2.5 md:gap-3">
-            <p className="text-[15px] font-semibold md:text-lg">
-              Đánh giá của bạn
-            </p>
-            <StarPicker
-              value={rating}
-              onChange={onRatingChange}
-              className="size-7"
-            />
-            <textarea
-              value={comment}
-              onChange={(event) => setComment(event.target.value)}
-              placeholder="Viết cảm nhận của bạn (không bắt buộc)…"
-              rows={4}
-              className="w-full resize-y rounded-[10px] border border-foreground/15 bg-white px-3 py-3 text-sm font-medium outline-none placeholder:text-foreground/45 focus-visible:border-primary md:px-4 md:py-3.5 md:text-base"
-            />
-            <div className="flex justify-end">
-              <Button
-                type="submit"
-                className="h-11 w-full rounded-[10px] px-6 text-base font-bold md:w-auto md:text-lg"
-              >
-                Gửi đánh giá
-              </Button>
-            </div>
-          </form>
-        )}
-      </div>
-
-      {ratingCount === 0 && (
-        <p className="py-6 text-center text-[15px] font-medium text-foreground/60 md:text-base">
-          Chưa có đánh giá nào. Hãy là người đầu tiên!
-        </p>
-      )}
-    </section>
   );
 }
 

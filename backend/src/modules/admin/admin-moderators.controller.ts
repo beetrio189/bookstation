@@ -14,11 +14,11 @@ import { RoleCode } from '../../utils/enums/role-code.enum';
 import type { AuthUser } from '../../utils/types/auth-user';
 import { ActionNoteDto } from './dto/action-note.dto';
 import { CreateModeratorDto } from './dto/create-moderator.dto';
-import { ModeratorsService } from './moderators.service';
+import { AdminModeratorsService } from './admin-moderators.service';
 
 @Controller('admin/moderators')
-export class ModeratorsController {
-  constructor(private readonly moderatorsService: ModeratorsService) {}
+export class AdminModeratorsController {
+  constructor(private readonly moderatorsService: AdminModeratorsService) {}
 
   @Roles(RoleCode.ADMIN)
   @Post()

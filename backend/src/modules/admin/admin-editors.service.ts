@@ -45,8 +45,8 @@ interface LockedEditor {
  * tạo biên tập viên): xem, xóa hẳn, đặt lại mật khẩu. :id là editors.id.
  */
 @Injectable()
-export class EditorsService {
-  private readonly logger = new Logger(EditorsService.name);
+export class AdminEditorsService {
+  private readonly logger = new Logger(AdminEditorsService.name);
   private readonly resetQuota: PasswordResetQuota;
 
   constructor(

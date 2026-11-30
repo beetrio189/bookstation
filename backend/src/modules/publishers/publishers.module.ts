@@ -1,5 +1,5 @@
-import { FeaturedPublisherController } from './featured-publisher.controller';
-import { FeaturedPublisherService } from './featured-publisher.service';
+import { PublisherFeaturedController } from './publisher-featured.controller';
+import { PublisherFeaturedService } from './publisher-featured.service';
 import { Module } from '@nestjs/common';
 import { CoverQueueModule } from '../cover/cover-queue.module';
 import { MailQueueModule } from '../mail/mail-queue.module';
@@ -18,7 +18,7 @@ import { PublisherSubscriptionService } from './publisher-subscription.service';
 @Module({
   imports: [MailQueueModule, CoverQueueModule],
   controllers: [
-    FeaturedPublisherController,
+    PublisherFeaturedController,
     PublisherSubscriptionController,
     PublisherPlansController,
     PublisherPaymentsController,
@@ -26,7 +26,7 @@ import { PublisherSubscriptionService } from './publisher-subscription.service';
     PublisherBooksController,
   ],
   providers: [
-    FeaturedPublisherService,
+    PublisherFeaturedService,
     PublisherSubscriptionService,
     PublisherPlansService,
     PublisherPaymentsService,

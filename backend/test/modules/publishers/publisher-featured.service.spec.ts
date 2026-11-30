@@ -1,12 +1,12 @@
 import Redis from 'ioredis';
 import { DataSource } from 'typeorm';
-import { FeaturedPublisherService } from '../../../src/modules/publishers/featured-publisher.service';
+import { PublisherFeaturedService } from '../../../src/modules/publishers/publisher-featured.service';
 
-describe('FeaturedPublisherService', () => {
+describe('PublisherFeaturedService', () => {
   const query = jest.fn();
   const find = jest.fn();
   const redis = { get: jest.fn(), set: jest.fn(), del: jest.fn() };
-  const service = new FeaturedPublisherService(
+  const service = new PublisherFeaturedService(
     { query, manager: { find } } as unknown as DataSource,
     redis as unknown as Redis,
   );

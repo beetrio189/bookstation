@@ -30,8 +30,8 @@ const ELIGIBLE = `
     AND EXISTS (SELECT 1 FROM books b WHERE b.publisher_id = p.id)`;
 
 @Injectable()
-export class FeaturedPublisherService {
-  private readonly logger = new Logger(FeaturedPublisherService.name);
+export class PublisherFeaturedService {
+  private readonly logger = new Logger(PublisherFeaturedService.name);
 
   constructor(
     private readonly dataSource: DataSource,

@@ -1,0 +1,364 @@
+import { DataSource, QueryFailedError } from 'typeorm';
+import { BookReviewsService } from '../../../src/modules/books/book-reviews.service';
+import { BookReviewSort } from '../../../src/modules/books/dto/book-reviews.query';
+import { ERRORS } from '../../../src/utils/errors/errors';
+
+describe('BookReviewsService', () => {
+  const queryBuilder = { getRawMany: jest.fn() } as Record<string, jest.Mock>;
+  for (const method of [
+    'select',
+    'addSelect',
+    'innerJoin',
+    'where',
+    'andWhere',
+    'orderBy',
+    'limit',
+  ]) {
+    queryBuilder[method] = jest.fn(() => queryBuilder);
+  }
+  const manager = {
+    existsBy: jest.fn(),
+    findOne: jest.fn(),
+    query: jest.fn(),
+    create: jest.fn((_entity: unknown, values: object) => values),
+    save: jest.fn(),
+    delete: jest.fn(),
+    createQueryBuilder: jest.fn(() => queryBuilder),
+  };
+  const service = new BookReviewsService({
+    manager,
+    transaction: jest.fn((work: (m: typeof manager) => unknown) =>
+      work(manager),
+    ),
+  } as unknown as DataSource);
+
+  const bookId = '00000000-0000-7000-8000-00000000b00c';
+  const createdAt = new Date('2026-11-30T01:00:00Z');
+  const rowOf = (i: number) => ({
+    id: `0000000${i}-0000-7000-8000-000000000000`,
+    rating: 5,
+    comment: `Hay ${i}`,
+    createdAt,
+    updatedAt: createdAt,
+    userId: `0000000${i}-0000-7000-8000-00000000a5e7`,
+    userName: `Độc giả ${i}`,
+    userAvatarUrl: null,
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    manager.existsBy.mockResolvedValue(true);
+  });
+
+  it('returns 10 newest commented reviews and the id of the 10th when there are more', async () => {
+    queryBuilder.getRawMany.mockResolvedValue(
+      Array.from({ length: 11 }, (_, i) => rowOf(i)),
+    );
+
+    const page = await service.list(bookId, {});
+
+    expect(page.reviews).toHaveLength(10);
+    expect(page.reviews[0]).toEqual({
+      id: '00000000-0000-7000-8000-000000000000',
+      rating: 5,
+      comment: 'Hay 0',
+      createdAt,
+      updatedAt: createdAt,
+      user: {
+        id: '00000000-0000-7000-8000-00000000a5e7',
+        name: 'Độc giả 0',
+        avatarUrl: null,
+      },
+    });
+    expect(page.next).toEqual({
+      afterId: '00000009-0000-7000-8000-000000000000',
+    });
+    expect(queryBuilder.where).toHaveBeenCalledWith('r.book_id = :bookId', {
+      bookId,
+    });
+    expect(queryBuilder.andWhere).toHaveBeenCalledTimes(1);
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('r.comment IS NOT NULL');
+    expect(queryBuilder.orderBy).toHaveBeenCalledWith('r.id', 'DESC');
+    expect(queryBuilder.limit).toHaveBeenCalledWith(11);
+  });
+
+  it('filters by rating and reads after the given id, newest first', async () => {
+    queryBuilder.getRawMany.mockResolvedValue([rowOf(1)]);
+
+    const page = await service.list(bookId, {
+      sort: BookReviewSort.NEWEST,
+      rating: 3,
+      afterId: '00000009-0000-7000-8000-000000000000',
+    });
+
+    expect(page.next).toBeUndefined();
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('r.rating = :rating', {
+      rating: 3,
+    });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('r.id < :afterId', {
+      afterId: '00000009-0000-7000-8000-000000000000',
+    });
+  });
+
+  it('reads oldest first after the given id', async () => {
+    queryBuilder.getRawMany.mockResolvedValue([]);
+
+    const page = await service.list(bookId, {
+      sort: BookReviewSort.OLDEST,
+      afterId: '00000001-0000-7000-8000-000000000000',
+    });
+
+    expect(page).toEqual({ reviews: [] });
+    expect(queryBuilder.orderBy).toHaveBeenCalledWith('r.id', 'ASC');
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('r.id > :afterId', {
+      afterId: '00000001-0000-7000-8000-000000000000',
+    });
+  });
+
+  describe('findMine', () => {
+    const userId = '00000000-0000-7000-8000-00000000a5e7';
+
+    it("returns the reader's own review, including a star-only one", async () => {
+      const review = {
+        id: '00000001-0000-7000-8000-000000000000',
+        rating: 4,
+        comment: null,
+        createdAt,
+        updatedAt: createdAt,
+      };
+      manager.findOne.mockResolvedValue(review);
+
+      await expect(service.findMine(userId, bookId)).resolves.toEqual(review);
+      expect(manager.findOne).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ where: { userId, bookId } }),
+      );
+    });
+
+    it('returns {} when the reader has not reviewed the book', async () => {
+      manager.findOne.mockResolvedValue(null);
+
+      await expect(service.findMine(userId, bookId)).resolves.toEqual({});
+      expect(manager.existsBy).not.toHaveBeenCalled();
+    });
+  });
+
+  it('throws NOT_FOUND without listing when the book does not exist', async () => {
+    manager.existsBy.mockResolvedValue(false);
+
+    await expect(service.list(bookId, {})).rejects.toMatchObject({
+      code: ERRORS.NOT_FOUND.code,
+    });
+    expect(manager.createQueryBuilder).not.toHaveBeenCalled();
+  });
+
+  describe('create', () => {
+    const userId = '00000000-0000-7000-8000-00000000a5e7';
+    const book = { ratingAvg: 4.5, ratingCount: 2, ratingScore: 3.86 };
+
+    it('adds the stars to the book, saves the review and returns the new rating', async () => {
+      manager.query.mockResolvedValue([[book], 1]);
+      manager.save.mockImplementation((review: object) =>
+        Promise.resolve({
+          ...review,
+          id: '00000001-0000-7000-8000-000000000000',
+          createdAt,
+          updatedAt: createdAt,
+        }),
+      );
+
+      const saved = await service.create(userId, bookId, {
+        rating: 5,
+        comment: 'Hay',
+      });
+
+      expect(manager.query).toHaveBeenCalledWith(expect.any(String), [
+        bookId,
+        5,
+        1,
+      ]);
+      expect(manager.save).toHaveBeenCalledWith({
+        userId,
+        bookId,
+        rating: 5,
+        comment: 'Hay',
+      });
+      expect(saved).toEqual({
+        review: {
+          id: '00000001-0000-7000-8000-000000000000',
+          rating: 5,
+          comment: 'Hay',
+          createdAt,
+          updatedAt: createdAt,
+        },
+        book,
+      });
+    });
+
+    it('stores an empty comment as null', async () => {
+      manager.query.mockResolvedValue([[book], 1]);
+      manager.save.mockImplementation((review: object) =>
+        Promise.resolve(review),
+      );
+
+      await service.create(userId, bookId, { rating: 3, comment: '' });
+
+      expect(manager.save).toHaveBeenCalledWith(
+        expect.objectContaining({ comment: null }),
+      );
+    });
+
+    it('throws NOT_FOUND when the book does not exist', async () => {
+      manager.query.mockResolvedValue([[], 0]);
+
+      await expect(
+        service.create(userId, bookId, { rating: 5 }),
+      ).rejects.toMatchObject({ code: ERRORS.NOT_FOUND.code });
+      expect(manager.save).not.toHaveBeenCalled();
+    });
+
+    it('throws REVIEW_ALREADY_EXISTS when the reader already reviewed the book', async () => {
+      manager.query.mockResolvedValue([[book], 1]);
+      manager.save.mockRejectedValue(
+        new QueryFailedError(
+          'INSERT',
+          [],
+          Object.assign(new Error(), { code: '23505' }),
+        ),
+      );
+
+      await expect(
+        service.create(userId, bookId, { rating: 5 }),
+      ).rejects.toMatchObject({ code: ERRORS.REVIEW_ALREADY_EXISTS.code });
+    });
+  });
+
+  describe('update', () => {
+    const userId = '00000000-0000-7000-8000-00000000a5e7';
+    const book = { ratingAvg: 4, ratingCount: 2, ratingScore: 3.43 };
+    const existing = () => ({
+      id: '00000001-0000-7000-8000-000000000000',
+      userId,
+      bookId,
+      rating: 5,
+      comment: 'Hay' as string | null,
+      createdAt,
+      updatedAt: createdAt,
+    });
+
+    it('applies the star difference to the book and saves the review', async () => {
+      manager.findOne.mockResolvedValueOnce(existing());
+      manager.query.mockResolvedValue([[book], 1]);
+      manager.save.mockImplementation((review: object) =>
+        Promise.resolve(review),
+      );
+
+      const saved = await service.update(userId, bookId, {
+        rating: 3,
+        comment: 'Bình thường',
+      });
+
+      expect(manager.findOne).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          where: { userId, bookId },
+          lock: { mode: 'pessimistic_write' },
+        }),
+      );
+      expect(manager.query).toHaveBeenCalledWith(expect.any(String), [
+        bookId,
+        -2,
+        0,
+      ]);
+      expect(manager.save).toHaveBeenCalledWith(
+        expect.objectContaining({ rating: 3, comment: 'Bình thường' }),
+      );
+      expect(saved.book).toEqual(book);
+      expect(saved.review).toMatchObject({ rating: 3, comment: 'Bình thường' });
+    });
+
+    it('only reads the book rating when the stars stay the same', async () => {
+      manager.findOne
+        .mockResolvedValueOnce(existing())
+        .mockResolvedValueOnce(book);
+      manager.save.mockImplementation((review: object) =>
+        Promise.resolve(review),
+      );
+
+      const saved = await service.update(userId, bookId, { rating: 5 });
+
+      expect(manager.query).not.toHaveBeenCalled();
+      expect(manager.save).toHaveBeenCalledWith(
+        expect.objectContaining({ rating: 5, comment: null }),
+      );
+      expect(saved.book).toEqual(book);
+    });
+
+    it('writes nothing when the review is unchanged', async () => {
+      manager.findOne
+        .mockResolvedValueOnce(existing())
+        .mockResolvedValueOnce(book);
+
+      const saved = await service.update(userId, bookId, {
+        rating: 5,
+        comment: 'Hay',
+      });
+
+      expect(manager.query).not.toHaveBeenCalled();
+      expect(manager.save).not.toHaveBeenCalled();
+      expect(saved.review.updatedAt).toBe(createdAt);
+    });
+
+    it('throws NOT_FOUND when the reader has not reviewed the book', async () => {
+      manager.findOne.mockResolvedValueOnce(null);
+
+      await expect(
+        service.update(userId, bookId, { rating: 4 }),
+      ).rejects.toMatchObject({ code: ERRORS.NOT_FOUND.code });
+      expect(manager.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('remove', () => {
+    const userId = '00000000-0000-7000-8000-00000000a5e7';
+    const review = {
+      id: '00000001-0000-7000-8000-000000000000',
+      userId,
+      bookId,
+      rating: 4,
+    };
+
+    it('deletes the review and takes its stars and count off the book', async () => {
+      const book = { ratingAvg: 0, ratingCount: 0, ratingScore: 0 };
+      manager.findOne.mockResolvedValueOnce(review);
+      manager.query.mockResolvedValue([[book], 1]);
+
+      await expect(service.remove(userId, bookId)).resolves.toEqual({ book });
+      expect(manager.findOne).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          where: { userId, bookId },
+          lock: { mode: 'pessimistic_write' },
+        }),
+      );
+      expect(manager.delete).toHaveBeenCalledWith(expect.anything(), {
+        id: review.id,
+      });
+      expect(manager.query).toHaveBeenCalledWith(expect.any(String), [
+        bookId,
+        -4,
+        -1,
+      ]);
+    });
+
+    it('throws NOT_FOUND when there is no review to delete', async () => {
+      manager.findOne.mockResolvedValueOnce(null);
+
+      await expect(service.remove(userId, bookId)).rejects.toMatchObject({
+        code: ERRORS.NOT_FOUND.code,
+      });
+      expect(manager.delete).not.toHaveBeenCalled();
+      expect(manager.query).not.toHaveBeenCalled();
+    });
+  });
+});

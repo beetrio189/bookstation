@@ -47,8 +47,8 @@ export interface ModeratorDetail {
 const BACK_OFFICE_ROLES = [RoleCode.ADMIN, RoleCode.MODERATOR];
 
 @Injectable()
-export class ModeratorsService {
-  private readonly logger = new Logger(ModeratorsService.name);
+export class AdminModeratorsService {
+  private readonly logger = new Logger(AdminModeratorsService.name);
 
   constructor(
     @InjectRepository(User)

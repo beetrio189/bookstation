@@ -38,15 +38,12 @@ export class Book {
   @Column({ type: 'jsonb' })
   contributors: Contributor[];
 
-  // Ngày quyết định xuất bản (YYYY-MM-DD), dùng để xếp "Sách mới"
   @Column({ name: 'publishing_decision_date', type: 'date' })
   publishingDecisionDate: string;
 
-  // public_id ảnh bìa trên Cloudinary; FE tự ghép URL kèm cỡ ảnh
   @Column({ name: 'cover_public_id', type: 'text', nullable: true })
   coverPublicId: string | null;
 
-  // Chưa có đánh giá thì 0 (rating_count = 0); numeric của Postgres về JS là chuỗi
   @Column({
     name: 'rating_avg',
     type: 'numeric',
@@ -63,8 +60,9 @@ export class Book {
   @Column({ name: 'rating_count', type: 'integer', default: 0 })
   ratingCount: number;
 
-  // Trung bình Bayes (C·m + rating_avg·rating_count) / (C + rating_count) để xếp
-  // "Đánh giá cao nhất"; m, C ở bảng settings, job hằng tuần tính lại
+  @Column({ name: 'rating_sum', type: 'integer', default: 0 })
+  ratingSum: number;
+
   @Column({
     name: 'rating_score',
     type: 'numeric',

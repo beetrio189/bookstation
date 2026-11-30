@@ -13,12 +13,12 @@ import { Roles } from '../../decorators/roles.decorator';
 import { RoleCode } from '../../utils/enums/role-code.enum';
 import type { AuthUser } from '../../utils/types/auth-user';
 import { RequiredNoteDto } from './dto/required-note.dto';
-import { EditorsService } from './editors.service';
+import { AdminEditorsService } from './admin-editors.service';
 
 @Roles(RoleCode.ADMIN, RoleCode.MODERATOR)
 @Controller('admin/editors')
-export class EditorsController {
-  constructor(private readonly editorsService: EditorsService) {}
+export class AdminEditorsController {
+  constructor(private readonly editorsService: AdminEditorsService) {}
 
   @Get(':id')
   findOne(@IdParam() id: string) {

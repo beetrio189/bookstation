@@ -7,11 +7,14 @@ import {
   Post,
 } from '@nestjs/common';
 import { Public } from '../../decorators/public.decorator';
-import { type SepayIpnBody, SepayIpnService } from './sepay-ipn.service';
+import {
+  type SepayIpnBody,
+  SubscriptionSepayIpnService,
+} from './subscription-sepay-ipn.service';
 
 @Controller('payments/sepay')
-export class SepayIpnController {
-  constructor(private readonly sepayIpnService: SepayIpnService) {}
+export class SubscriptionSepayIpnController {
+  constructor(private readonly sepayIpnService: SubscriptionSepayIpnService) {}
 
   @Public()
   @Post('ipn')

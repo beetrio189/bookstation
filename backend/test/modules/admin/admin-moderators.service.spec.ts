@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { EntityNotFoundError, QueryFailedError, Repository } from 'typeorm';
-import { ModeratorsService } from '../../../src/modules/admin/moderators.service';
+import { AdminModeratorsService } from '../../../src/modules/admin/admin-moderators.service';
 import { RefreshToken } from '../../../src/modules/auth/entities/refresh-token.entity';
 import { MailQueueService } from '../../../src/modules/mail/mail-queue.service';
 import { SystemLog } from '../../../src/modules/system-logs/entities/system-log.entity';
@@ -18,7 +18,7 @@ const DTO = {
 };
 const CREATED_AT = new Date('2026-11-16T03:00:00.000Z');
 
-describe('ModeratorsService', () => {
+describe('AdminModeratorsService', () => {
   // Query builder giả: mọi hàm nối chuỗi trả lại chính nó
   const queryBuilder = {
     getRawOne: jest.fn(),
@@ -60,7 +60,7 @@ describe('ModeratorsService', () => {
     enqueueAccountPasswordResetEmail: jest.fn(),
     enqueueAccountDeletedEmail: jest.fn(),
   };
-  const service = new ModeratorsService(
+  const service = new AdminModeratorsService(
     usersRepository as unknown as Repository<User>,
     mailQueueService as unknown as MailQueueService,
   );

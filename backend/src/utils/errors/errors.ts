@@ -237,4 +237,10 @@ export const ERRORS = {
     status: HttpStatus.CONFLICT,
     message: 'Đường dẫn sách vừa bị trùng, hãy thử lưu lại',
   },
+  // Mỗi độc giả một đánh giá cho mỗi sách; muốn đổi thì sửa đánh giá cũ
+  REVIEW_ALREADY_EXISTS: {
+    code: 5004,
+    status: HttpStatus.CONFLICT,
+    message: 'Bạn đã đánh giá sách này rồi',
+  },
 } as const satisfies Record<string, ErrorDefinition>;

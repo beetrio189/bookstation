@@ -103,8 +103,8 @@ const CURRENT_PAYMENT_SQL = `SELECT {col} FROM payments pm
   ORDER BY pm.period_ends_at DESC LIMIT 1`;
 
 @Injectable()
-export class PublishersService {
-  private readonly logger = new Logger(PublishersService.name);
+export class AdminPublishersService {
+  private readonly logger = new Logger(AdminPublishersService.name);
   private readonly resetQuota: PasswordResetQuota;
 
   constructor(

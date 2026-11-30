@@ -19,8 +19,8 @@ export interface SepayIpnBody {
 }
 
 @Injectable()
-export class SepayIpnService {
-  private readonly logger = new Logger(SepayIpnService.name);
+export class SubscriptionSepayIpnService {
+  private readonly logger = new Logger(SubscriptionSepayIpnService.name);
 
   constructor(
     private readonly dataSource: DataSource,

@@ -9,15 +9,15 @@ import { Plan } from '../subscriptions/entities/plan.entity';
 import { SystemLog } from '../system-logs/entities/system-log.entity';
 import { Provider } from '../users/entities/provider.entity';
 import { User } from '../users/entities/user.entity';
-import { EditorsController } from './editors.controller';
-import { EditorsService } from './editors.service';
-import { AdminGenresController } from './genres.controller';
-import { ModeratorsController } from './moderators.controller';
-import { ModeratorsService } from './moderators.service';
-import { PlansController } from './plans.controller';
-import { PlansService } from './plans.service';
-import { PublishersController } from './publishers.controller';
-import { PublishersService } from './publishers.service';
+import { AdminEditorsController } from './admin-editors.controller';
+import { AdminEditorsService } from './admin-editors.service';
+import { AdminGenresController } from './admin-genres.controller';
+import { AdminModeratorsController } from './admin-moderators.controller';
+import { AdminModeratorsService } from './admin-moderators.service';
+import { AdminPlansController } from './admin-plans.controller';
+import { AdminPlansService } from './admin-plans.service';
+import { AdminPublishersController } from './admin-publishers.controller';
+import { AdminPublishersService } from './admin-publishers.service';
 
 @Module({
   imports: [
@@ -34,17 +34,17 @@ import { PublishersService } from './publishers.service';
     GenresModule,
   ],
   controllers: [
-    ModeratorsController,
-    PublishersController,
-    EditorsController,
-    PlansController,
+    AdminModeratorsController,
+    AdminPublishersController,
+    AdminEditorsController,
+    AdminPlansController,
     AdminGenresController,
   ],
   providers: [
-    ModeratorsService,
-    PublishersService,
-    EditorsService,
-    PlansService,
+    AdminModeratorsService,
+    AdminPublishersService,
+    AdminEditorsService,
+    AdminPlansService,
   ],
 })
 export class AdminModule {}

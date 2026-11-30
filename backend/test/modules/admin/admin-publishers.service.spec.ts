@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import Redis from 'ioredis';
 import { In, QueryFailedError, Repository } from 'typeorm';
-import { PublishersService } from '../../../src/modules/admin/publishers.service';
+import { AdminPublishersService } from '../../../src/modules/admin/admin-publishers.service';
 import { RefreshToken } from '../../../src/modules/auth/entities/refresh-token.entity';
 import { MailJob } from '../../../src/modules/mail/mail-queue.constants';
 import { MailQueueService } from '../../../src/modules/mail/mail-queue.service';
@@ -36,7 +36,7 @@ const uniqueViolation = (constraint: string) =>
     constraint,
   } as unknown as Error);
 
-describe('PublishersService', () => {
+describe('AdminPublishersService', () => {
   // Query builder giả: mọi hàm nối chuỗi trả lại chính nó
   const queryBuilder = {
     getRawOne: jest.fn(),
@@ -81,7 +81,7 @@ describe('PublishersService', () => {
     enqueuePublisherStatusEmail: jest.fn(),
   };
   const redis = { incr: jest.fn(), expire: jest.fn(), decr: jest.fn() };
-  const service = new PublishersService(
+  const service = new AdminPublishersService(
     { manager } as unknown as Repository<Publisher>,
     mailQueueService as unknown as MailQueueService,
     redis as unknown as Redis,

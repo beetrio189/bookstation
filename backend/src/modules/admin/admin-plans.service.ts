@@ -58,8 +58,8 @@ const logName = ({ name, durationMonths }: PlanListItem) =>
     : `${name} (${durationMonths} tháng)`;
 
 @Injectable()
-export class PlansService {
-  private readonly logger = new Logger(PlansService.name);
+export class AdminPlansService {
+  private readonly logger = new Logger(AdminPlansService.name);
 
   constructor(
     @InjectRepository(Plan)
@@ -164,7 +164,9 @@ export class PlansService {
             throw new AppException(ERRORS.PLAN_PRICE_TOO_LOW);
           }
 
-          if ( EDITABLE_FIELDS.every((field) => values[field] === before[field] )) {
+          if (
+            EDITABLE_FIELDS.every((field) => values[field] === before[field])
+          ) {
             return { plan: before, notify: false };
           }
 
