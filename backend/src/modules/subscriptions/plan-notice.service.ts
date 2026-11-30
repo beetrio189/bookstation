@@ -1,11 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { PlanSnapshot } from '../modules/mail/mail-queue.constants';
-import { MailQueueService } from '../modules/mail/mail-queue.service';
+import { PlanSnapshot } from '../mail/mail-queue.constants';
+import { MailQueueService } from '../mail/mail-queue.service';
 import {
   findFreePlanPublishers,
   findPlanSubscribers,
-} from '../modules/subscriptions/plan-subscribers';
+} from './plan-subscribers';
 
 interface PlanRow extends PlanSnapshot {
   isFree: boolean;

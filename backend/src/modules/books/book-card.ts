@@ -7,8 +7,10 @@ export interface BookCard {
   title: string;
   coverPublicId: string | null;
   authors: string[];
-  ratingAvg: number | null;
+  ratingAvg: number;
   ratingCount: number;
+  // Trung bình Bayes (để FE hiện trong tooltip điểm)
+  ratingScore: number;
 }
 
 /** Cột của Book cần để dựng thẻ sách */
@@ -20,6 +22,7 @@ export const BOOK_CARD_COLUMNS = [
   'contributors',
   'ratingAvg',
   'ratingCount',
+  'ratingScore',
 ] as const;
 
 /** authors = tên những người đóng góp có vai trò tác giả */
@@ -35,4 +38,5 @@ export const toBookCard = (
     .map((contributor) => contributor.name),
   ratingAvg: book.ratingAvg,
   ratingCount: book.ratingCount,
+  ratingScore: book.ratingScore,
 });

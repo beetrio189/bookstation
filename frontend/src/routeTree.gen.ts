@@ -25,6 +25,7 @@ import { Route as ResetPasswordIndexRouteImport } from './routes/reset-password/
 import { Route as ResetPasswordDoneRouteImport } from './routes/reset-password/done'
 import { Route as VerifyEmailIndexRouteImport } from './routes/verify-email/index'
 import { Route as ReaderBooksNewestRouteImport } from './routes/_reader/books/newest'
+import { Route as ReaderBooksTopRatedRouteImport } from './routes/_reader/books/top-rated'
 import { Route as ReaderPlansIndexRouteImport } from './routes/_reader/plans/index'
 import { Route as AdminGenresIndexRouteImport } from './routes/admin/genres/index'
 import { Route as AdminModeratorsIndexRouteImport } from './routes/admin/moderators/index'
@@ -123,6 +124,11 @@ const VerifyEmailIndexRoute = VerifyEmailIndexRouteImport.update({
 const ReaderBooksNewestRoute = ReaderBooksNewestRouteImport.update({
   id: '/books/newest',
   path: '/books/newest',
+  getParentRoute: () => ReaderRouteRoute,
+} as any)
+const ReaderBooksTopRatedRoute = ReaderBooksTopRatedRouteImport.update({
+  id: '/books/top-rated',
+  path: '/books/top-rated',
   getParentRoute: () => ReaderRouteRoute,
 } as any)
 const ReaderPlansIndexRoute = ReaderPlansIndexRouteImport.update({
@@ -248,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/verify-email/': typeof VerifyEmailIndexRoute
   '/books/newest': typeof ReaderBooksNewestRoute
+  '/books/top-rated': typeof ReaderBooksTopRatedRoute
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
@@ -283,6 +290,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordIndexRoute
   '/verify-email': typeof VerifyEmailIndexRoute
   '/books/newest': typeof ReaderBooksNewestRoute
+  '/books/top-rated': typeof ReaderBooksTopRatedRoute
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
@@ -322,6 +330,7 @@ export interface FileRoutesById {
   '/reset-password/': typeof ResetPasswordIndexRoute
   '/verify-email/': typeof VerifyEmailIndexRoute
   '/_reader/books/newest': typeof ReaderBooksNewestRoute
+  '/_reader/books/top-rated': typeof ReaderBooksTopRatedRoute
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
@@ -361,6 +370,7 @@ export interface FileRouteTypes {
     | '/reset-password/'
     | '/verify-email/'
     | '/books/newest'
+    | '/books/top-rated'
     | '/admin/moderators/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
@@ -396,6 +406,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/verify-email'
     | '/books/newest'
+    | '/books/top-rated'
     | '/admin/moderators/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
@@ -434,6 +445,7 @@ export interface FileRouteTypes {
     | '/reset-password/'
     | '/verify-email/'
     | '/_reader/books/newest'
+    | '/_reader/books/top-rated'
     | '/admin/moderators/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
@@ -587,6 +599,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReaderBooksNewestRouteImport
       parentRoute: typeof ReaderRouteRoute
     }
+    '/_reader/books/top-rated': {
+      id: '/_reader/books/top-rated'
+      path: '/books/top-rated'
+      fullPath: '/books/top-rated'
+      preLoaderRoute: typeof ReaderBooksTopRatedRouteImport
+      parentRoute: typeof ReaderRouteRoute
+    }
     '/_reader/plans/': {
       id: '/_reader/plans/'
       path: '/plans'
@@ -733,12 +752,14 @@ declare module '@tanstack/react-router' {
 interface ReaderRouteRouteChildren {
   ReaderIndexRoute: typeof ReaderIndexRoute
   ReaderBooksNewestRoute: typeof ReaderBooksNewestRoute
+  ReaderBooksTopRatedRoute: typeof ReaderBooksTopRatedRoute
   ReaderPlansIndexRoute: typeof ReaderPlansIndexRoute
 }
 
 const ReaderRouteRouteChildren: ReaderRouteRouteChildren = {
   ReaderIndexRoute: ReaderIndexRoute,
   ReaderBooksNewestRoute: ReaderBooksNewestRoute,
+  ReaderBooksTopRatedRoute: ReaderBooksTopRatedRoute,
   ReaderPlansIndexRoute: ReaderPlansIndexRoute,
 }
 

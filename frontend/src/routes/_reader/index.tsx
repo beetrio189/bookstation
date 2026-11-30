@@ -8,15 +8,11 @@ import { SurveyCard } from "@/components/reader/survey-card";
 import {
   fetchFeaturedPublisher,
   fetchNewestBooks,
+  fetchTopRatedBooks,
   type BookSummary,
   type FeaturedPublisher,
 } from "@/lib/reader";
-import {
-  MOCK_GENRES,
-  MOCK_PUBLISHERS,
-  MOCK_SURVEYS,
-  MOCK_TOP_RATED,
-} from "@/lib/reader-mock";
+import { MOCK_GENRES, MOCK_PUBLISHERS, MOCK_SURVEYS } from "@/lib/reader-mock";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_reader/")({ component: Home });
@@ -40,7 +36,7 @@ function Section({
 }: {
   title: string;
   // Trang "Xem tất cả"; chưa có trang thì để chữ, không bấm được
-  seeAllTo?: "/books/newest";
+  seeAllTo?: "/books/newest" | "/books/top-rated";
   children: ReactNode;
 }) {
   return (
@@ -123,6 +119,7 @@ function FeaturedPublisherSection({
 function Home() {
   // null = đang tải; [] = chưa có sách hoặc lỗi → ẩn hàng
   const [newest, setNewest] = useState<BookSummary[] | null>(null);
+  const [topRated, setTopRated] = useState<BookSummary[] | null>(null);
   // null = đang tải, chưa có NXB nào đủ điều kiện hoặc lỗi → ẩn hàng
   const [featured, setFeatured] = useState<FeaturedPublisher | null>(null);
 
@@ -131,6 +128,10 @@ function Home() {
       // API trả 10 (trang đầu của "Xem tất cả", dùng chung cache); BookRow chỉ hiện 6
       .then(({ books }) => setNewest(books))
       .catch(() => setNewest([]));
+    // Như "Sách mới": dùng chung trang đầu với "Xem tất cả", BookRow chỉ hiện 6
+    fetchTopRatedBooks()
+      .then(({ books }) => setTopRated(books))
+      .catch(() => setTopRated([]));
     fetchFeaturedPublisher()
       .then(setFeatured)
       .catch(() => setFeatured(null));
@@ -155,9 +156,11 @@ function Home() {
 
       {featured && <FeaturedPublisherSection featured={featured} />}
 
-      <Section title="Đánh giá cao nhất">
-        <BookRow books={MOCK_TOP_RATED} />
-      </Section>
+      {topRated !== null && topRated.length > 0 && (
+        <Section title="Đánh giá cao nhất" seeAllTo="/books/top-rated">
+          <BookRow books={topRated} />
+        </Section>
+      )}
 
       {newest !== null && newest.length > 0 && (
         <Section title="Sách mới" seeAllTo="/books/newest">

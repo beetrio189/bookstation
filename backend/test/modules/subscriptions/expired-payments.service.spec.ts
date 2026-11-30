@@ -1,17 +1,17 @@
 import { Logger } from '@nestjs/common';
 import Redis from 'ioredis';
 import { DataSource } from 'typeorm';
-import { MailQueueService } from '../../src/modules/mail/mail-queue.service';
-import * as paymentSettle from '../../src/modules/subscriptions/payment-settle';
-import { PaymentStatus } from '../../src/utils/enums/payment-status.enum';
-import { AppException } from '../../src/utils/errors/app.exception';
-import { ERRORS } from '../../src/utils/errors/errors';
+import { MailQueueService } from '../../../src/modules/mail/mail-queue.service';
+import * as paymentSettle from '../../../src/modules/subscriptions/payment-settle';
+import { PaymentStatus } from '../../../src/utils/enums/payment-status.enum';
+import { AppException } from '../../../src/utils/errors/app.exception';
+import { ERRORS } from '../../../src/utils/errors/errors';
 import {
   ExpiredPaymentsService,
   SETTLE_ALERT_AFTER_RUNS,
   SETTLE_BATCH_SIZE,
   SETTLE_FAILURES_KEY,
-} from '../../src/worker/expired-payments.service';
+} from '../../../src/modules/subscriptions/expired-payments.service';
 
 describe('ExpiredPaymentsService', () => {
   const manager = { find: jest.fn(), count: jest.fn() };

@@ -1,12 +1,12 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { destroyCover } from '../modules/books/cover';
+import { destroyCover } from '../modules/cover/cover';
 import {
   COVER_QUEUE,
   CoverDestroyJobData,
   CoverJob,
-} from '../modules/books/cover-queue.constants';
+} from '../modules/cover/cover-queue.constants';
 
 // Xóa ảnh bìa trên Cloudinary; hết lượt thử thì bỏ, ảnh thành mồ côi (chấp nhận)
 @Processor(COVER_QUEUE)

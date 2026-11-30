@@ -13,9 +13,11 @@ export interface BookSummary {
   // Tên tác giả lấy từ books.contributors
   authors: string[];
   coverUrl?: string;
-  // Chưa ai đánh giá thì không có
+  // Chưa ai đánh giá thì 0 (hoặc không có ở dữ liệu mock); FE dựa vào ratingCount
   ratingAvg?: number;
   ratingCount: number;
+  // Trung bình Bayes dùng xếp "Đánh giá cao nhất", hiện trong tooltip điểm
+  ratingScore?: number;
 }
 
 export interface PublisherSummary {
@@ -82,8 +84,8 @@ export async function searchCatalog(keyword: string): Promise<SearchResult> {
 export const daysLeft = (endsAt: string) =>
   Math.max(0, Math.ceil((Date.parse(endsAt) - Date.now()) / 86_400_000));
 
-// Một cuốn trong GET /api/books/newest (BE bỏ trường null)
-export interface NewestBook extends BookSummary {
+// Một cuốn trong GET /api/books/newest và /top-rated (BE bỏ trường null)
+export interface BookListItem extends BookSummary {
   publisherName: string;
   // 300 ký tự đầu của mô tả; sách không có mô tả thì không có
   description?: string;
@@ -95,39 +97,70 @@ export interface NewestBooksPosition {
   afterId: string;
 }
 
-export interface BookPage {
-  books: NewestBook[];
+export interface BookPage<Position> {
+  books: BookListItem[];
   // Không có là đã hết sách
-  next?: NewestBooksPosition;
+  next?: Position;
 }
+
+// Một cuốn như BE trả (ảnh bìa là public_id)
+interface BookListItemResponse {
+  id: string;
+  slug: string;
+  title: string;
+  description?: string;
+  coverPublicId?: string;
+  authors: string[];
+  publisherName: string;
+  ratingAvg: number;
+  ratingCount: number;
+  ratingScore: number;
+}
+
+const toBookListItem = ({
+  coverPublicId,
+  ...book
+}: BookListItemResponse): BookListItem => ({
+  ...book,
+  coverUrl: coverUrl(coverPublicId, "card"),
+});
 
 /** Sách mới nhất theo ngày quyết định xuất bản, mỗi lần 10 cuốn; after = `next` của lần trước */
 export async function fetchNewestBooks(
   after?: NewestBooksPosition,
-): Promise<BookPage> {
+): Promise<BookPage<NewestBooksPosition>> {
   const query = after ? `?${new URLSearchParams({ ...after }).toString()}` : "";
   const { items, next } = await api<{
-    items: {
-      id: string;
-      slug: string;
-      title: string;
-      description?: string;
-      coverPublicId?: string;
-      authors: string[];
-      publisherName: string;
-      ratingAvg?: number;
-      ratingCount: number;
-    }[];
+    items: BookListItemResponse[];
     next?: NewestBooksPosition;
   }>(`/books/newest${query}`);
 
-  return {
-    books: items.map(({ coverPublicId, ...book }) => ({
-      ...book,
-      coverUrl: coverUrl(coverPublicId, "card"),
-    })),
-    next,
-  };
+  return { books: items.map(toBookListItem), next };
+}
+
+// Vị trí cuốn cuối trang trước (điểm Bayes dạng "x.xx", số đánh giá, id), BE trả ở `next`
+export interface TopRatedBooksPosition {
+  afterScore: string;
+  afterCount: number;
+  afterId: string;
+}
+
+/**
+ * Sách đánh giá cao nhất theo điểm Bayes (cùng điểm thì nhiều đánh giá hơn trước),
+ * mỗi lần 10 cuốn; after = `next` của lần trước. Sách chưa có đánh giá nằm cuối.
+ */
+export async function fetchTopRatedBooks(
+  after?: TopRatedBooksPosition,
+): Promise<BookPage<TopRatedBooksPosition>> {
+  const query = after
+    ? `?${new URLSearchParams({ ...after, afterCount: String(after.afterCount) }).toString()}`
+    : "";
+  const { items, next } = await api<{
+    items: BookListItemResponse[];
+    next?: TopRatedBooksPosition;
+  }>(`/books/top-rated${query}`);
+
+  return { books: items.map(toBookListItem), next };
 }
 
 export interface FeaturedPublisher {
@@ -156,8 +189,9 @@ export async function fetchFeaturedPublisher(): Promise<FeaturedPublisher | null
       title: string;
       coverPublicId?: string;
       authors: string[];
-      ratingAvg?: number;
+      ratingAvg: number;
       ratingCount: number;
+      ratingScore: number;
     }[];
   }>("/publishers/featured");
 

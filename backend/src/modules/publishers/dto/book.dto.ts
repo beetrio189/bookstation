@@ -13,7 +13,7 @@ import {
 } from 'class-validator';
 import { NormalizeText } from '../../../decorators/normalize-text.decorator';
 import { ActionNoteDto } from '../../admin/dto/action-note.dto';
-import { COVER_PUBLIC_ID_PATTERN } from '../../books/cover.constants';
+import { COVER_PUBLIC_ID_PATTERN } from '../../cover/cover.constants';
 import {
   BOOK_DESCRIPTION_MAX_LENGTH,
   BOOK_GENRES_MAX,

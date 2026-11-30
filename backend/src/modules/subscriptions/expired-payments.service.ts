@@ -1,14 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import Redis from 'ioredis';
 import { DataSource, In, Raw } from 'typeorm';
-import { MailQueueService } from '../modules/mail/mail-queue.service';
-import { REDIS_CLIENT } from '../modules/redis/redis.module';
-import { Payment } from '../modules/subscriptions/entities/payment.entity';
-import { settlePendingPayment } from '../modules/subscriptions/payment-settle';
-import { PENDING_PAYMENT_TTL_MINUTES } from '../modules/subscriptions/payment-success';
-import { User } from '../modules/users/entities/user.entity';
-import { PaymentStatus } from '../utils/enums/payment-status.enum';
-import { RoleCode } from '../utils/enums/role-code.enum';
+import { MailQueueService } from '../mail/mail-queue.service';
+import { REDIS_CLIENT } from '../redis/redis.module';
+import { Payment } from './entities/payment.entity';
+import { settlePendingPayment } from './payment-settle';
+import { PENDING_PAYMENT_TTL_MINUTES } from './payment-success';
+import { User } from '../users/entities/user.entity';
+import { PaymentStatus } from '../../utils/enums/payment-status.enum';
+import { RoleCode } from '../../utils/enums/role-code.enum';
 
 export const SETTLE_BATCH_SIZE = 50;
 export const SETTLE_ALERT_AFTER_RUNS = 10;

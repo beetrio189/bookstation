@@ -11,13 +11,13 @@ import { escapeLike } from '../../utils/escape-like';
 import { nextFreeSlug, slugify } from '../../utils/slug';
 import type { AuthUser } from '../../utils/types/auth-user';
 import { writeSystemLog } from '../admin/write-system-log';
-import { CoverUploadSignature, signCoverUpload } from '../books/cover';
+import { CoverUploadSignature, signCoverUpload } from '../cover/cover';
 import {
   COVER_TICKET_TTL_SECONDS,
   coverPublicId,
   coverTicketKey,
-} from '../books/cover.constants';
-import { CoverQueueService } from '../books/cover-queue.service';
+} from '../cover/cover.constants';
+import { CoverQueueService } from '../cover/cover-queue.service';
 import { Book, type Contributor } from '../books/entities/book.entity';
 import { Genre } from '../genres/entities/genre.entity';
 import { REDIS_CLIENT } from '../redis/redis.module';
@@ -40,7 +40,7 @@ export interface PublisherBookItem {
   coverPublicId: string | null;
   contributors: Contributor[];
   genres: { id: string; name: string }[];
-  ratingAvg: number | null;
+  ratingAvg: number;
   ratingCount: number;
   createdAt: Date;
 }

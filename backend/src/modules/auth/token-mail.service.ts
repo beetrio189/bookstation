@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import {
   OneTimeTokenPurpose,
   OneTimeTokenService,
-} from '../modules/auth/one-time-token.service';
-import { MailJobData } from '../modules/mail/mail-queue.constants';
-import { MailService } from '../modules/mail/mail.service';
+} from './one-time-token.service';
+import { MailJobData } from '../mail/mail-queue.constants';
+import { MailService } from '../mail/mail.service';
 
 export const VERIFY_EMAIL_TTL_SECONDS = 24 * 60 * 60;
 export const RESET_PASSWORD_TTL_SECONDS = 24 * 60 * 60;

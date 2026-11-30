@@ -2,7 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import escapeHtml from 'escape-html';
 import { Resend } from 'resend';
 import { env } from '../../config';
-import { AccountType, PlanSnapshot } from './mail-queue.constants';
+import {
+  AccountType,
+  PlanSnapshot,
+  RatingRecalculateProgress,
+} from './mail-queue.constants';
 
 const buildLink = (path: string, userId: string, token: string) =>
   `${env.feUrl}/${path}?${new URLSearchParams({ uid: userId, token }).toString()}`;
@@ -351,6 +355,43 @@ export class MailService {
         <p>Hãy kiểm tra trạng thái SePay, SEPAY_MERCHANT_ID / SEPAY_SECRET_KEY trong .env và log của api.</p>
       `,
       devNote: `job chốt đơn lỗi ${alert.failedRuns} lượt liên tiếp, lỗi gần nhất: ${alert.lastError}`,
+    });
+  }
+
+  async sendRatingRecalculateAlertEmail(
+    to: string,
+    alert: {
+      failedAt: Date;
+      attempts: number;
+      lastError: string;
+      progress?: RatingRecalculateProgress;
+    },
+  ): Promise<void> {
+    const failedAt = alert.failedAt.toLocaleString('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+    });
+    const p = alert.progress;
+    const progress = !p
+      ? '<li>Lỗi trước khi ghi m, C mới: điểm sách chưa bị đổi.</li>'
+      : `<li>Đang đổi m ${p.oldM} → ${p.m}, C ${p.oldC} → ${p.c}; đã sửa điểm ${formatNumber(p.updated)} sách.</li>` +
+        (p.restored
+          ? `<li>Đã trả m, C về ${p.oldM}, ${p.oldC}: lần chạy tuần sau sẽ tính lại điểm từ đầu.</li>`
+          : `<li><b>Chưa trả được m, C về ${p.oldM}, ${p.oldC}.</b> Hãy sửa tay 2 dòng rating_m, rating_c trong bảng settings, nếu không điểm sách sẽ kẹt tới khi m hoặc C đổi.</li>`);
+
+    await this.send({
+      to,
+      subject: '[BookStation] Job tính lại điểm sách bị lỗi',
+      html: `
+        <p>Chào bạn,</p>
+        <p>Job tính lại điểm Bayes của sách (chạy mỗi tuần) đã lỗi ${alert.attempts} lần liên tiếp và dừng lại.</p>
+        <ul>
+          <li>Thời điểm dừng: ${failedAt} (giờ Việt Nam)</li>
+          ${progress}
+          <li>Lỗi gần nhất: ${escapeHtml(alert.lastError)}</li>
+        </ul>
+        <p>Hãy kiểm tra log của worker và Postgres.</p>
+      `,
+      devNote: `job tính lại điểm lỗi ${alert.attempts} lần${p ? `, trả m, C về cũ: ${p.restored ? 'được' : 'KHÔNG được'}` : ''}, lỗi gần nhất: ${alert.lastError}`,
     });
   }
 

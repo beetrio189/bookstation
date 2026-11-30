@@ -14,6 +14,7 @@ export enum MailJob {
   PLAN_DELETED_NOTICE = 'plan-deleted-notice',
   PAYMENT_SETTLE_ALERT = 'payment-settle-alert',
   PAYMENT_RECEIPT = 'payment-receipt',
+  RATING_RECALCULATE_ALERT = 'rating-recalculate-alert',
 }
 
 export type AccountType = 'publisher' | 'editor' | 'moderator';
@@ -73,4 +74,22 @@ export interface PaymentSettleAlertJobData extends MailJobData {
 
 export interface PaymentReceiptJobData {
   paymentId: string;
+}
+
+export interface RatingRecalculateProgress {
+  m: number;
+  c: number;
+  oldM: number;
+  oldC: number;
+  updated: number;
+  // Đã trả m, C về oldM, oldC chưa
+  restored: boolean;
+}
+
+export interface RatingRecalculateAlertJobData extends MailJobData {
+  failedAt: string;
+  attempts: number;
+  lastError: string;
+  // Không có = lỗi trước khi ghi m, C mới, điểm sách chưa bị đổi
+  progress?: RatingRecalculateProgress;
 }

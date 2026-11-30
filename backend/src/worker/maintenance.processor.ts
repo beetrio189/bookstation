@@ -6,7 +6,7 @@ import {
   MAINTENANCE_QUEUE,
   MaintenanceJob,
 } from '../modules/maintenance/maintenance-queue.constants';
-import { ExpiredPaymentsService } from './expired-payments.service';
+import { ExpiredPaymentsService } from '../modules/subscriptions/expired-payments.service';
 
 @Processor(MAINTENANCE_QUEUE)
 export class MaintenanceProcessor extends WorkerHost {

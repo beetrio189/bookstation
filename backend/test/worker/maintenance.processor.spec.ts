@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { RefreshTokenService } from '../../src/modules/auth/refresh-token.service';
 import { MaintenanceJob } from '../../src/modules/maintenance/maintenance-queue.constants';
-import { ExpiredPaymentsService } from '../../src/worker/expired-payments.service';
+import { ExpiredPaymentsService } from '../../src/modules/subscriptions/expired-payments.service';
 import { MaintenanceProcessor } from '../../src/worker/maintenance.processor';
 
 const job = (name: string) => ({ id: '1', name }) as unknown as Job;

@@ -15,6 +15,7 @@ import {
   PlanUpdatedJobData,
   PlanUpdatedNoticeJobData,
   PublisherStatusJobData,
+  RatingRecalculateAlertJobData,
 } from './mail-queue.constants';
 
 @Injectable()
@@ -127,5 +128,13 @@ export class MailQueueService {
     const data: PaymentReceiptJobData = { paymentId };
 
     await this.queue.add(MailJob.PAYMENT_RECEIPT, data);
+  }
+
+  async enqueueRatingRecalculateAlerts(
+    alerts: RatingRecalculateAlertJobData[],
+  ): Promise<void> {
+    await this.queue.addBulk(
+      alerts.map((data) => ({ name: MailJob.RATING_RECALCULATE_ALERT, data })),
+    );
   }
 }

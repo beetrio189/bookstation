@@ -1,6 +1,6 @@
 import { DataSource } from 'typeorm';
-import { MailQueueService } from '../../src/modules/mail/mail-queue.service';
-import { PlanNoticeService } from '../../src/worker/plan-notice.service';
+import { MailQueueService } from '../../../src/modules/mail/mail-queue.service';
+import { PlanNoticeService } from '../../../src/modules/subscriptions/plan-notice.service';
 
 describe('PlanNoticeService', () => {
   const manager = { query: jest.fn() };

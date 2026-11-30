@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { MailService } from '../../src/modules/mail/mail.service';
-import { PaymentStatus } from '../../src/utils/enums/payment-status.enum';
-import { PaymentReceiptService } from '../../src/worker/payment-receipt.service';
+import { MailService } from '../../../src/modules/mail/mail.service';
+import { PaymentStatus } from '../../../src/utils/enums/payment-status.enum';
+import { PaymentReceiptService } from '../../../src/modules/subscriptions/payment-receipt.service';
 
 describe('PaymentReceiptService', () => {
   const dataSource = { query: jest.fn() };

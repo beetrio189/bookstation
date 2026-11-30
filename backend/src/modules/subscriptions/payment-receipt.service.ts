@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { MailService, type PaymentReceipt } from '../modules/mail/mail.service';
-import { durationMonthsSql } from '../modules/subscriptions/plan-query';
-import { PaymentStatus } from '../utils/enums/payment-status.enum';
+import { MailService, type PaymentReceipt } from '../mail/mail.service';
+import { durationMonthsSql } from './plan-query';
+import { PaymentStatus } from '../../utils/enums/payment-status.enum';
 
 interface ReceiptRow extends PaymentReceipt {
   email: string;

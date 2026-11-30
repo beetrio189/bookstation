@@ -16,10 +16,10 @@ import {
   verifyPassword,
 } from '../../src/utils/password';
 import { MailProcessor } from '../../src/worker/mail.processor';
-import { NewPasswordMailService } from '../../src/worker/new-password-mail.service';
-import { PaymentReceiptService } from '../../src/worker/payment-receipt.service';
-import { PlanNoticeService } from '../../src/worker/plan-notice.service';
-import { TokenMailService } from '../../src/worker/token-mail.service';
+import { NewPasswordMailService } from '../../src/modules/auth/new-password-mail.service';
+import { PaymentReceiptService } from '../../src/modules/subscriptions/payment-receipt.service';
+import { PlanNoticeService } from '../../src/modules/subscriptions/plan-notice.service';
+import { TokenMailService } from '../../src/modules/auth/token-mail.service';
 
 // attemptsMade = số lần đã lỗi trước lần chạy này; cấu hình thật là 3 lần
 const job = (name: string, data: MailJobData, attemptsMade = 1) =>

@@ -6,22 +6,25 @@ import dataSource from '../libs/typeorm.config';
 import { RefreshToken } from '../modules/auth/entities/refresh-token.entity';
 import { OneTimeTokenService } from '../modules/auth/one-time-token.service';
 import { RefreshTokenService } from '../modules/auth/refresh-token.service';
-import { CoverQueueModule } from '../modules/books/cover-queue.module';
+import { CoverQueueModule } from '../modules/cover/cover-queue.module';
 import { MailQueueModule } from '../modules/mail/mail-queue.module';
 import { MailModule } from '../modules/mail/mail.module';
 import { MaintenanceQueueModule } from '../modules/maintenance/maintenance-queue.module';
+import { RatingQueueModule } from '../modules/rating/rating-queue.module';
+import { RatingScoresService } from '../modules/rating/rating-scores.service';
 import { RedisModule } from '../modules/redis/redis.module';
 import { Provider } from '../modules/users/entities/provider.entity';
 import { User } from '../modules/users/entities/user.entity';
 import { UsersService } from '../modules/users/users.service';
 import { CoverProcessor } from './cover.processor';
-import { ExpiredPaymentsService } from './expired-payments.service';
+import { ExpiredPaymentsService } from '../modules/subscriptions/expired-payments.service';
 import { MailProcessor } from './mail.processor';
 import { MaintenanceProcessor } from './maintenance.processor';
-import { NewPasswordMailService } from './new-password-mail.service';
-import { PaymentReceiptService } from './payment-receipt.service';
-import { PlanNoticeService } from './plan-notice.service';
-import { TokenMailService } from './token-mail.service';
+import { RatingProcessor } from './rating.processor';
+import { NewPasswordMailService } from '../modules/auth/new-password-mail.service';
+import { PaymentReceiptService } from '../modules/subscriptions/payment-receipt.service';
+import { PlanNoticeService } from '../modules/subscriptions/plan-notice.service';
+import { TokenMailService } from '../modules/auth/token-mail.service';
 
 @Module({
   imports: [
@@ -33,6 +36,7 @@ import { TokenMailService } from './token-mail.service';
     MailQueueModule,
     MaintenanceQueueModule,
     CoverQueueModule,
+    RatingQueueModule,
   ],
   providers: [
     MailProcessor,
@@ -46,6 +50,8 @@ import { TokenMailService } from './token-mail.service';
     PaymentReceiptService,
     TokenMailService,
     NewPasswordMailService,
+    RatingProcessor,
+    RatingScoresService,
   ],
 })
 export class WorkerModule {}

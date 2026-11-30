@@ -57,16 +57,6 @@ const B = {
 
 export const MOCK_BOOKS: BookSummary[] = Object.values(B);
 
-export const MOCK_TOP_RATED: BookSummary[] = [
-  B.cuaDo,
-  B.thieuSoai,
-  B.kimPhan,
-  B.daiLao,
-  B.kySu,
-  B.xuyenNhanh,
-  B.nhiepChinh,
-];
-
 // Chưa có logo: hiện chữ viết tắt trên nền màu (PublisherLogo)
 export const MOCK_PUBLISHERS: PublisherSummary[] = [
   "Kim Đồng",

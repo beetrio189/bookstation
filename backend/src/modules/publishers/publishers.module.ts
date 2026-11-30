@@ -1,7 +1,7 @@
 import { FeaturedPublisherController } from './featured-publisher.controller';
 import { FeaturedPublisherService } from './featured-publisher.service';
 import { Module } from '@nestjs/common';
-import { CoverQueueModule } from '../books/cover-queue.module';
+import { CoverQueueModule } from '../cover/cover-queue.module';
 import { MailQueueModule } from '../mail/mail-queue.module';
 import { PublisherBooksController } from './publisher-books.controller';
 import { PublisherBooksService } from './publisher-books.service';

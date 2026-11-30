@@ -2,6 +2,7 @@ import { Controller, Get, Header, Query } from '@nestjs/common';
 import { Public } from '../../decorators/public.decorator';
 import { BooksService } from './books.service';
 import { NewestBooksQuery } from './dto/newest-books.query';
+import { TopRatedBooksQuery } from './dto/top-rated-books.query';
 
 @Controller('books')
 export class BooksController {
@@ -12,5 +13,12 @@ export class BooksController {
   @Header('Cache-Control', 'public, max-age=300')
   newest(@Query() params: NewestBooksQuery) {
     return this.booksService.newest(params);
+  }
+
+  @Public()
+  @Get('top-rated')
+  @Header('Cache-Control', 'public, max-age=300')
+  topRated(@Query() params: TopRatedBooksQuery) {
+    return this.booksService.topRated(params);
   }
 }

@@ -3,10 +3,10 @@ import { Job } from 'bullmq';
 import {
   AccountCredentialsJobData,
   AccountType,
-} from '../modules/mail/mail-queue.constants';
-import { MailService } from '../modules/mail/mail.service';
-import { UsersService } from '../modules/users/users.service';
-import { generatePassword, hashPassword } from '../utils/password';
+} from '../mail/mail-queue.constants';
+import { MailService } from '../mail/mail.service';
+import { UsersService } from '../users/users.service';
+import { generatePassword, hashPassword } from '../../utils/password';
 
 /**
  * Job mail kèm mật khẩu mới do hệ thống cấp: tạo tài khoản (ACCOUNT_CREDENTIALS)

@@ -14,12 +14,13 @@ import {
   PlanUpdatedJobData,
   PlanUpdatedNoticeJobData,
   PublisherStatusJobData,
+  RatingRecalculateAlertJobData,
 } from '../modules/mail/mail-queue.constants';
 import { MailService } from '../modules/mail/mail.service';
-import { NewPasswordMailService } from './new-password-mail.service';
-import { PaymentReceiptService } from './payment-receipt.service';
-import { PlanNoticeService } from './plan-notice.service';
-import { TokenMailService } from './token-mail.service';
+import { NewPasswordMailService } from '../modules/auth/new-password-mail.service';
+import { PaymentReceiptService } from '../modules/subscriptions/payment-receipt.service';
+import { PlanNoticeService } from '../modules/subscriptions/plan-notice.service';
+import { TokenMailService } from '../modules/auth/token-mail.service';
 
 // Giới hạn 2req/s cho con resend (đọc trên doc thì hình như max là 10req/s?)
 @Processor(MAIL_QUEUE, {
@@ -123,6 +124,15 @@ export class MailProcessor extends WorkerHost {
         return this.mailService.sendPaymentSettleAlertEmail(email, {
           ...alert,
           failingSince: new Date(failingSince),
+        });
+      }
+      case MailJob.RATING_RECALCULATE_ALERT: {
+        const { email, failedAt, ...alert } =
+          job.data as RatingRecalculateAlertJobData;
+
+        return this.mailService.sendRatingRecalculateAlertEmail(email, {
+          ...alert,
+          failedAt: new Date(failedAt),
         });
       }
       default:
