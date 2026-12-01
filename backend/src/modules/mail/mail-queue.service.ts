@@ -9,8 +9,6 @@ import {
   MailJob,
   MailJobData,
   PasswordChangedJobData,
-  PaymentReceiptJobData,
-  PaymentSettleAlertJobData,
   PlanDeletedNoticeJobData,
   PlanUpdatedJobData,
   PlanUpdatedNoticeJobData,
@@ -22,9 +20,7 @@ import {
 export class MailQueueService {
   constructor(
     @InjectQueue(MAIL_QUEUE)
-    private readonly queue: Queue<
-      MailJobData | PlanUpdatedJobData | PaymentReceiptJobData
-    >,
+    private readonly queue: Queue<MailJobData | PlanUpdatedJobData>,
   ) {}
 
   async enqueueVerificationEmail(userId: string, email: string): Promise<void> {
@@ -114,20 +110,6 @@ export class MailQueueService {
     await this.queue.addBulk(
       notices.map((data) => ({ name: MailJob.PLAN_DELETED_NOTICE, data })),
     );
-  }
-
-  async enqueuePaymentSettleAlerts(
-    alerts: PaymentSettleAlertJobData[],
-  ): Promise<void> {
-    await this.queue.addBulk(
-      alerts.map((data) => ({ name: MailJob.PAYMENT_SETTLE_ALERT, data })),
-    );
-  }
-
-  async enqueuePaymentReceipt(paymentId: string): Promise<void> {
-    const data: PaymentReceiptJobData = { paymentId };
-
-    await this.queue.add(MailJob.PAYMENT_RECEIPT, data);
   }
 
   async enqueueRatingRecalculateAlerts(

@@ -41,7 +41,6 @@ import { Route as PublisherEditorsEditorIdRouteImport } from './routes/publisher
 import { Route as PublisherPlansIndexRouteImport } from './routes/publisher/plans/index'
 import { Route as PublisherProfileIndexRouteImport } from './routes/publisher/profile/index'
 import { Route as PublisherSurveysIndexRouteImport } from './routes/publisher/surveys/index'
-import { Route as PublisherPaymentsIdRouteImport } from './routes/publisher_/payments/$id'
 import { Route as AdminPublishersIdIndexRouteImport } from './routes/admin/publishers/$id/index'
 import { Route as OauthGoogleCallbackIndexRouteImport } from './routes/oauth/google/callback/index'
 import { Route as PublisherBooksBookIdEditRouteImport } from './routes/publisher/books/$bookId/edit'
@@ -209,11 +208,6 @@ const PublisherSurveysIndexRoute = PublisherSurveysIndexRouteImport.update({
   path: '/surveys/',
   getParentRoute: () => PublisherRouteRoute,
 } as any)
-const PublisherPaymentsIdRoute = PublisherPaymentsIdRouteImport.update({
-  id: '/publisher_/payments/$id',
-  path: '/publisher/payments/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AdminPublishersIdIndexRoute = AdminPublishersIdIndexRouteImport.update({
   id: '/publishers/$id/',
   path: '/publishers/$id/',
@@ -265,7 +259,6 @@ export interface FileRoutesByFullPath {
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
-  '/publisher/payments/$id': typeof PublisherPaymentsIdRoute
   '/plans/': typeof ReaderPlansIndexRoute
   '/admin/genres/': typeof AdminGenresIndexRoute
   '/admin/moderators/': typeof AdminModeratorsIndexRoute
@@ -302,7 +295,6 @@ export interface FileRoutesByTo {
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
-  '/publisher/payments/$id': typeof PublisherPaymentsIdRoute
   '/plans': typeof ReaderPlansIndexRoute
   '/admin/genres': typeof AdminGenresIndexRoute
   '/admin/moderators': typeof AdminModeratorsIndexRoute
@@ -343,7 +335,6 @@ export interface FileRoutesById {
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
-  '/publisher_/payments/$id': typeof PublisherPaymentsIdRoute
   '/_reader/plans/': typeof ReaderPlansIndexRoute
   '/admin/genres/': typeof AdminGenresIndexRoute
   '/admin/moderators/': typeof AdminModeratorsIndexRoute
@@ -384,7 +375,6 @@ export interface FileRouteTypes {
     | '/admin/moderators/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
-    | '/publisher/payments/$id'
     | '/plans/'
     | '/admin/genres/'
     | '/admin/moderators/'
@@ -421,7 +411,6 @@ export interface FileRouteTypes {
     | '/admin/moderators/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
-    | '/publisher/payments/$id'
     | '/plans'
     | '/admin/genres'
     | '/admin/moderators'
@@ -461,7 +450,6 @@ export interface FileRouteTypes {
     | '/admin/moderators/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
-    | '/publisher_/payments/$id'
     | '/_reader/plans/'
     | '/admin/genres/'
     | '/admin/moderators/'
@@ -493,7 +481,6 @@ export interface RootRouteChildren {
   ResendVerificationIndexRoute: typeof ResendVerificationIndexRoute
   ResetPasswordIndexRoute: typeof ResetPasswordIndexRoute
   VerifyEmailIndexRoute: typeof VerifyEmailIndexRoute
-  PublisherPaymentsIdRoute: typeof PublisherPaymentsIdRoute
   OauthGoogleCallbackIndexRoute: typeof OauthGoogleCallbackIndexRoute
 }
 
@@ -723,13 +710,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublisherSurveysIndexRouteImport
       parentRoute: typeof PublisherRouteRoute
     }
-    '/publisher_/payments/$id': {
-      id: '/publisher_/payments/$id'
-      path: '/publisher/payments/$id'
-      fullPath: '/publisher/payments/$id'
-      preLoaderRoute: typeof PublisherPaymentsIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/admin/publishers/$id/': {
       id: '/admin/publishers/$id/'
       path: '/publishers/$id'
@@ -859,7 +839,6 @@ const rootRouteChildren: RootRouteChildren = {
   ResendVerificationIndexRoute: ResendVerificationIndexRoute,
   ResetPasswordIndexRoute: ResetPasswordIndexRoute,
   VerifyEmailIndexRoute: VerifyEmailIndexRoute,
-  PublisherPaymentsIdRoute: PublisherPaymentsIdRoute,
   OauthGoogleCallbackIndexRoute: OauthGoogleCallbackIndexRoute,
 }
 export const routeTree = rootRouteImport

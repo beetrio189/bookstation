@@ -18,7 +18,8 @@ import { GenreFieldsDto } from '../genres/dto/genre-fields.dto';
 import { GenresService } from '../genres/genres.service';
 import { ActionNoteDto } from './dto/action-note.dto';
 
-@Roles(RoleCode.ADMIN, RoleCode.MODERATOR)
+// Chỉ kiểm duyệt viên quản lý thể loại (admin chỉ quản lý tài khoản, chốt 2026-12-01)
+@Roles(RoleCode.MODERATOR)
 @Controller('admin/genres')
 export class AdminGenresController {
   constructor(private readonly genresService: GenresService) {}

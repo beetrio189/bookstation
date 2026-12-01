@@ -42,21 +42,6 @@ export interface CurrentSubscription {
   creditBalance: number;
 }
 
-// Khớp GET /api/publisher/plans/:id/quote (VND)
-export interface PlanQuote {
-  price: number;
-  creditBalance: number;
-  creditReturned: number;
-  creditUsed: number;
-  total: number;
-}
-
-// Mã lỗi khi mua gói (backend dải 4xxx)
-export const PURCHASE_ERROR_CODES = {
-  PLAN_NOT_PURCHASABLE: 4000,
-  PLAN_LIMIT_EXCEEDED: 4001,
-} as const;
-
 // Khớp backend/src/modules/admin/dto/plan-fields.ts
 export const PLAN_DURATION_MONTHS = [6, 12, 24] as const;
 export const PLAN_NAME_MAX_LENGTH = 50;

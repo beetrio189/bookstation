@@ -17,7 +17,6 @@ import {
 } from '../../src/utils/password';
 import { MailProcessor } from '../../src/worker/mail.processor';
 import { NewPasswordMailService } from '../../src/modules/auth/new-password-mail.service';
-import { PaymentReceiptService } from '../../src/modules/subscriptions/payment-receipt.service';
 import { PlanNoticeService } from '../../src/modules/subscriptions/plan-notice.service';
 import { TokenMailService } from '../../src/modules/auth/token-mail.service';
 
@@ -50,7 +49,6 @@ describe('MailProcessor', () => {
     clearLocalPasswordHash: jest.fn(),
   };
   const planNoticeService = { fanOutPlanUpdated: jest.fn() };
-  const paymentReceiptService = { send: jest.fn() };
   // Hai service tách ra dùng thật, chỉ giả các phụ thuộc bên dưới
   const processor = new MailProcessor(
     mailService as unknown as MailService,
@@ -63,21 +61,12 @@ describe('MailProcessor', () => {
       usersService as unknown as UsersService,
     ),
     planNoticeService as unknown as PlanNoticeService,
-    paymentReceiptService as unknown as PaymentReceiptService,
   );
   const DATA = { userId: 'user-1', email: 'a@example.com' };
 
   beforeEach(() => {
     jest.resetAllMocks();
     oneTimeTokenService.create.mockResolvedValue('token-1');
-  });
-
-  it('sends the payment receipt of the order in the job', async () => {
-    await processor.process(
-      job(MailJob.PAYMENT_RECEIPT, { paymentId: 'pay-1' } as never),
-    );
-
-    expect(paymentReceiptService.send).toHaveBeenCalledWith('pay-1');
   });
 
   it('creates a 24h token and sends the verification email', async () => {

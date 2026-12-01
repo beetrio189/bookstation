@@ -7,22 +7,27 @@ import {
 import { getRole } from "@/lib/session";
 
 const NAV: (AreaNavItem & {
-  // Chỉ admin thấy (KDV không quản lý gói)
-  adminOnly?: boolean;
+  // Chỉ KDV thấy (admin chỉ quản lý tài khoản)
+  moderatorOnly?: boolean;
 })[] = [
   { to: "/admin/publishers", label: "Nhà xuất bản", icon: Building2 },
   { to: "/admin/moderators", label: "Kiểm duyệt viên", icon: ShieldCheck },
-  { to: "/admin/plans", label: "Gói hội viên", icon: Package, adminOnly: true },
-  { to: "/admin/genres", label: "Thể loại", icon: Tags },
+  {
+    to: "/admin/plans",
+    label: "Gói hội viên",
+    icon: Package,
+    moderatorOnly: true,
+  },
+  { to: "/admin/genres", label: "Thể loại", icon: Tags, moderatorOnly: true },
 ];
 
 function navProps() {
-  const isAdmin = getRole() === "admin";
+  const isModerator = getRole() === "moderator";
 
   return {
     home: "/admin" as const,
     label: "QUẢN TRỊ",
-    items: NAV.filter((item) => isAdmin || !item.adminOnly),
+    items: NAV.filter((item) => isModerator || !item.moderatorOnly),
   };
 }
 

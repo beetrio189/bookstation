@@ -188,30 +188,6 @@ export const ERRORS = {
     message:
       'Số sách hoặc biên tập viên hiện có vượt giới hạn của gói này, hãy giảm bớt trước khi mua',
   },
-  PENDING_PAYMENT_EXISTS: {
-    code: 4003,
-    status: HttpStatus.CONFLICT,
-    message:
-      'Bạn đang có một đơn chờ thanh toán, hãy tiếp tục thanh toán hoặc hủy đơn đó trước khi mua gói khác',
-  },
-  // Tiếp tục thanh toán đơn đã success / failed
-  PAYMENT_NOT_PENDING: {
-    code: 4004,
-    status: HttpStatus.CONFLICT,
-    message: 'Đơn này không còn chờ thanh toán',
-  },
-  // Tiếp tục thanh toán đơn pending đã quá 15 phút (job sẽ hủy)
-  PAYMENT_EXPIRED: {
-    code: 4005,
-    status: HttpStatus.CONFLICT,
-    message: 'Đơn này đã hết hạn thanh toán, hãy hủy đơn rồi mua lại',
-  },
-  // Hủy đơn đã thanh toán (IPN về trước, hoặc SePay báo đã nhận tiền lúc hủy)
-  PAYMENT_ALREADY_PAID: {
-    code: 4006,
-    status: HttpStatus.CONFLICT,
-    message: 'Bạn đã thanh toán gói này rồi!',
-  },
 
   // 5xxx: sách. Số sách đã bằng book_limit của gói hiện tại (kể cả vừa hạ gói)
   BOOK_LIMIT_REACHED: {

@@ -8,8 +8,6 @@ import {
   MailJob,
   MailJobData,
   PasswordChangedJobData,
-  PaymentReceiptJobData,
-  PaymentSettleAlertJobData,
   PlanDeletedNoticeJobData,
   PlanUpdatedJobData,
   PlanUpdatedNoticeJobData,
@@ -18,7 +16,6 @@ import {
 } from '../modules/mail/mail-queue.constants';
 import { MailService } from '../modules/mail/mail.service';
 import { NewPasswordMailService } from '../modules/auth/new-password-mail.service';
-import { PaymentReceiptService } from '../modules/subscriptions/payment-receipt.service';
 import { PlanNoticeService } from '../modules/subscriptions/plan-notice.service';
 import { TokenMailService } from '../modules/auth/token-mail.service';
 
@@ -35,7 +32,6 @@ export class MailProcessor extends WorkerHost {
     private readonly tokenMailService: TokenMailService,
     private readonly newPasswordMailService: NewPasswordMailService,
     private readonly planNoticeService: PlanNoticeService,
-    private readonly paymentReceiptService: PaymentReceiptService,
   ) {
     super();
   }
@@ -112,19 +108,6 @@ export class MailProcessor extends WorkerHost {
           planName,
           new Date(periodEndsAt),
         );
-      }
-      case MailJob.PAYMENT_RECEIPT:
-        return this.paymentReceiptService.send(
-          (job.data as unknown as PaymentReceiptJobData).paymentId,
-        );
-      case MailJob.PAYMENT_SETTLE_ALERT: {
-        const { email, failingSince, ...alert } =
-          job.data as PaymentSettleAlertJobData;
-
-        return this.mailService.sendPaymentSettleAlertEmail(email, {
-          ...alert,
-          failingSince: new Date(failingSince),
-        });
       }
       case MailJob.RATING_RECALCULATE_ALERT: {
         const { email, failedAt, ...alert } =

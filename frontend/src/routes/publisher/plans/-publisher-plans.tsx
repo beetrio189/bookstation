@@ -1,14 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useState } from "react";
 import { PlanSummaryCard } from "@/components/plan-summary-card";
-import { PendingPaymentBar } from "@/components/publisher/pending-payment-bar";
-import { Button } from "@/components/ui/button";
-import { api, ApiError, isSystemError } from "@/lib/api";
-import {
-  submitCheckoutForm,
-  type PendingPayment,
-  type SepayCheckoutForm,
-} from "@/lib/payments";
+import { api } from "@/lib/api";
 import {
   formatDate,
   formatNumber,
@@ -18,8 +10,6 @@ import {
   type CurrentSubscription,
   type PublisherPlan,
 } from "@/lib/plans";
-import { CancelPaymentDialog } from "./-cancel-payment-dialog";
-import { QuoteDialog } from "./-quote-dialog";
 
 // Gói hiện tại và mức đang dùng / giới hạn: "120/200.000 sách · 3/5 biên tập viên"
 function CurrentPlan({ subscription }: { subscription: CurrentSubscription }) {
@@ -46,56 +36,27 @@ function CurrentPlan({ subscription }: { subscription: CurrentSubscription }) {
 }
 
 /**
- * Theo Figma "NXB / Gói / Danh sách": gói hiện tại + các gói nhóm theo thời hạn.
- * Gói Free hiện ở nhóm "Mặc định", chỉ để xem (không nút Chọn); gói trả phí
- * canBuy = false thì làm mờ. Có đơn chờ thanh toán thì hiện thanh báo đỏ phía trên.
+ * Theo Figma "NXB / Gói / Danh sách": gói hiện tại + các gói nhóm theo thời hạn, chỉ để
+ * xem. Không còn mua gói trên hệ thống (chuyển khoản ngoài, KDV cấp gói thủ công);
+ * gói trả phí canBuy = false thì làm mờ.
  */
 export function PublisherPlans() {
   const [subscription, setSubscription] = useState<CurrentSubscription | null>(
     null,
   );
   const [items, setItems] = useState<PublisherPlan[] | null>(null);
-  const [pending, setPending] = useState<PendingPayment | null>(null);
-  const [buying, setBuying] = useState<PublisherPlan | null>(null);
-  const [continuing, setContinuing] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
 
-  const load = useCallback(() => {
+  useEffect(() => {
     Promise.all([
       api<CurrentSubscription>("/publisher/subscription", { auth: true }),
       api<{ items: PublisherPlan[] }>("/publisher/plans", { auth: true }),
-      api<{ payment?: PendingPayment }>("/publisher/payments/pending", {
-        auth: true,
-      }),
     ])
-      .then(([current, { items }, { payment }]) => {
+      .then(([current, { items }]) => {
         setSubscription(current);
         setItems(items);
-        setPending(payment ?? null);
       })
       .catch(() => undefined);
   }, []);
-
-  useEffect(load, [load]);
-
-  // "Tiếp tục thanh toán": không mở hộp thoại, xin lại form SePay của đơn rồi gửi luôn
-  const continuePayment = (payment: PendingPayment) => {
-    setContinuing(true);
-    api<{ checkout: SepayCheckoutForm }>(
-      `/publisher/payments/${payment.id}/checkout`,
-      { method: "POST", auth: true },
-    )
-      .then(({ checkout }) => submitCheckoutForm(checkout))
-      .catch((error: unknown) => {
-        setContinuing(false);
-
-        // Đơn đã hết hạn / không còn chờ: báo rồi tải lại (lỗi hệ thống đã có toast)
-        if (error instanceof ApiError && !isSystemError(error.status)) {
-          toast.error(error.message);
-          load();
-        }
-      });
-  };
 
   return (
     <>
@@ -106,17 +67,6 @@ export function PublisherPlans() {
       {subscription && (
         <div className="mt-4">
           <CurrentPlan subscription={subscription} />
-        </div>
-      )}
-
-      {pending && (
-        <div className="mt-6">
-          <PendingPaymentBar
-            payment={pending}
-            busy={continuing}
-            onCancel={() => setCancelling(true)}
-            onContinue={() => continuePayment(pending)}
-          />
         </div>
       )}
 
@@ -160,13 +110,6 @@ export function PublisherPlans() {
                           gói này
                         </p>
                       )}
-                      <Button
-                        disabled={!plan.canBuy}
-                        onClick={() => setBuying(plan)}
-                        className="h-10 w-full rounded-[10px] text-base font-bold disabled:bg-[#c7c7c7] disabled:opacity-100"
-                      >
-                        Chọn
-                      </Button>
                     </PlanSummaryCard>
                   ),
                 )}
@@ -174,37 +117,6 @@ export function PublisherPlans() {
             </section>
           ))}
       </div>
-
-      {pending && cancelling && (
-        <CancelPaymentDialog
-          payment={pending}
-          onClose={() => setCancelling(false)}
-          onDone={() => {
-            setCancelling(false);
-            load();
-          }}
-        />
-      )}
-
-      {buying && (
-        <QuoteDialog
-          plan={buying}
-          currentPlanName={
-            subscription && !isFreePlan(subscription.current)
-              ? planFullName({
-                  name: subscription.current.planName,
-                  durationMonths: subscription.current.durationMonths,
-                })
-              : undefined
-          }
-          onClose={() => setBuying(null)}
-          onStale={(message) => {
-            setBuying(null);
-            toast.error(message);
-            load();
-          }}
-        />
-      )}
     </>
   );
 }

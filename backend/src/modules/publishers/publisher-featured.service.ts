@@ -7,7 +7,8 @@ import { REDIS_CLIENT } from '../redis/redis.module';
 import { ACTIVE_PERIOD } from '../subscriptions/plan-subscribers';
 
 const CACHE_KEY = 'home:featured-publisher';
-const CACHE_TTL_SECONDS = 3600;
+// TẠM để thử: đổi lại 3600 khi người dùng bảo
+const CACHE_TTL_SECONDS = 60;
 const BOOKS_LIMIT = 7;
 
 export interface FeaturedPublisher {

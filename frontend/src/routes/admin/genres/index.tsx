@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { searchString } from "@/lib/search";
+import { getRole } from "@/lib/session";
 import { GenresList } from "./-genres-list";
 
 export interface GenresSearch {
@@ -7,8 +8,14 @@ export interface GenresSearch {
   q?: string;
 }
 
-// Admin và KDV đều quản lý thể loại; trang và từ khóa nằm trên URL
+// Chỉ KDV quản lý thể loại; trang và từ khóa nằm trên URL
 export const Route = createFileRoute("/admin/genres/")({
+  // Admin mở link thẳng thì về trang đầu khu quản trị
+  beforeLoad: () => {
+    if (getRole() === "admin") {
+      throw redirect({ to: "/admin" });
+    }
+  },
   validateSearch: (search: Record<string, unknown>): GenresSearch => {
     const page = Number(search.page);
 

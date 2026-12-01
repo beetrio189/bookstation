@@ -3,9 +3,9 @@ import { getRole } from "@/lib/session";
 import { PlansList } from "./-plans-list";
 
 export const Route = createFileRoute("/admin/plans/")({
-  // Chỉ admin quản lý gói: KDV mở link thẳng thì về trang đầu khu quản trị
+  // Chỉ KDV quản lý gói: admin mở link thẳng thì về trang đầu khu quản trị
   beforeLoad: () => {
-    if (getRole() === "moderator") {
+    if (getRole() === "admin") {
       throw redirect({ to: "/admin" });
     }
   },

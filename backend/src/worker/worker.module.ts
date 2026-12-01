@@ -17,12 +17,10 @@ import { Provider } from '../modules/users/entities/provider.entity';
 import { User } from '../modules/users/entities/user.entity';
 import { UsersService } from '../modules/users/users.service';
 import { CoverProcessor } from './cover.processor';
-import { ExpiredPaymentsService } from '../modules/subscriptions/expired-payments.service';
 import { MailProcessor } from './mail.processor';
 import { MaintenanceProcessor } from './maintenance.processor';
 import { RatingProcessor } from './rating.processor';
 import { NewPasswordMailService } from '../modules/auth/new-password-mail.service';
-import { PaymentReceiptService } from '../modules/subscriptions/payment-receipt.service';
 import { PlanNoticeService } from '../modules/subscriptions/plan-notice.service';
 import { TokenMailService } from '../modules/auth/token-mail.service';
 
@@ -46,8 +44,6 @@ import { TokenMailService } from '../modules/auth/token-mail.service';
     RefreshTokenService,
     UsersService,
     PlanNoticeService,
-    ExpiredPaymentsService,
-    PaymentReceiptService,
     TokenMailService,
     NewPasswordMailService,
     RatingProcessor,
