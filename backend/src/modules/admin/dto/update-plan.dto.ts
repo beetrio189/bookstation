@@ -11,7 +11,7 @@ import {
  * Sửa gói (PUT): gửi đủ mọi trường, quy tắc như lúc tạo. Không sửa thời hạn
  * (ghim để lịch sử không lẫn); trường lạ (durationMonths…) bị bỏ. Thiếu
  * description hoặc gửi "" là xóa mô tả. DTO chỉ bắt giá ≥ 0 vì không biết gói
- * Free hay trả phí: service kiểm tiếp (Free phải 0 đ, trả phí ≥ MIN_PAYMENT_AMOUNT).
+ * Free hay trả phí: service kiểm tiếp (Free phải 0 đ, trả phí > 0).
  */
 export class UpdatePlanDto extends RequiredNoteDto {
   @IsPlanName()

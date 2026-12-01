@@ -48,8 +48,8 @@ export const PLAN_NAME_MAX_LENGTH = 50;
 export const PLAN_DESCRIPTION_MAX_LENGTH = 1000;
 export const PLAN_NUMBER_MAX = 2_000_000_000;
 export const PLAN_WEIGHT_MAX = 1000;
-// Khớp MIN_PAYMENT_AMOUNT backend: SePay không nhận thanh toán dưới 1.000 đ
-export const PLAN_PRICE_MIN = 1000;
+// Gói trả phí phải có giá > 0 (khớp IsPlanPrice backend)
+export const PLAN_PRICE_MIN = 1;
 
 // Mã lỗi backend (backend/src/utils/errors/errors.ts)
 export const PLAN_ERROR_CODES = {

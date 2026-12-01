@@ -313,17 +313,24 @@ describe('AdminPlansService', () => {
       expect(manager.update).not.toHaveBeenCalled();
     });
 
-    it.each([0, 999])(
-      'refuses a price of %i đ on a paid plan (SePay minimum)',
-      async (price) => {
-        queryBuilder.getRawOne.mockResolvedValueOnce(PAID);
+    it('refuses a price of 0 đ on a paid plan', async () => {
+      queryBuilder.getRawOne.mockResolvedValueOnce(PAID);
 
-        await expect(
-          service.update(ADMIN_ID, 'plan-1', { ...PUT, price }),
-        ).rejects.toMatchObject({ code: 3010 });
-        expect(manager.update).not.toHaveBeenCalled();
-      },
-    );
+      await expect(
+        service.update(ADMIN_ID, 'plan-1', { ...PUT, price: 0 }),
+      ).rejects.toMatchObject({ code: 3010 });
+      expect(manager.update).not.toHaveBeenCalled();
+    });
+
+    it('accepts a paid plan price under the old SePay minimum', async () => {
+      queryBuilder.getRawOne
+        .mockResolvedValueOnce(PAID)
+        .mockResolvedValueOnce({ ...PAID, price: 500 });
+
+      await expect(
+        service.update(ADMIN_ID, 'plan-1', { ...PUT, price: 500 }),
+      ).resolves.toMatchObject({ price: 500 });
+    });
 
     it('returns 404 for an unknown plan', async () => {
       queryBuilder.getRawOne.mockResolvedValueOnce(undefined);

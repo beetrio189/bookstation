@@ -170,11 +170,11 @@ export const ERRORS = {
     message:
       'Đã đạt số biên tập viên tối đa của gói hiện tại, hãy nâng gói để thêm biên tập viên',
   },
-  // Sửa gói trả phí với giá dưới MIN_PAYMENT_AMOUNT (SePay không nhận)
+  // Sửa gói trả phí thành 0 đ
   PLAN_PRICE_TOO_LOW: {
     code: 3010,
     status: HttpStatus.BAD_REQUEST,
-    message: 'Giá tối thiểu là 1.000 đ',
+    message: 'Giá phải lớn hơn 0',
   },
 
   PLAN_NOT_PURCHASABLE: {

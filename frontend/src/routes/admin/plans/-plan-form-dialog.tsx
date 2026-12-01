@@ -60,9 +60,7 @@ const checkNumber = (value: string, label: string, min: number) => {
   const number = Number(value);
 
   if (number < min) {
-    return min > 0
-      ? `${label} tối thiểu là ${formatNumber(min)} đ`
-      : `${label} không được âm`;
+    return min > 0 ? `${label} phải lớn hơn 0` : `${label} không được âm`;
   }
 
   return number > PLAN_NUMBER_MAX ? `${label} quá lớn` : undefined;

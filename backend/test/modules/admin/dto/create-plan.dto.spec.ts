@@ -71,7 +71,6 @@ describe('CreatePlanDto', () => {
     ['months as a string', { durationMonths: '6' }],
     ['missing months', { durationMonths: undefined }],
     ['a free paid plan', { price: 0 }],
-    ['a price under 1.000 đ (SePay minimum)', { price: 999 }],
     ['a price over 2 billion', { price: 2_000_000_001 }],
     ['a negative book limit', { bookLimit: -1 }],
     ['an editor limit over 2 billion', { editorLimit: 2_000_000_001 }],

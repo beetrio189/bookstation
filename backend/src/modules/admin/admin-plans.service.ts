@@ -6,7 +6,6 @@ import { SystemActionType } from '../../utils/enums/system-action-type.enum';
 import { AppException } from '../../utils/errors/app.exception';
 import { ERRORS } from '../../utils/errors/errors';
 import { MailQueueService } from '../mail/mail-queue.service';
-import { MIN_PAYMENT_AMOUNT } from '../subscriptions/payment-quote';
 import { Plan } from '../subscriptions/entities/plan.entity';
 import {
   findPlanSubscribers,
@@ -131,7 +130,7 @@ export class AdminPlansService {
 
   /**
    * Sửa gói (PUT) trong một transaction (khóa dòng, UPDATE, log). Giá kiểm theo
-   * loại gói: Free phải 0 đ, trả phí ≥ MIN_PAYMENT_AMOUNT. Không đổi gì thì trả
+   * loại gói: Free phải 0 đ, trả phí > 0. Không đổi gì thì trả
    * gói luôn, không ghi log. Sau commit, nếu giá hoặc hạn mức thật sự đổi thì
    * đẩy job báo NXB; đẩy lỗi chỉ ghi log vì gói đã sửa xong.
    */
@@ -160,7 +159,7 @@ export class AdminPlansService {
             if (values.price > 0) {
               throw new AppException(ERRORS.FREE_PLAN_PRICE_LOCKED);
             }
-          } else if (values.price < MIN_PAYMENT_AMOUNT) {
+          } else if (values.price < 1) {
             throw new AppException(ERRORS.PLAN_PRICE_TOO_LOW);
           }
 
