@@ -270,6 +270,16 @@ export const ERRORS = {
   BOOK_HIDDEN: {
     code: 5005,
     status: HttpStatus.NOT_FOUND,
-    message: 'NXB sách này đã bị đình chỉ, hoặc sách đang bị ẩn để kiểm tra.',
+    message: 'NXB sách này đã bị đình chỉ, hoặc sách đang bị ẩn.',
+  },
+  BOOK_ALREADY_HIDDEN: {
+    code: 5006,
+    status: HttpStatus.CONFLICT,
+    message: 'Sách này đang bị ẩn',
+  },
+  BOOK_NOT_HIDDEN: {
+    code: 5007,
+    status: HttpStatus.CONFLICT,
+    message: 'Sách này không bị ẩn',
   },
 } as const satisfies Record<string, ErrorDefinition>;

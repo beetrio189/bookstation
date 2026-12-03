@@ -21,7 +21,7 @@ export interface BookReviewsPage {
     comment: string;
     createdAt: Date;
     updatedAt: Date;
-    user: { id: string; name: string; avatarUrl: string | null };
+    user: { id: string; name: string; avatarPublicId: string | null };
   }[];
   next?: { afterId: string };
 }
@@ -282,7 +282,7 @@ export class BookReviewsService {
       .addSelect('r.updated_at', 'updatedAt')
       .addSelect('u.id', 'userId')
       .addSelect('u.name', 'userName')
-      .addSelect('u.avatar_url', 'userAvatarUrl')
+      .addSelect('u.avatar_public_id', 'userAvatarPublicId')
       .innerJoin(User, 'u', 'u.id = r.user_id')
       .where('r.book_id = :bookId', { bookId })
       .andWhere('r.comment IS NOT NULL')
@@ -306,7 +306,7 @@ export class BookReviewsService {
       updatedAt: Date;
       userId: string;
       userName: string;
-      userAvatarUrl: string | null;
+      userAvatarPublicId: string | null;
     }>();
     const page = rows.slice(0, PAGE_SIZE);
     const result: BookReviewsPage = {
@@ -319,7 +319,7 @@ export class BookReviewsService {
         user: {
           id: row.userId,
           name: row.userName,
-          avatarUrl: row.userAvatarUrl,
+          avatarPublicId: row.userAvatarPublicId,
         },
       })),
     };

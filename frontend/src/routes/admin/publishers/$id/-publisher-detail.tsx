@@ -1,5 +1,7 @@
 import {
   ArrowLeft,
+  Ban,
+  CircleCheck,
   KeyRound,
   LockKeyhole,
   LockKeyholeOpen,
@@ -9,7 +11,10 @@ import { imageUrl } from "@/lib/cloudinary";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { PasswordBadge, StatusBadge } from "@/components/admin/account-badges";
+import {
+  PasswordBadge,
+  PublisherStatusBadges,
+} from "@/components/admin/account-badges";
 import { InfoRow } from "@/components/admin/info-row";
 import { NoteConfirmDialog } from "@/components/admin/note-confirm-dialog";
 import { Avatar } from "@/components/avatar";
@@ -24,7 +29,7 @@ import { SubscriptionHistory } from "./-subscription-history";
 const route = getRouteApi("/admin/publishers/$id/");
 const NOT_FOUND_STATUS = 404;
 
-type Action = "reset" | "lock" | "unlock" | "delete";
+type Action = "reset" | "lock" | "unlock" | "delete" | "suspend" | "unsuspend";
 
 export const BACK_LINK_CLASS =
   "mt-5 flex w-fit items-center gap-2 text-lg font-bold hover:underline";
@@ -36,14 +41,15 @@ const accountsPhrase = (editorCount: number) =>
     : "Nhà xuất bản";
 
 /**
- * Theo Figma "NXB / Chi tiết (đang hoạt động | bị đình chỉ, KDV xem | admin xem)"
- * và các hộp thoại xác nhận. Nút Xóa chỉ admin thấy.
+ * Theo Figma "NXB / Chi tiết (đang hoạt động | bị khóa | bị đình chỉ, KDV xem | admin xem)"
+ * và các hộp thoại xác nhận. Admin quản lý tài khoản (đặt lại mật khẩu, khóa, xóa, biên tập
+ * viên); KDV đình chỉ và quản lý gói.
  */
 export function PublisherDetail() {
   const { id } = route.useParams();
   const navigate = route.useNavigate();
   const isAdmin = getRole() === "admin";
-  // Lịch sử gói chỉ KDV xem và thao tác
+  // Đình chỉ và lịch sử gói chỉ KDV thao tác
   const isModerator = getRole() === "moderator";
   const [detail, setDetail] = useState<Detail | null>(null);
   const [isNotFound, setIsNotFound] = useState(false);
@@ -95,6 +101,7 @@ export function PublisherDetail() {
   }
 
   const isLocked = detail.status === "locked";
+  const isSuspended = detail.publisherStatus === "suspended";
   const accounts = accountsPhrase(detail.editorCount);
   const dialogProps = (kind: Action) => ({
     open: action === kind,
@@ -116,11 +123,18 @@ export function PublisherDetail() {
       <section className="mt-6 flex flex-col gap-6 rounded-[20px] bg-white px-5 py-6 sm:gap-8 sm:px-12 sm:py-11">
         {isLocked && (
           <p className="rounded-xl bg-[#ff6d6d]/10 px-4.5 py-3.5 text-base/[1.4] font-semibold text-[#ff6d6d]">
-            Nhà xuất bản đang bị đình chỉ: tài khoản
+            Tài khoản nhà xuất bản
             {detail.editorCount > 0 &&
               ` và ${detail.editorCount} biên tập viên`}{" "}
-            đều bị khóa, khảo sát tạm ẩn với độc giả. Sách vẫn hiển thị với độc
-            giả.
+            đang bị khóa, không đăng nhập được.
+            {!isSuspended && " Sách và khảo sát vẫn hiển thị với độc giả."}
+          </p>
+        )}
+        {isSuspended && (
+          <p className="rounded-xl bg-[#ff6d6d]/10 px-4.5 py-3.5 text-base/[1.4] font-semibold text-[#ff6d6d]">
+            Nhà xuất bản đang bị đình chỉ: độc giả không xem được sách.
+            {!isLocked &&
+              " Đình chỉ không khóa tài khoản, biên tập viên vẫn quản lý được sách."}
           </p>
         )}
 
@@ -133,7 +147,10 @@ export function PublisherDetail() {
             <p className="text-xl font-medium break-all text-foreground/75">
               {detail.email}
             </p>
-            <StatusBadge status={detail.status} />
+            <PublisherStatusBadges
+              status={detail.status}
+              publisherStatus={detail.publisherStatus}
+            />
           </div>
         </div>
 
@@ -152,13 +169,15 @@ export function PublisherDetail() {
           <InfoRow label="Biên tập viên">
             <span className="flex items-center gap-4">
               {detail.editorCount}
-              <Link
-                to="/admin/publishers/$id/editors"
-                params={{ id }}
-                className="font-bold text-primary hover:underline"
-              >
-                Xem danh sách ›
-              </Link>
+              {isAdmin && (
+                <Link
+                  to="/admin/publishers/$id/editors"
+                  params={{ id }}
+                  className="font-bold text-primary hover:underline"
+                >
+                  Xem danh sách ›
+                </Link>
+              )}
             </span>
           </InfoRow>
           <InfoRow label="Ngày tạo">{formatDateTime(detail.createdAt)}</InfoRow>
@@ -171,15 +190,16 @@ export function PublisherDetail() {
         </dl>
 
         <div className="flex flex-col gap-3.5 sm:flex-row sm:flex-wrap">
-          {isLocked ? (
+          {isAdmin && isLocked && (
             <Button
               className={actionButton("primary")}
               onClick={() => setAction("unlock")}
             >
               <LockKeyholeOpen />
-              Mở khóa
+              Mở khóa tài khoản
             </Button>
-          ) : (
+          )}
+          {isAdmin && !isLocked && (
             <>
               <Button
                 className={actionButton("primary")}
@@ -193,7 +213,7 @@ export function PublisherDetail() {
                 onClick={() => setAction("lock")}
               >
                 <LockKeyhole />
-                Đình chỉ
+                Khóa tài khoản
               </Button>
             </>
           )}
@@ -204,6 +224,24 @@ export function PublisherDetail() {
             >
               <Trash2 />
               Xóa nhà xuất bản
+            </Button>
+          )}
+          {isModerator && isSuspended && (
+            <Button
+              className={actionButton("primary")}
+              onClick={() => setAction("unsuspend")}
+            >
+              <CircleCheck />
+              Bỏ đình chỉ
+            </Button>
+          )}
+          {isModerator && !isSuspended && (
+            <Button
+              className={actionButton("danger")}
+              onClick={() => setAction("suspend")}
+            >
+              <Ban />
+              Đình chỉ
             </Button>
           )}
         </div>
@@ -218,64 +256,95 @@ export function PublisherDetail() {
         />
       )}
 
-      <NoteConfirmDialog
-        {...dialogProps("reset")}
-        title="Đặt lại mật khẩu?"
-        description={`Mật khẩu hiện tại sẽ hết hiệu lực ngay và nhà xuất bản bị đăng xuất khỏi mọi thiết bị. Mật khẩu mới sẽ được gửi tới ${detail.email}, lý do bên dưới được ghi ở cuối email. Mỗi nhà xuất bản chỉ được đặt lại tối đa 3 lần mỗi ngày.`}
-        placeholder="VD: Nhà xuất bản báo không nhận được email đăng nhập"
-        confirmLabel="Đặt lại"
-        submit={post("reset-password")}
-        onDone={() => {
-          toast.success(`Đã gửi mật khẩu mới tới ${detail.email}`);
-          load();
-        }}
-      />
-      <NoteConfirmDialog
-        {...dialogProps("lock")}
-        title={`Đình chỉ ${detail.publisherName}?`}
-        description={`${accounts} sẽ bị khóa và đăng xuất ngay. Sách vẫn hiển thị với độc giả, khảo sát của nhà xuất bản tạm ẩn với độc giả. Nhà xuất bản sẽ nhận email kèm lý do bên dưới.`}
-        placeholder="VD: Tài khoản nhà xuất bản bị chiếm, có biên tập viên lạ"
-        confirmLabel="Đình chỉ"
-        kind="danger"
-        submit={post("lock")}
-        onDone={() => {
-          toast.success(`Đã đình chỉ ${detail.publisherName}`);
-          load();
-        }}
-      />
-      <NoteConfirmDialog
-        {...dialogProps("unlock")}
-        title={`Mở khóa ${detail.publisherName}?`}
-        description={`${accounts} sẽ đăng nhập lại được. Khảo sát của nhà xuất bản hiện lại với độc giả. Nhà xuất bản sẽ nhận email kèm lý do bên dưới.`}
-        placeholder="VD: Đã xác minh lại với nhà xuất bản qua điện thoại"
-        confirmLabel="Mở khóa"
-        submit={post("unlock")}
-        onDone={() => {
-          toast.success(`Đã mở khóa ${detail.publisherName}`);
-          load();
-        }}
-      />
       {isAdmin && (
-        <NoteConfirmDialog
-          {...dialogProps("delete")}
-          title={`Xóa vĩnh viễn ${detail.publisherName}?`}
-          description={`Toàn bộ dữ liệu sẽ bị xóa và không thể khôi phục: tài khoản nhà xuất bản, ${detail.editorCount} biên tập viên, ${detail.bookCount} cuốn sách cùng đánh giá của độc giả, các khảo sát và câu trả lời. Nếu chỉ muốn tạm dừng, hãy dùng Đình chỉ.`}
-          placeholder="VD: Nhà xuất bản gửi yêu cầu ngừng hoạt động ngày 17/11"
-          confirmLabel="Xóa vĩnh viễn"
-          kind="danger"
-          submit={(note) =>
-            api(`/admin/publishers/${id}`, {
-              method: "DELETE",
-              auth: true,
-              silent: true,
-              body: { note },
-            })
-          }
-          onDone={() => {
-            toast.success(`Đã xóa ${detail.publisherName}`);
-            toList();
-          }}
-        />
+        <>
+          <NoteConfirmDialog
+            {...dialogProps("reset")}
+            title="Đặt lại mật khẩu?"
+            description={`Mật khẩu hiện tại sẽ hết hiệu lực ngay và nhà xuất bản bị đăng xuất khỏi mọi thiết bị. Mật khẩu mới sẽ được gửi tới ${detail.email}, lý do bên dưới được ghi ở cuối email. Mỗi nhà xuất bản chỉ được đặt lại tối đa 3 lần mỗi ngày.`}
+            placeholder="VD: Nhà xuất bản báo không nhận được email đăng nhập"
+            confirmLabel="Đặt lại"
+            submit={post("reset-password")}
+            onDone={() => {
+              toast.success(`Đã gửi mật khẩu mới tới ${detail.email}`);
+              load();
+            }}
+          />
+          <NoteConfirmDialog
+            {...dialogProps("lock")}
+            title={`Khóa tài khoản ${detail.publisherName}?`}
+            description={`${accounts} sẽ bị khóa và đăng xuất ngay. ${isSuspended ? "" : "Sách và khảo sát vẫn hiển thị với độc giả. "}Nhà xuất bản sẽ nhận email kèm lý do bên dưới.`}
+            placeholder="VD: Tài khoản nhà xuất bản bị chiếm, có biên tập viên lạ"
+            confirmLabel="Khóa tài khoản"
+            kind="danger"
+            submit={post("lock")}
+            onDone={() => {
+              toast.success(`Đã khóa tài khoản ${detail.publisherName}`);
+              load();
+            }}
+          />
+          <NoteConfirmDialog
+            {...dialogProps("unlock")}
+            title={`Mở khóa tài khoản ${detail.publisherName}?`}
+            description={`${accounts} sẽ đăng nhập lại được. Nhà xuất bản sẽ nhận email kèm lý do bên dưới.`}
+            placeholder="VD: Đã xác minh lại với nhà xuất bản qua điện thoại"
+            confirmLabel="Mở khóa tài khoản"
+            submit={post("unlock")}
+            onDone={() => {
+              toast.success(`Đã mở khóa tài khoản ${detail.publisherName}`);
+              load();
+            }}
+          />
+          <NoteConfirmDialog
+            {...dialogProps("delete")}
+            title={`Xóa vĩnh viễn ${detail.publisherName}?`}
+            description={`Toàn bộ dữ liệu sẽ bị xóa và không thể khôi phục: tài khoản nhà xuất bản, ${detail.editorCount} biên tập viên, ${detail.bookCount} cuốn sách cùng đánh giá của độc giả, các khảo sát và câu trả lời. Nếu chỉ muốn tạm dừng, hãy dùng Khóa tài khoản.`}
+            placeholder="VD: Nhà xuất bản gửi yêu cầu ngừng hoạt động ngày 17/11"
+            confirmLabel="Xóa vĩnh viễn"
+            kind="danger"
+            submit={(note) =>
+              api(`/admin/publishers/${id}`, {
+                method: "DELETE",
+                auth: true,
+                silent: true,
+                body: { note },
+              })
+            }
+            onDone={() => {
+              toast.success(`Đã xóa ${detail.publisherName}`);
+              toList();
+            }}
+          />
+        </>
+      )}
+      {isModerator && (
+        <>
+          <NoteConfirmDialog
+            {...dialogProps("suspend")}
+            title={`Đình chỉ ${detail.publisherName}?`}
+            description="Độc giả sẽ không xem được sách của nhà xuất bản này. Tài khoản không bị khóa, biên tập viên vẫn quản lý được sách. Nhà xuất bản sẽ nhận email kèm lý do bên dưới."
+            placeholder="VD: Nhiều sách của nhà xuất bản vi phạm nội dung"
+            confirmLabel="Đình chỉ"
+            kind="danger"
+            submit={post("suspend")}
+            onDone={() => {
+              toast.success(`Đã đình chỉ ${detail.publisherName}`);
+              load();
+            }}
+          />
+          <NoteConfirmDialog
+            {...dialogProps("unsuspend")}
+            title={`Bỏ đình chỉ ${detail.publisherName}?`}
+            description="Độc giả sẽ xem lại được sách của nhà xuất bản này. Nhà xuất bản sẽ nhận email kèm lý do bên dưới."
+            placeholder="VD: Nhà xuất bản đã sửa các sách vi phạm"
+            confirmLabel="Bỏ đình chỉ"
+            submit={post("unsuspend")}
+            onDone={() => {
+              toast.success(`Đã bỏ đình chỉ ${detail.publisherName}`);
+              load();
+            }}
+          />
+        </>
       )}
     </>
   );

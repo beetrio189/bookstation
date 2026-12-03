@@ -1,4 +1,4 @@
-import { ArrowLeft, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Plus, Trash2, X } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ import {
 import { normalizeGenreName as normalizeText } from "@/lib/genres";
 import { formatNumber } from "@/lib/plans";
 import { cn } from "@/lib/utils";
+import { BookVisibilityDialog } from "./-book-visibility-dialog";
 import { CoverField } from "./-cover-field";
 import { DeleteBookDialog } from "./-delete-book-dialog";
 import { RoleSelect } from "./-role-select";
@@ -104,6 +105,9 @@ export function BookForm({ book }: { book?: PublisherBookDetail }) {
   const [isUploading, setIsUploading] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  // Ẩn / hiện không tải lại form, giữ nguyên phần đang sửa dở
+  const [status, setStatus] = useState(book?.status ?? "active");
+  const [isToggling, setIsToggling] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
 
   const clearError = (field: keyof Errors) =>
@@ -236,21 +240,44 @@ export function BookForm({ book }: { book?: PublisherBookDetail }) {
             <ArrowLeft className="size-4.5" />
             Quay lại danh sách
           </Link>
-          <h1 className="text-[28px] font-bold sm:text-[32px]">
-            {book ? "Sửa sách" : "Thêm sách"}
-          </h1>
+          <div className="flex items-center gap-4">
+            <h1 className="text-[28px] font-bold sm:text-[32px]">
+              {book ? "Sửa sách" : "Thêm sách"}
+            </h1>
+            {status === "hidden" && (
+              <span className="shrink-0 rounded-full bg-foreground/14 px-3 py-1.5 text-[15px] font-bold">
+                Đang ẩn
+              </span>
+            )}
+          </div>
         </div>
         {book && (
-          <Button
-            type="button"
-            className={actionButton("dangerOutline")}
-            onClick={() => setIsDeleting(true)}
-          >
-            <Trash2 />
-            Xóa sách
-          </Button>
+          <div className="flex flex-wrap gap-3.5">
+            <Button
+              type="button"
+              className={actionButton("secondary")}
+              onClick={() => setIsToggling(true)}
+            >
+              {status === "hidden" ? <Eye /> : <EyeOff />}
+              {status === "hidden" ? "Hiện lại" : "Ẩn sách"}
+            </Button>
+            <Button
+              type="button"
+              className={actionButton("dangerOutline")}
+              onClick={() => setIsDeleting(true)}
+            >
+              <Trash2 />
+              Xóa sách
+            </Button>
+          </div>
         )}
       </div>
+
+      {status === "hidden" && (
+        <p className="mt-5 rounded-[10px] bg-primary/8 px-4 py-3 text-[15px] font-semibold text-primary">
+          Sách đang bị ẩn, độc giả không xem được. Sửa và lưu xong sách vẫn ẩn.
+        </p>
+      )}
 
       <form
         onSubmit={handleSubmit}
@@ -451,6 +478,21 @@ export function BookForm({ book }: { book?: PublisherBookDetail }) {
         </div>
       </form>
 
+      {book && isToggling && (
+        <BookVisibilityDialog
+          book={{ id: book.id, title: book.title, status }}
+          onClose={() => setIsToggling(false)}
+          onDone={() => {
+            toast.success(
+              status === "hidden"
+                ? `Đã hiện lại sách "${book.title}"`
+                : `Đã ẩn sách "${book.title}"`,
+            );
+            setStatus(status === "hidden" ? "active" : "hidden");
+          }}
+          onGone={handleGone}
+        />
+      )}
       {book && isDeleting && (
         <DeleteBookDialog
           book={book}

@@ -61,6 +61,26 @@ export class PublisherBooksController {
     return this.publisherBooksService.update(user, id, dto);
   }
 
+  @Post(':id/hide')
+  @HttpCode(HttpStatus.OK)
+  hide(
+    @CurrentUser() user: AuthUser,
+    @IdParam() id: string,
+    @Body() dto: ActionNoteDto,
+  ) {
+    return this.publisherBooksService.hide(user, id, dto.note);
+  }
+
+  @Post(':id/unhide')
+  @HttpCode(HttpStatus.OK)
+  unhide(
+    @CurrentUser() user: AuthUser,
+    @IdParam() id: string,
+    @Body() dto: ActionNoteDto,
+  ) {
+    return this.publisherBooksService.unhide(user, id, dto.note);
+  }
+
   @Delete(':id')
   remove(
     @CurrentUser() user: AuthUser,

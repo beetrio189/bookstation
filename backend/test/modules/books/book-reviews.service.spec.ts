@@ -44,7 +44,7 @@ describe('BookReviewsService', () => {
     updatedAt: createdAt,
     userId: `0000000${i}-0000-7000-8000-00000000a5e7`,
     userName: `Độc giả ${i}`,
-    userAvatarUrl: null,
+    userAvatarPublicId: null,
   });
 
   beforeEach(() => {
@@ -72,7 +72,7 @@ describe('BookReviewsService', () => {
       user: {
         id: '00000000-0000-7000-8000-00000000a5e7',
         name: 'Độc giả 0',
-        avatarUrl: null,
+        avatarPublicId: null,
       },
     });
     expect(page.next).toEqual({

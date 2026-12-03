@@ -366,8 +366,7 @@ export class AdminPublishersService {
   /**
    * Khóa NXB kéo theo khóa mọi biên tập viên của NXB (NXB chỉ xóa được biên
    * tập viên, không tự khóa, nên mở lại thì mở hết), đăng xuất tất cả. Sách
-   * vẫn hiện. Khảo sát không bị đổi trạng thái: API độc giả tự lọc bỏ khảo sát
-   * của NXB đang khóa (users.status), nên mở khóa là khảo sát hiện lại đúng như cũ.
+   * và khảo sát vẫn hiện với độc giả.
    */
   async lock(
     actorId: string,

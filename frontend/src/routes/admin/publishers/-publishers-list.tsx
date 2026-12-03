@@ -1,12 +1,16 @@
 import { ChevronRight, Plus, Search } from "lucide-react";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { PasswordBadge, StatusCell } from "@/components/admin/account-badges";
+import {
+  PasswordBadge,
+  PublisherStatusBadges,
+} from "@/components/admin/account-badges";
 import { Pagination } from "@/components/admin/pagination";
 import { actionButton } from "@/components/app-dialog";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import type { PublisherPage } from "@/lib/publishers";
+import { getRole } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { CreatePublisherDialog } from "./-create-publisher-dialog";
 
@@ -15,12 +19,13 @@ const PAGE_SIZE = 20;
 const SEARCH_DELAY_MS = 300;
 
 // Từ xl là bảng theo Figma; hẹp hơn thì mỗi dòng thành một thẻ
-const COLUMNS = "xl:grid-cols-[minmax(0,1fr)_200px_180px_40px] xl:gap-x-4";
+const COLUMNS = "xl:grid-cols-[minmax(0,1fr)_220px_180px_40px] xl:gap-x-4";
 
-// Theo Figma "NXB / Danh sách" và "NXB / Danh sách (không tìm thấy)"
+// Theo Figma "NXB / Danh sách (admin xem | KDV xem | không tìm thấy)". Chỉ admin tạo NXB.
 export function PublishersList() {
   const { page = 1, q = "" } = route.useSearch();
   const navigate = route.useNavigate();
+  const isAdmin = getRole() === "admin";
   const [input, setInput] = useState(q);
   // Gắn kết quả với trang + từ khóa đã gọi: đổi trang thì biết dữ liệu đang hiện đã cũ
   const [result, setResult] = useState<{ key: string; data: PublisherPage }>();
@@ -98,13 +103,15 @@ export function PublishersList() {
             className="w-full bg-transparent text-lg font-medium outline-none placeholder:text-foreground/50"
           />
         </label>
-        <Button
-          className={cn(actionButton("primary"), "shrink-0")}
-          onClick={() => setIsCreating(true)}
-        >
-          <Plus strokeWidth={2.5} />
-          Tạo nhà xuất bản
-        </Button>
+        {isAdmin && (
+          <Button
+            className={cn(actionButton("primary"), "shrink-0")}
+            onClick={() => setIsCreating(true)}
+          >
+            <Plus strokeWidth={2.5} />
+            Tạo nhà xuất bản
+          </Button>
+        )}
       </div>
 
       <div
@@ -153,12 +160,20 @@ export function PublishersList() {
               </span>
               {/* Dạng thẻ: trạng thái và mật khẩu xếp dưới tên */}
               <span className="flex flex-wrap items-center gap-2 xl:hidden">
-                <StatusCell status={item.status} />
+                <PublisherStatusBadges
+                  status={item.status}
+                  publisherStatus={item.publisherStatus}
+                  asCell
+                />
                 <PasswordBadge hasPassword={item.hasPassword} />
               </span>
             </span>
             <span className="hidden xl:block">
-              <StatusCell status={item.status} />
+              <PublisherStatusBadges
+                status={item.status}
+                publisherStatus={item.publisherStatus}
+                asCell
+              />
             </span>
             <span className="hidden xl:block">
               <PasswordBadge hasPassword={item.hasPassword} />
@@ -179,11 +194,13 @@ export function PublishersList() {
         />
       )}
 
-      <CreatePublisherDialog
-        open={isCreating}
-        onOpenChange={setIsCreating}
-        onCreated={load}
-      />
+      {isAdmin && (
+        <CreatePublisherDialog
+          open={isCreating}
+          onOpenChange={setIsCreating}
+          onCreated={load}
+        />
+      )}
     </>
   );
 }

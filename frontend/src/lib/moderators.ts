@@ -11,7 +11,7 @@ export interface ModeratorListItem {
 }
 
 export interface ModeratorDetail extends Required<ModeratorListItem> {
-  avatarUrl?: string;
+  avatarPublicId?: string;
   bio?: string;
   createdAt: string;
   updatedAt: string;

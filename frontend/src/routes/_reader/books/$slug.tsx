@@ -103,7 +103,7 @@ function BookDetailPage() {
       <PageMessage
         text={
           result.error === "hidden"
-            ? "NXB sách này đã bị đình chỉ, hoặc sách đang bị ẩn để kiểm tra."
+            ? "NXB sách này đã bị đình chỉ, hoặc sách đang bị ẩn."
             : "Không tìm thấy sách này. Có thể sách đã bị xóa hoặc đổi tên."
         }
         action={

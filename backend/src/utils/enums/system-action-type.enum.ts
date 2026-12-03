@@ -20,6 +20,8 @@ export enum SystemActionType {
   BOOK_CREATION = 'book_creation',
   BOOK_UPDATE = 'book_update',
   BOOK_DELETION = 'book_deletion',
+  BOOK_HIDDEN = 'book_hidden',
+  BOOK_UNHIDDEN = 'book_unhidden',
   BOOK_REVIEW = 'book_review',
   REVIEW_DELETION = 'review_deletion',
   PLAN_CREATION = 'plan_creation',

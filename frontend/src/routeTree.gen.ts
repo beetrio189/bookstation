@@ -29,6 +29,7 @@ import { Route as ReaderBooksSlugRouteImport } from './routes/_reader/books/$slu
 import { Route as ReaderBooksNewestRouteImport } from './routes/_reader/books/newest'
 import { Route as ReaderBooksTopRatedRouteImport } from './routes/_reader/books/top-rated'
 import { Route as ReaderPlansIndexRouteImport } from './routes/_reader/plans/index'
+import { Route as ReaderUsersIdRouteImport } from './routes/_reader/users/$id'
 import { Route as AdminGenresIndexRouteImport } from './routes/admin/genres/index'
 import { Route as AdminModeratorsIndexRouteImport } from './routes/admin/moderators/index'
 import { Route as AdminModeratorsIdRouteImport } from './routes/admin/moderators/$id'
@@ -145,6 +146,11 @@ const ReaderBooksTopRatedRoute = ReaderBooksTopRatedRouteImport.update({
 const ReaderPlansIndexRoute = ReaderPlansIndexRouteImport.update({
   id: '/plans/',
   path: '/plans/',
+  getParentRoute: () => ReaderRouteRoute,
+} as any)
+const ReaderUsersIdRoute = ReaderUsersIdRouteImport.update({
+  id: '/users/$id',
+  path: '/users/$id',
   getParentRoute: () => ReaderRouteRoute,
 } as any)
 const AdminGenresIndexRoute = AdminGenresIndexRouteImport.update({
@@ -264,6 +270,7 @@ export interface FileRoutesByFullPath {
   '/books/$slug': typeof ReaderBooksSlugRoute
   '/books/newest': typeof ReaderBooksNewestRoute
   '/books/top-rated': typeof ReaderBooksTopRatedRoute
+  '/users/$id': typeof ReaderUsersIdRoute
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
@@ -300,6 +307,7 @@ export interface FileRoutesByTo {
   '/books/$slug': typeof ReaderBooksSlugRoute
   '/books/newest': typeof ReaderBooksNewestRoute
   '/books/top-rated': typeof ReaderBooksTopRatedRoute
+  '/users/$id': typeof ReaderUsersIdRoute
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
@@ -341,6 +349,7 @@ export interface FileRoutesById {
   '/_reader/books/$slug': typeof ReaderBooksSlugRoute
   '/_reader/books/newest': typeof ReaderBooksNewestRoute
   '/_reader/books/top-rated': typeof ReaderBooksTopRatedRoute
+  '/_reader/users/$id': typeof ReaderUsersIdRoute
   '/admin/moderators/$id': typeof AdminModeratorsIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
@@ -382,6 +391,7 @@ export interface FileRouteTypes {
     | '/books/$slug'
     | '/books/newest'
     | '/books/top-rated'
+    | '/users/$id'
     | '/admin/moderators/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
@@ -418,6 +428,7 @@ export interface FileRouteTypes {
     | '/books/$slug'
     | '/books/newest'
     | '/books/top-rated'
+    | '/users/$id'
     | '/admin/moderators/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
@@ -458,6 +469,7 @@ export interface FileRouteTypes {
     | '/_reader/books/$slug'
     | '/_reader/books/newest'
     | '/_reader/books/top-rated'
+    | '/_reader/users/$id'
     | '/admin/moderators/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
@@ -637,6 +649,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReaderPlansIndexRouteImport
       parentRoute: typeof ReaderRouteRoute
     }
+    '/_reader/users/$id': {
+      id: '/_reader/users/$id'
+      path: '/users/$id'
+      fullPath: '/users/$id'
+      preLoaderRoute: typeof ReaderUsersIdRouteImport
+      parentRoute: typeof ReaderRouteRoute
+    }
     '/admin/genres/': {
       id: '/admin/genres/'
       path: '/genres'
@@ -771,6 +790,7 @@ interface ReaderRouteRouteChildren {
   ReaderBooksSlugRoute: typeof ReaderBooksSlugRoute
   ReaderBooksNewestRoute: typeof ReaderBooksNewestRoute
   ReaderBooksTopRatedRoute: typeof ReaderBooksTopRatedRoute
+  ReaderUsersIdRoute: typeof ReaderUsersIdRoute
   ReaderPlansIndexRoute: typeof ReaderPlansIndexRoute
 }
 
@@ -779,6 +799,7 @@ const ReaderRouteRouteChildren: ReaderRouteRouteChildren = {
   ReaderBooksSlugRoute: ReaderBooksSlugRoute,
   ReaderBooksNewestRoute: ReaderBooksNewestRoute,
   ReaderBooksTopRatedRoute: ReaderBooksTopRatedRoute,
+  ReaderUsersIdRoute: ReaderUsersIdRoute,
   ReaderPlansIndexRoute: ReaderPlansIndexRoute,
 }
 

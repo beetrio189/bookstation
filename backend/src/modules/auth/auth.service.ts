@@ -254,7 +254,6 @@ export class AuthService {
     sub,
     email,
     name,
-    picture,
   }: GoogleProfile): Promise<User> {
     const googleProvider = await this.usersService.findGoogleProvider(sub);
 
@@ -267,7 +266,6 @@ export class AuthService {
         sub,
         email,
         name: (name?.trim() || email.split('@')[0]).slice(0, MAX_NAME_LENGTH),
-        avatarUrl: picture ?? null,
       });
     } catch (error) {
       if (isUniqueViolation(error)) {

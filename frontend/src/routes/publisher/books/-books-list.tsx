@@ -20,6 +20,7 @@ import {
   type CurrentSubscription,
 } from "@/lib/plans";
 import { cn } from "@/lib/utils";
+import { BookVisibilityDialog } from "./-book-visibility-dialog";
 import { DeleteBookDialog } from "./-delete-book-dialog";
 
 const route = getRouteApi("/publisher/books/");
@@ -28,7 +29,7 @@ const SEARCH_DELAY_MS = 300;
 
 // Từ xl là bảng theo Figma; hẹp hơn thì mỗi dòng thành một thẻ
 const COLUMNS =
-  "xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_110px_190px] xl:gap-x-5";
+  "xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_110px_290px] xl:gap-x-5";
 const SMALL_BUTTON =
   "rounded-[10px] border-2 px-5 py-1.5 text-base font-bold transition-colors";
 
@@ -77,6 +78,7 @@ export function BooksList() {
   }>();
   const [usage, setUsage] = useState<{ books: number; bookLimit: number }>();
   const [deleting, setDeleting] = useState<PublisherBookItem | null>(null);
+  const [toggling, setToggling] = useState<PublisherBookItem | null>(null);
   const key = `${page}|${q}|${genres}`;
 
   const load = useCallback(() => {
@@ -279,11 +281,18 @@ export function BooksList() {
               <span className="flex min-w-0 flex-1 basis-full items-center gap-4 sm:basis-0">
                 <CoverThumb book={book} />
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <span
-                    title={book.title}
-                    className="truncate text-lg font-bold"
-                  >
-                    {book.title}
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      title={book.title}
+                      className="truncate text-lg font-bold"
+                    >
+                      {book.title}
+                    </span>
+                    {book.status === "hidden" && (
+                      <span className="shrink-0 rounded-full bg-foreground/14 px-3 py-0.5 text-[13px] font-bold">
+                        Đang ẩn
+                      </span>
+                    )}
                   </span>
                   <span className="truncate text-[15px] font-medium text-foreground/60">
                     {contributorLine(book.contributors)}
@@ -327,6 +336,16 @@ export function BooksList() {
                 </Link>
                 <button
                   type="button"
+                  onClick={() => setToggling(book)}
+                  className={cn(
+                    SMALL_BUTTON,
+                    "w-26 border-foreground px-0 hover:bg-foreground/5",
+                  )}
+                >
+                  {book.status === "hidden" ? "Hiện lại" : "Ẩn"}
+                </button>
+                <button
+                  type="button"
                   onClick={() => setDeleting(book)}
                   className={cn(
                     SMALL_BUTTON,
@@ -352,6 +371,21 @@ export function BooksList() {
         />
       )}
 
+      {toggling && (
+        <BookVisibilityDialog
+          book={toggling}
+          onClose={() => setToggling(null)}
+          onDone={() => {
+            toast.success(
+              toggling.status === "hidden"
+                ? `Đã hiện lại sách "${toggling.title}"`
+                : `Đã ẩn sách "${toggling.title}"`,
+            );
+            load();
+          }}
+          onGone={handleGone}
+        />
+      )}
       {deleting && (
         <DeleteBookDialog
           book={deleting}

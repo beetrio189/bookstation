@@ -27,7 +27,7 @@ export interface MyReview {
 export interface BookReview extends MyReview {
   // Danh sách chỉ có đánh giá có lời bình
   comment: string;
-  user: { id: string; name: string; avatarUrl?: string };
+  user: { id: string; name: string; avatarPublicId?: string };
 }
 
 export interface BookReviewPage {

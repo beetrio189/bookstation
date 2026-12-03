@@ -22,6 +22,8 @@ export interface PublisherBookItem {
   coverPublicId?: string;
   contributors: Contributor[];
   genres: GenreRef[];
+  // hidden: biên tập viên đã ẩn, độc giả không xem được
+  status: "active" | "hidden";
   ratingAvg?: number;
   ratingCount: number;
   createdAt: string;

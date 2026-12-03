@@ -3,6 +3,7 @@ import Redis from 'ioredis';
 import { randomUUID } from 'node:crypto';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { isUniqueViolation } from '../../utils/database-errors';
+import { BookStatus } from '../../utils/enums/book-status.enum';
 import { SystemActionType } from '../../utils/enums/system-action-type.enum';
 import { AppException } from '../../utils/errors/app.exception';
 import { ERRORS } from '../../utils/errors/errors';
@@ -39,6 +40,7 @@ export interface PublisherBookItem {
   coverPublicId: string | null;
   contributors: Contributor[];
   genres: { id: string; name: string }[];
+  status: BookStatus;
   ratingAvg: number;
   ratingCount: number;
   createdAt: Date;
@@ -366,6 +368,60 @@ export class PublisherBooksService {
     return {};
   }
 
+  /** Ẩn sách với độc giả; sách ẩn vẫn sửa, xóa được và vẫn tính vào giới hạn gói. */
+  async hide(
+    user: AuthUser,
+    id: string,
+    note: string,
+  ): Promise<Record<string, never>> {
+    const publisherId = await this.publisherIdOf(user);
+
+    await this.dataSource.transaction(async (manager) => {
+      const book = await this.lockBook(manager, id, publisherId);
+
+      if (book.status === BookStatus.HIDDEN) {
+        throw new AppException(ERRORS.BOOK_ALREADY_HIDDEN);
+      }
+
+      await manager.update(Book, { id }, { status: BookStatus.HIDDEN });
+      await writeSystemLog(manager, user.id, {
+        actionType: SystemActionType.BOOK_HIDDEN,
+        targetId: id,
+        targetName: book.title,
+        note,
+      });
+    });
+
+    return {};
+  }
+
+  /** Hiện lại sách (NXB đang bị đình chỉ thì độc giả vẫn chưa thấy). */
+  async unhide(
+    user: AuthUser,
+    id: string,
+    note: string,
+  ): Promise<Record<string, never>> {
+    const publisherId = await this.publisherIdOf(user);
+
+    await this.dataSource.transaction(async (manager) => {
+      const book = await this.lockBook(manager, id, publisherId);
+
+      if (book.status !== BookStatus.HIDDEN) {
+        throw new AppException(ERRORS.BOOK_NOT_HIDDEN);
+      }
+
+      await manager.update(Book, { id }, { status: BookStatus.ACTIVE });
+      await writeSystemLog(manager, user.id, {
+        actionType: SystemActionType.BOOK_UNHIDDEN,
+        targetId: id,
+        targetName: book.title,
+        note,
+      });
+    });
+
+    return {};
+  }
+
   private async detail(
     publisherId: string,
     id: string,
@@ -529,6 +585,7 @@ export class PublisherBooksService {
         ), '[]'::json)`,
         'genres',
       )
+      .addSelect('book.status', 'status')
       .addSelect('book.rating_avg::float8', 'ratingAvg')
       .addSelect('book.rating_count', 'ratingCount')
       .addSelect('book.created_at', 'createdAt')

@@ -1,11 +1,14 @@
 // Khớp response /api/admin/publishers và /api/admin/editors (backend bỏ trường null)
 
 export type AccountStatus = "active" | "locked";
+// Đình chỉ (publishers.status), khác với khóa tài khoản
+export type PublisherStatus = "active" | "suspended";
 
 export interface PublisherListItem {
   id: string;
   publisherName: string;
   status: AccountStatus;
+  publisherStatus: PublisherStatus;
   hasPassword: boolean;
 }
 
@@ -46,7 +49,7 @@ export interface EditorDetail extends PublisherEditorItem {
   userId: string;
   publisherId: string;
   publisherName: string;
-  avatarUrl?: string;
+  avatarPublicId?: string;
   bio?: string;
   updatedAt: string;
 }

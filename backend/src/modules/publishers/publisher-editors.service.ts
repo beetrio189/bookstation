@@ -31,7 +31,7 @@ export interface EditorDetail {
   id: string;
   name: string;
   email: string;
-  avatarUrl: string | null;
+  avatarPublicId: string | null;
   bio: string | null;
   hasPassword: boolean;
   createdAt: Date;
@@ -98,7 +98,7 @@ export class PublisherEditorsService {
 
     const [detail] = await this.dataSource.query<EditorDetail[]>(
       `SELECT u.id, u.name, pr.provider_key AS email,
-              u.avatar_url AS "avatarUrl", u.bio,
+              u.avatar_public_id AS "avatarPublicId", u.bio,
               pr.password_hash IS NOT NULL AS "hasPassword",
               e.created_at AS "createdAt",
               GREATEST(u.updated_at, e.updated_at) AS "updatedAt"

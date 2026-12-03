@@ -1,16 +1,23 @@
-import { ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
+import {
+  ChevronDown,
+  CircleUser,
+  KeyRound,
+  LogOut,
+  UserRound,
+} from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { DropdownMenu } from "radix-ui";
 import { Avatar } from "@/components/avatar";
 import { ChangePasswordDialog } from "@/components/change-password-dialog";
 import { api } from "@/lib/api";
-import { hasLocalLogin, logout } from "@/lib/session";
+import { imageUrl } from "@/lib/cloudinary";
+import { getRole, getUserId, hasLocalLogin, logout } from "@/lib/session";
 
 interface Me {
   name: string;
   // Backend bỏ trường null khỏi response
-  avatarUrl?: string;
+  avatarPublicId?: string;
 }
 
 const itemClass =
@@ -21,6 +28,8 @@ export function AccountMenu() {
   const navigate = useNavigate();
   const [me, setMe] = useState<Me | null>(null);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  // Chỉ độc giả có trang cá nhân
+  const readerId = getRole() === "reader" ? getUserId() : null;
   const canChangePassword = hasLocalLogin();
 
   useEffect(() => {
@@ -38,7 +47,7 @@ export function AccountMenu() {
     <>
       <DropdownMenu.Root modal={false}>
         <DropdownMenu.Trigger className="flex items-center gap-2.5 rounded-full py-1.5 pr-3 pl-2 outline-none data-[state=open]:bg-white">
-          <Avatar src={me?.avatarUrl} size={60} />
+          <Avatar src={imageUrl(me?.avatarPublicId, "logoLarge")} size={60} />
           {/* Màn hẹp chỉ hiện avatar */}
           <span className="hidden text-xl font-bold sm:inline">
             {me?.name ?? ""}
@@ -52,6 +61,17 @@ export function AccountMenu() {
             sideOffset={12}
             className="z-50 flex w-65 flex-col gap-1 rounded-[14px] border border-foreground/15 bg-white p-2.5 text-foreground shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
           >
+            {readerId && (
+              <DropdownMenu.Item
+                className={itemClass}
+                onSelect={() =>
+                  void navigate({ to: "/users/$id", params: { id: readerId } })
+                }
+              >
+                <CircleUser className="size-5" />
+                Trang cá nhân
+              </DropdownMenu.Item>
+            )}
             {/* Trang này chưa làm */}
             <DropdownMenu.Item disabled className={itemClass}>
               <UserRound className="size-5" />

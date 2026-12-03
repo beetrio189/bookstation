@@ -15,7 +15,7 @@ export interface EditorDetail {
   id: string;
   name: string;
   email: string;
-  avatarUrl?: string;
+  avatarPublicId?: string;
   bio?: string;
   hasPassword: boolean;
   createdAt: string;

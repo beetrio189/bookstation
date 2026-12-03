@@ -9,6 +9,7 @@ import { Avatar } from "@/components/avatar";
 import { actionButton } from "@/components/app-dialog";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
+import { imageUrl } from "@/lib/cloudinary";
 import type { EditorDetail as Detail } from "@/lib/editors";
 import { formatDateTime } from "@/lib/moderators";
 
@@ -80,7 +81,10 @@ export function EditorDetail() {
 
       <section className="mt-6 flex flex-col gap-6 rounded-[20px] bg-white px-5 py-6 sm:gap-8 sm:px-12 sm:py-11">
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-8">
-          <Avatar src={detail.avatarUrl} size={120} />
+          <Avatar
+            src={imageUrl(detail.avatarPublicId, "logoLarge")}
+            size={120}
+          />
           <div className="flex min-w-0 flex-col gap-2.5">
             <h1 className="text-[28px] font-bold wrap-anywhere sm:text-[32px]">
               {detail.name}
@@ -100,7 +104,9 @@ export function EditorDetail() {
           <InfoRow label="Mật khẩu">
             <PasswordBadge hasPassword={detail.hasPassword} />
           </InfoRow>
-          <InfoRow label="Ngày thêm">{formatDateTime(detail.createdAt)}</InfoRow>
+          <InfoRow label="Ngày thêm">
+            {formatDateTime(detail.createdAt)}
+          </InfoRow>
           <InfoRow label="Cập nhật">{formatDateTime(detail.updatedAt)}</InfoRow>
           <InfoRow label="Giới thiệu">
             {detail.bio ?? (

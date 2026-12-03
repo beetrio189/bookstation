@@ -20,6 +20,15 @@ export type ResetLocalPasswordResult =
   | { status: 'no-local-login' }
   | { status: 'locked' };
 
+export interface ReaderProfile {
+  id: string;
+  name: string;
+  avatarPublicId: string | null;
+  bio: string | null;
+  reviewCount: number;
+  createdAt: Date;
+}
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -56,14 +65,43 @@ export class UsersService {
       id: user.id,
       name: user.name,
       notificationEmail: user.notificationEmail,
-      avatarUrl: user.avatarUrl,
+      avatarPublicId: user.avatarPublicId,
       bio: user.bio,
       role: user.role,
       providers: [...new Set(user.providers.map(({ provider }) => provider))],
     };
   }
 
-  // Các cách đăng nhập của user (local, google), mỗi loại một lần
+  /**
+   * Trang cá nhân độc giả (công khai). Chỉ độc giả đã xác nhận ít nhất một cách đăng nhập,
+   * kể cả tài khoản bị khóa; còn lại 404. reviewCount đếm hết, cả đánh giá trên sách ẩn.
+   */
+  async findReader(id: string): Promise<ReaderProfile> {
+    const reader = await this.usersRepository
+      .createQueryBuilder('user')
+      .select('user.id', 'id')
+      .addSelect('user.name', 'name')
+      .addSelect('user.avatar_public_id', 'avatarPublicId')
+      .addSelect('user.bio', 'bio')
+      .addSelect(
+        '(SELECT COUNT(*) FROM book_reviews r WHERE r.user_id = user.id)::int',
+        'reviewCount',
+      )
+      .addSelect('user.created_at', 'createdAt')
+      .where('user.id = :id', { id })
+      .andWhere('user.role = :role', { role: RoleCode.READER })
+      .andWhere(
+        'EXISTS (SELECT 1 FROM providers p WHERE p.user_id = user.id AND p.verified)',
+      )
+      .getRawOne<ReaderProfile>();
+
+    if (!reader) {
+      throw new AppException(ERRORS.NOT_FOUND);
+    }
+
+    return reader;
+  }
+
   async findProviderTypes(userId: string): Promise<IdentityProvider[]> {
     const providers = await this.providersRepository.find({
       select: { provider: true },
@@ -141,7 +179,6 @@ export class UsersService {
     sub: string;
     email: string;
     name: string;
-    avatarUrl: string | null;
   }): Promise<User> {
     return this.usersRepository.manager.transaction(async (manager) => {
       const user = await manager.save(
@@ -150,7 +187,6 @@ export class UsersService {
           name: data.name,
           notificationEmail: data.email,
           notificationEmailVerified: true,
-          avatarUrl: data.avatarUrl,
         }),
       );
 

@@ -4,14 +4,46 @@ import { User } from '../../../src/modules/users/entities/user.entity';
 import { UsersService } from '../../../src/modules/users/users.service';
 
 describe('UsersService', () => {
-  const usersRepository = { findOne: jest.fn() };
+  const queryBuilder: Record<string, jest.Mock> = {};
+  const usersRepository = { findOne: jest.fn(), createQueryBuilder: jest.fn() };
   const providersRepository = { update: jest.fn(), find: jest.fn() };
   const service = new UsersService(
     usersRepository as unknown as Repository<User>,
     providersRepository as unknown as Repository<Provider>,
   );
 
-  beforeEach(() => jest.resetAllMocks());
+  beforeEach(() => {
+    jest.resetAllMocks();
+    for (const method of ['select', 'addSelect', 'where', 'andWhere']) {
+      queryBuilder[method] = jest.fn(() => queryBuilder);
+    }
+    queryBuilder.getRawOne = jest.fn();
+    usersRepository.createQueryBuilder.mockReturnValue(queryBuilder);
+  });
+
+  describe('findReader', () => {
+    it('returns the public profile of a verified reader, locked or not', async () => {
+      const reader = { id: 'user-1', name: 'Wing', reviewCount: 3 };
+      queryBuilder.getRawOne.mockResolvedValue(reader);
+
+      await expect(service.findReader('user-1')).resolves.toEqual(reader);
+      expect(queryBuilder.where).toHaveBeenCalledWith('user.id = :id', {
+        id: 'user-1',
+      });
+      expect(queryBuilder.andWhere.mock.calls).toEqual([
+        ['user.role = :role', { role: 'reader' }],
+        [expect.stringContaining('p.verified')],
+      ]);
+    });
+
+    it('throws 404 when there is no such reader', async () => {
+      queryBuilder.getRawOne.mockResolvedValue(undefined);
+
+      await expect(service.findReader('user-1')).rejects.toMatchObject({
+        code: 1003,
+      });
+    });
+  });
 
   describe('getProfile', () => {
     it('returns the profile and only the names of the linked logins', async () => {
@@ -19,7 +51,7 @@ describe('UsersService', () => {
         id: 'user-1',
         name: 'Wing',
         notificationEmail: 'a@example.com',
-        avatarUrl: null,
+        avatarPublicId: null,
         bio: null,
         role: 'reader',
         status: 'active',
@@ -37,7 +69,7 @@ describe('UsersService', () => {
         id: 'user-1',
         name: 'Wing',
         notificationEmail: 'a@example.com',
-        avatarUrl: null,
+        avatarPublicId: null,
         bio: null,
         role: 'reader',
         providers: ['local', 'google'],

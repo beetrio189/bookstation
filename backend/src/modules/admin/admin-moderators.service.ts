@@ -36,7 +36,7 @@ export interface ModeratorDetail {
   id: string;
   email: string;
   name: string;
-  avatarUrl: string | null;
+  avatarPublicId: string | null;
   bio: string | null;
   role: RoleCode;
   hasPassword: boolean;
@@ -280,7 +280,7 @@ export class AdminModeratorsService {
       .addSelect('provider.provider_key', 'email')
       .addSelect('user.name', 'name')
       .addSelect('user.role', 'role')
-      .addSelect('user.avatar_url', 'avatarUrl')
+      .addSelect('user.avatar_public_id', 'avatarPublicId')
       .addSelect('user.bio', 'bio')
       .addSelect('provider.password_hash IS NOT NULL', 'hasPassword')
       .addSelect('user.created_at', 'createdAt')

@@ -35,8 +35,8 @@ export class User {
   @Column({ name: 'notification_email_verified', type: 'boolean' })
   notificationEmailVerified: boolean;
 
-  @Column({ name: 'avatar_url', type: 'text', nullable: true })
-  avatarUrl: string | null;
+  @Column({ name: 'avatar_public_id', type: 'text', nullable: true })
+  avatarPublicId: string | null;
 
   @Column({ type: 'text', nullable: true })
   bio: string | null;

@@ -9,6 +9,7 @@ import { actionButton, AppDialog } from "@/components/app-dialog";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
+import { imageUrl } from "@/lib/cloudinary";
 import {
   formatDateTime,
   ROLE_LABELS,
@@ -84,7 +85,10 @@ export function ModeratorDetail() {
 
       <section className="mt-6 flex flex-col gap-6 rounded-[20px] bg-white px-5 py-6 sm:gap-8 sm:px-12 sm:py-11">
         <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-8">
-          <Avatar src={detail.avatarUrl} size={120} />
+          <Avatar
+            src={imageUrl(detail.avatarPublicId, "logoLarge")}
+            size={120}
+          />
           <div className="flex min-w-0 flex-col gap-2.5">
             <h1 className="text-[28px] font-bold wrap-anywhere sm:text-[32px]">
               {detail.name}
@@ -280,7 +284,10 @@ function ResetPasswordDialog({
       description={`Mật khẩu hiện tại sẽ hết hiệu lực ngay và kiểm duyệt viên bị đăng xuất khỏi mọi thiết bị. Mật khẩu mới sẽ được gửi tới ${detail.email}.`}
     >
       {error && (
-        <p role="alert" className="-mt-2 text-base font-semibold text-[#ff6d6d]">
+        <p
+          role="alert"
+          className="-mt-2 text-base font-semibold text-[#ff6d6d]"
+        >
           {error}
         </p>
       )}

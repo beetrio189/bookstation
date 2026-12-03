@@ -155,8 +155,8 @@ export class MailService {
   }
 
   /**
-   * Báo NXB bị khóa: tài khoản NXB và mọi biên tập viên bị khóa, sách vẫn
-   * hiện, khảo sát tạm ẩn với độc giả. Lý do (escape HTML) ở cuối.
+   * Báo NXB bị khóa: tài khoản NXB và mọi biên tập viên bị khóa, sách
+   * và khảo sát vẫn hiện với độc giả. Lý do (escape HTML) ở cuối.
    */
   async sendPublisherLockedEmail(
     to: string,
@@ -169,7 +169,7 @@ export class MailService {
       html: `
         <p>Chào bạn,</p>
         <p>Nhà xuất bản <b>${escapeHtml(publisherName)}</b> đã bị khóa trên BookStation. Tài khoản nhà xuất bản và mọi biên tập viên đã bị khóa và đăng xuất khỏi mọi thiết bị.</p>
-        <p>Sách của nhà xuất bản vẫn hiển thị với độc giả; khảo sát tạm ẩn cho đến khi được mở khóa.</p>
+        <p>Việc khóa không ảnh hưởng tới việc độc giả xem sách và khảo sát của nhà xuất bản.</p>
         <p>Nếu có thắc mắc, hãy liên hệ bookstationadmin@gmail.com.</p>
         <p>Lý do: ${escapeHtml(reason)}</p>
       `,
@@ -189,7 +189,7 @@ export class MailService {
       subject: 'Nhà xuất bản của bạn đã được mở khóa trên BookStation',
       html: `
         <p>Chào bạn,</p>
-        <p>Nhà xuất bản <b>${escapeHtml(publisherName)}</b> đã được mở khóa trên BookStation. Tài khoản nhà xuất bản và các biên tập viên đã đăng nhập lại được, khảo sát hiển thị lại với độc giả.</p>
+        <p>Nhà xuất bản <b>${escapeHtml(publisherName)}</b> đã được mở khóa trên BookStation. Tài khoản nhà xuất bản và các biên tập viên đã đăng nhập lại được.</p>
         <p><a href="${loginLink}">Đăng nhập BookStation</a></p>
         <p>Nếu có thắc mắc, hãy liên hệ bookstationadmin@gmail.com.</p>
         <p>Lý do: ${escapeHtml(reason)}</p>

@@ -8,7 +8,6 @@ export interface GoogleProfile {
   sub: string;
   email: string;
   name: string | undefined;
-  picture: string | undefined;
 }
 
 @Injectable()
@@ -42,7 +41,6 @@ export class GoogleOAuthService {
           sub: payload.sub,
           email: payload.email.toLowerCase(),
           name: payload.name,
-          picture: payload.picture,
         };
       }
     } catch (error) {

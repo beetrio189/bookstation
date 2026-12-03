@@ -1,4 +1,4 @@
-import type { AccountStatus } from "@/lib/publishers";
+import type { AccountStatus, PublisherStatus } from "@/lib/publishers";
 import { cn } from "@/lib/utils";
 
 const BADGE = "w-fit rounded-full px-3 py-1.5 text-[15px] font-bold";
@@ -19,27 +19,46 @@ export function PasswordBadge({ hasPassword }: { hasPassword: boolean }) {
   );
 }
 
-// Nhãn trạng thái: NXB bị khóa gọi là "Đình chỉ", biên tập viên bị khóa theo NXB là "Đã khóa"
-export function StatusBadge({
+// Trạng thái tài khoản và đình chỉ của NXB: "Đã khóa" (users.status), "Đình chỉ"
+// (publishers.status), có thể cả hai; không có gì thì "Hoạt động"
+// (Figma: dạng nhãn ở trang chi tiết, dạng chữ ở cột Trạng thái của bảng)
+export function PublisherStatusBadges({
   status,
-  lockedLabel = "Đình chỉ",
+  publisherStatus,
+  asCell = false,
 }: {
   status: AccountStatus;
-  lockedLabel?: string;
+  publisherStatus: PublisherStatus;
+  asCell?: boolean;
 }) {
-  return status === "locked" ? (
-    <span className={cn(BADGE, "bg-[#ff6d6d]/14 text-[#ff6d6d]")}>
-      {lockedLabel}
+  if (status === "active" && publisherStatus === "active") {
+    return asCell ? (
+      <span className="text-[17px] font-semibold">Hoạt động</span>
+    ) : (
+      <span className={cn(BADGE, "bg-foreground/14")}>Hoạt động</span>
+    );
+  }
+
+  return (
+    <span className="flex flex-wrap gap-2">
+      {status === "locked" && (
+        <span className={cn(BADGE, "bg-[#ff6d6d]/14 text-[#ff6d6d]")}>
+          Đã khóa
+        </span>
+      )}
+      {publisherStatus === "suspended" && (
+        <span className={cn(BADGE, "bg-[#ff6d6d]/14 text-[#ff6d6d]")}>
+          Đình chỉ
+        </span>
+      )}
     </span>
-  ) : (
-    <span className={cn(BADGE, "bg-foreground/14")}>Hoạt động</span>
   );
 }
 
-// Dạng chữ cho cột Trạng thái trong bảng (Figma: "Hoạt động" chữ thường, "Đình chỉ" là nhãn đỏ)
+// Trạng thái biên tập viên trong bảng ("Hoạt động" chữ thường, bị khóa là nhãn đỏ)
 export function StatusCell({
   status,
-  lockedLabel = "Đình chỉ",
+  lockedLabel = "Đã khóa",
 }: {
   status: AccountStatus;
   lockedLabel?: string;

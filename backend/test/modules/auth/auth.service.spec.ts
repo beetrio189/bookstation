@@ -22,7 +22,7 @@ const USER = {
   status: 'active',
   name: 'Wing',
   notificationEmail: EMAIL,
-  avatarUrl: null,
+  avatarPublicId: null,
   bio: null,
 };
 const LOCKED_USER = { ...USER, status: 'locked' };
@@ -376,7 +376,6 @@ describe('AuthService', () => {
         sub: 'google-sub-1',
         email: EMAIL,
         name: 'Wing Google',
-        picture: 'https://example.com/a.png',
       };
 
       beforeEach(() => {
@@ -417,7 +416,6 @@ describe('AuthService', () => {
           sub: PROFILE.sub,
           email: EMAIL,
           name: PROFILE.name,
-          avatarUrl: PROFILE.picture,
         });
         expect(usersService.findLocalProvider).not.toHaveBeenCalled();
         expect(refreshTokenService.create).toHaveBeenCalledWith('user-2');
@@ -428,13 +426,12 @@ describe('AuthService', () => {
         googleOAuthService.getProfile.mockResolvedValueOnce({
           ...PROFILE,
           name: undefined,
-          picture: undefined,
         });
 
         await service.loginWithGoogle('code-1');
 
         expect(usersService.createGoogleReader).toHaveBeenLastCalledWith(
-          expect.objectContaining({ name: 'a', avatarUrl: null }),
+          expect.objectContaining({ name: 'a' }),
         );
 
         googleOAuthService.getProfile.mockResolvedValueOnce({

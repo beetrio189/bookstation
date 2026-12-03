@@ -24,7 +24,7 @@ export interface EditorDetail {
   publisherName: string;
   name: string;
   email: string;
-  avatarUrl: string | null;
+  avatarPublicId: string | null;
   bio: string | null;
   status: UserStatus;
   hasPassword: boolean;
@@ -79,7 +79,7 @@ export class AdminEditorsService {
       .addSelect('publisher.publisher_name', 'publisherName')
       .addSelect('user.name', 'name')
       .addSelect('provider.provider_key', 'email')
-      .addSelect('user.avatar_url', 'avatarUrl')
+      .addSelect('user.avatar_public_id', 'avatarPublicId')
       .addSelect('user.bio', 'bio')
       .addSelect('user.status', 'status')
       .addSelect('provider.password_hash IS NOT NULL', 'hasPassword')

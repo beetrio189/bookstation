@@ -6,6 +6,7 @@ import { actionButton, AppDialog } from "@/components/app-dialog";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { ApiError, isSystemError } from "@/lib/api";
+import { imageUrl } from "@/lib/cloudinary";
 import { BOOK_ERROR_CODES } from "@/lib/books";
 import {
   type BookRating,
@@ -36,7 +37,7 @@ const toastError = (error: unknown) => {
 };
 
 // "30/11/2026"; đã sửa thì kèm "· đã chỉnh sửa" (mobile bỏ năm cho gọn, như Figma)
-function ReviewDate({
+export function ReviewDate({
   review,
   className,
 }: {
@@ -67,7 +68,13 @@ function ReviewDate({
 }
 
 // "★★★★☆" màu vàng
-function StarText({ value, className }: { value: number; className?: string }) {
+export function StarText({
+  value,
+  className,
+}: {
+  value: number;
+  className?: string;
+}) {
   return (
     <span
       aria-label={`${value} sao`}
@@ -80,7 +87,13 @@ function StarText({ value, className }: { value: number; className?: string }) {
 }
 
 // Lời bình: quá 300 ký tự thì cắt + "… Xem thêm" ngay cuối đoạn, bấm lại "Rút gọn"
-function Comment({ text, className }: { text: string; className?: string }) {
+export function Comment({
+  text,
+  className,
+}: {
+  text: string;
+  className?: string;
+}) {
   const [isExpanded, setIsExpanded] = useState(false);
   // Array.from: đếm theo ký tự, không cắt đôi emoji / ký tự ghép
   const chars = Array.from(text);
@@ -681,15 +694,31 @@ function ReviewList({ bookId }: { bookId: string }) {
   );
 }
 
-// Một đánh giá (Figma component "Đánh giá độc giả"); tên người viết chưa bấm được
+// Một đánh giá (Figma component "Đánh giá độc giả"); ảnh và tên mở trang cá nhân người viết
 function ReviewItem({ review }: { review: BookReview }) {
   return (
     <article className="flex gap-2.5 border-b border-foreground/10 py-3.5 md:gap-3.5 md:py-4.5">
-      <Avatar src={review.user.avatarUrl} size={44} />
+      <Link
+        to="/users/$id"
+        params={{ id: review.user.id }}
+        tabIndex={-1}
+        className="h-fit shrink-0"
+      >
+        <Avatar
+          src={imageUrl(review.user.avatarPublicId, "logoSmall")}
+          size={44}
+        />
+      </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:gap-1">
         <div className="flex items-baseline justify-between gap-3">
           <p className="min-w-0 text-[15px] font-bold wrap-anywhere md:text-[17px]">
-            {review.user.name}
+            <Link
+              to="/users/$id"
+              params={{ id: review.user.id }}
+              className="hover:underline"
+            >
+              {review.user.name}
+            </Link>
           </p>
           <ReviewDate review={review} />
         </div>
