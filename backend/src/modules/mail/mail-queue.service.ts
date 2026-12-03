@@ -13,6 +13,7 @@ import {
   PlanUpdatedJobData,
   PlanUpdatedNoticeJobData,
   PublisherStatusJobData,
+  PublisherStatusMailJob,
   RatingRecalculateAlertJobData,
 } from './mail-queue.constants';
 
@@ -74,7 +75,7 @@ export class MailQueueService {
   }
 
   async enqueuePublisherStatusEmail(
-    job: MailJob.PUBLISHER_SUSPENDED | MailJob.PUBLISHER_UNSUSPENDED,
+    job: PublisherStatusMailJob,
     data: PublisherStatusJobData,
   ): Promise<void> {
     await this.queue.add(job, data);

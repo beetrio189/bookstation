@@ -63,6 +63,26 @@ export class MailProcessor extends WorkerHost {
 
         return this.mailService.sendAccountDeletedEmail(email, accountType);
       }
+      case MailJob.PUBLISHER_LOCKED: {
+        const { email, publisherName, reason } =
+          job.data as PublisherStatusJobData;
+
+        return this.mailService.sendPublisherLockedEmail(
+          email,
+          publisherName,
+          reason,
+        );
+      }
+      case MailJob.PUBLISHER_UNLOCKED: {
+        const { email, publisherName, reason } =
+          job.data as PublisherStatusJobData;
+
+        return this.mailService.sendPublisherUnlockedEmail(
+          email,
+          publisherName,
+          reason,
+        );
+      }
       case MailJob.PUBLISHER_SUSPENDED: {
         const { email, publisherName, reason } =
           job.data as PublisherStatusJobData;

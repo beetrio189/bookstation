@@ -1,13 +1,15 @@
 import Redis from 'ioredis';
 import { DataSource } from 'typeorm';
+import { Publisher } from '../../../src/modules/publishers/entities/publisher.entity';
 import { PublisherFeaturedService } from '../../../src/modules/publishers/publisher-featured.service';
 
 describe('PublisherFeaturedService', () => {
   const query = jest.fn();
   const find = jest.fn();
+  const findOne = jest.fn();
   const redis = { get: jest.fn(), set: jest.fn(), del: jest.fn() };
   const service = new PublisherFeaturedService(
-    { query, manager: { find } } as unknown as DataSource,
+    { query, manager: { find, findOne } } as unknown as DataSource,
     redis as unknown as Redis,
   );
 
@@ -25,11 +27,16 @@ describe('PublisherFeaturedService', () => {
     logoPublicId: null,
   });
 
-  // Thứ tự query: danh sách (id, weight) → chi tiết NXB trúng; sách lấy qua manager.find
-  const mockDraw = (winner: string) =>
-    query
-      .mockResolvedValueOnce(WEIGHTS)
-      .mockResolvedValueOnce([publisherOf(winner)]);
+  // Danh sách (id, weight) lấy qua query; NXB trúng lấy qua manager.findOne
+  const mockDraw = (winner: string) => {
+    query.mockResolvedValueOnce(WEIGHTS);
+    findOne.mockResolvedValueOnce({
+      id: winner,
+      publisherName: winner,
+      slug: winner,
+      logoPublicId: null,
+    });
+  };
 
   beforeEach(() => {
     jest.resetAllMocks();
@@ -51,9 +58,12 @@ describe('PublisherFeaturedService', () => {
     mockDraw(winner);
 
     await expect(service.get()).resolves.toMatchObject({
-      publisher: { id: winner },
+      publisher: publisherOf(winner),
     });
-    expect(query.mock.calls[1][1]).toEqual([winner]);
+    expect(findOne).toHaveBeenCalledWith(
+      Publisher,
+      expect.objectContaining({ where: { id: winner } }),
+    );
     expect(redis.set).toHaveBeenCalledWith(
       'home:featured-publisher',
       winner,
@@ -82,6 +92,25 @@ describe('PublisherFeaturedService', () => {
       publisher: { id: 'kim-dong' },
     });
     expect(redis.del).toHaveBeenCalledWith('home:featured-publisher');
+  });
+
+  it('skips suspended publishers and hidden books', async () => {
+    redis.get.mockResolvedValue(null);
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    mockDraw('kim-dong');
+
+    await service.get();
+
+    for (const [sql] of query.mock.calls as [string][]) {
+      expect(sql).toContain("p.status = 'active'");
+      expect(sql).toContain("b.status = 'active'");
+    }
+    expect(find).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        where: { publisherId: 'kim-dong', status: 'active' },
+      }),
+    );
   });
 
   it('keeps only authors from contributors', async () => {
@@ -117,6 +146,15 @@ describe('PublisherFeaturedService', () => {
         },
       ],
     });
+  });
+
+  it('returns {} when the drawn publisher was just deleted', async () => {
+    redis.get.mockResolvedValue(null);
+    query.mockResolvedValueOnce(WEIGHTS);
+    findOne.mockResolvedValueOnce(null);
+
+    await expect(service.get()).resolves.toEqual({});
+    expect(redis.set).not.toHaveBeenCalled();
   });
 
   it('returns {} when no publisher is eligible', async () => {

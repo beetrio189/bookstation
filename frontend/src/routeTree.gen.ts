@@ -18,6 +18,7 @@ import { Route as ForgotPasswordIndexRouteImport } from './routes/forgot-passwor
 import { Route as ForgotPasswordSentRouteImport } from './routes/forgot-password/sent'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
 import { Route as PublisherIndexRouteImport } from './routes/publisher/index'
+import { Route as PublisherBooksRouteRouteImport } from './routes/publisher/books/route'
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
 import { Route as RegisterSentRouteImport } from './routes/register/sent'
 import { Route as ResendVerificationIndexRouteImport } from './routes/resend-verification/index'
@@ -38,8 +39,8 @@ import { Route as PublisherBooksNewRouteImport } from './routes/publisher/books/
 import { Route as PublisherComplaintsIndexRouteImport } from './routes/publisher/complaints/index'
 import { Route as PublisherEditorsIndexRouteImport } from './routes/publisher/editors/index'
 import { Route as PublisherEditorsEditorIdRouteImport } from './routes/publisher/editors/$editorId'
-import { Route as PublisherPlansIndexRouteImport } from './routes/publisher/plans/index'
 import { Route as PublisherProfileIndexRouteImport } from './routes/publisher/profile/index'
+import { Route as PublisherSubscriptionIndexRouteImport } from './routes/publisher/subscription/index'
 import { Route as PublisherSurveysIndexRouteImport } from './routes/publisher/surveys/index'
 import { Route as AdminPublishersIdIndexRouteImport } from './routes/admin/publishers/$id/index'
 import { Route as OauthGoogleCallbackIndexRouteImport } from './routes/oauth/google/callback/index'
@@ -89,6 +90,11 @@ const LoginIndexRoute = LoginIndexRouteImport.update({
 const PublisherIndexRoute = PublisherIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => PublisherRouteRoute,
+} as any)
+const PublisherBooksRouteRoute = PublisherBooksRouteRouteImport.update({
+  id: '/books',
+  path: '/books',
   getParentRoute: () => PublisherRouteRoute,
 } as any)
 const RegisterIndexRoute = RegisterIndexRouteImport.update({
@@ -167,14 +173,14 @@ const AdminPublishersIndexRoute = AdminPublishersIndexRouteImport.update({
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const PublisherBooksIndexRoute = PublisherBooksIndexRouteImport.update({
-  id: '/books/',
-  path: '/books/',
-  getParentRoute: () => PublisherRouteRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => PublisherBooksRouteRoute,
 } as any)
 const PublisherBooksNewRoute = PublisherBooksNewRouteImport.update({
-  id: '/books/new',
-  path: '/books/new',
-  getParentRoute: () => PublisherRouteRoute,
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => PublisherBooksRouteRoute,
 } as any)
 const PublisherComplaintsIndexRoute =
   PublisherComplaintsIndexRouteImport.update({
@@ -193,16 +199,17 @@ const PublisherEditorsEditorIdRoute =
     path: '/editors/$editorId',
     getParentRoute: () => PublisherRouteRoute,
   } as any)
-const PublisherPlansIndexRoute = PublisherPlansIndexRouteImport.update({
-  id: '/plans/',
-  path: '/plans/',
-  getParentRoute: () => PublisherRouteRoute,
-} as any)
 const PublisherProfileIndexRoute = PublisherProfileIndexRouteImport.update({
   id: '/profile/',
   path: '/profile/',
   getParentRoute: () => PublisherRouteRoute,
 } as any)
+const PublisherSubscriptionIndexRoute =
+  PublisherSubscriptionIndexRouteImport.update({
+    id: '/subscription/',
+    path: '/subscription/',
+    getParentRoute: () => PublisherRouteRoute,
+  } as any)
 const PublisherSurveysIndexRoute = PublisherSurveysIndexRouteImport.update({
   id: '/surveys/',
   path: '/surveys/',
@@ -221,9 +228,9 @@ const OauthGoogleCallbackIndexRoute =
   } as any)
 const PublisherBooksBookIdEditRoute =
   PublisherBooksBookIdEditRouteImport.update({
-    id: '/books/$bookId/edit',
-    path: '/books/$bookId/edit',
-    getParentRoute: () => PublisherRouteRoute,
+    id: '/$bookId/edit',
+    path: '/$bookId/edit',
+    getParentRoute: () => PublisherBooksRouteRoute,
   } as any)
 const AdminPublishersIdEditorsIndexRoute =
   AdminPublishersIdEditorsIndexRouteImport.update({
@@ -242,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/': typeof ReaderIndexRoute
   '/admin': typeof AdminRouteRouteWithChildren
   '/publisher': typeof PublisherRouteRouteWithChildren
+  '/publisher/books': typeof PublisherBooksRouteRouteWithChildren
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
   '/register/sent': typeof RegisterSentRoute
   '/reset-password/done': typeof ResetPasswordDoneRoute
@@ -267,8 +275,8 @@ export interface FileRoutesByFullPath {
   '/publisher/books/': typeof PublisherBooksIndexRoute
   '/publisher/complaints/': typeof PublisherComplaintsIndexRoute
   '/publisher/editors/': typeof PublisherEditorsIndexRoute
-  '/publisher/plans/': typeof PublisherPlansIndexRoute
   '/publisher/profile/': typeof PublisherProfileIndexRoute
+  '/publisher/subscription/': typeof PublisherSubscriptionIndexRoute
   '/publisher/surveys/': typeof PublisherSurveysIndexRoute
   '/publisher/books/$bookId/edit': typeof PublisherBooksBookIdEditRoute
   '/admin/publishers/$id/': typeof AdminPublishersIdIndexRoute
@@ -303,8 +311,8 @@ export interface FileRoutesByTo {
   '/publisher/books': typeof PublisherBooksIndexRoute
   '/publisher/complaints': typeof PublisherComplaintsIndexRoute
   '/publisher/editors': typeof PublisherEditorsIndexRoute
-  '/publisher/plans': typeof PublisherPlansIndexRoute
   '/publisher/profile': typeof PublisherProfileIndexRoute
+  '/publisher/subscription': typeof PublisherSubscriptionIndexRoute
   '/publisher/surveys': typeof PublisherSurveysIndexRoute
   '/publisher/books/$bookId/edit': typeof PublisherBooksBookIdEditRoute
   '/admin/publishers/$id': typeof AdminPublishersIdIndexRoute
@@ -317,6 +325,7 @@ export interface FileRoutesById {
   '/_reader': typeof ReaderRouteRouteWithChildren
   '/admin': typeof AdminRouteRouteWithChildren
   '/publisher': typeof PublisherRouteRouteWithChildren
+  '/publisher/books': typeof PublisherBooksRouteRouteWithChildren
   '/forgot-password/sent': typeof ForgotPasswordSentRoute
   '/register/sent': typeof RegisterSentRoute
   '/reset-password/done': typeof ResetPasswordDoneRoute
@@ -343,8 +352,8 @@ export interface FileRoutesById {
   '/publisher/books/': typeof PublisherBooksIndexRoute
   '/publisher/complaints/': typeof PublisherComplaintsIndexRoute
   '/publisher/editors/': typeof PublisherEditorsIndexRoute
-  '/publisher/plans/': typeof PublisherPlansIndexRoute
   '/publisher/profile/': typeof PublisherProfileIndexRoute
+  '/publisher/subscription/': typeof PublisherSubscriptionIndexRoute
   '/publisher/surveys/': typeof PublisherSurveysIndexRoute
   '/publisher/books/$bookId/edit': typeof PublisherBooksBookIdEditRoute
   '/admin/publishers/$id/': typeof AdminPublishersIdIndexRoute
@@ -358,6 +367,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/publisher'
+    | '/publisher/books'
     | '/forgot-password/sent'
     | '/register/sent'
     | '/reset-password/done'
@@ -383,8 +393,8 @@ export interface FileRouteTypes {
     | '/publisher/books/'
     | '/publisher/complaints/'
     | '/publisher/editors/'
-    | '/publisher/plans/'
     | '/publisher/profile/'
+    | '/publisher/subscription/'
     | '/publisher/surveys/'
     | '/publisher/books/$bookId/edit'
     | '/admin/publishers/$id/'
@@ -419,8 +429,8 @@ export interface FileRouteTypes {
     | '/publisher/books'
     | '/publisher/complaints'
     | '/publisher/editors'
-    | '/publisher/plans'
     | '/publisher/profile'
+    | '/publisher/subscription'
     | '/publisher/surveys'
     | '/publisher/books/$bookId/edit'
     | '/admin/publishers/$id'
@@ -432,6 +442,7 @@ export interface FileRouteTypes {
     | '/_reader'
     | '/admin'
     | '/publisher'
+    | '/publisher/books'
     | '/forgot-password/sent'
     | '/register/sent'
     | '/reset-password/done'
@@ -458,8 +469,8 @@ export interface FileRouteTypes {
     | '/publisher/books/'
     | '/publisher/complaints/'
     | '/publisher/editors/'
-    | '/publisher/plans/'
     | '/publisher/profile/'
+    | '/publisher/subscription/'
     | '/publisher/surveys/'
     | '/publisher/books/$bookId/edit'
     | '/admin/publishers/$id/'
@@ -547,6 +558,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/publisher/'
       preLoaderRoute: typeof PublisherIndexRouteImport
+      parentRoute: typeof PublisherRouteRoute
+    }
+    '/publisher/books': {
+      id: '/publisher/books'
+      path: '/books'
+      fullPath: '/publisher/books'
+      preLoaderRoute: typeof PublisherBooksRouteRouteImport
       parentRoute: typeof PublisherRouteRoute
     }
     '/register/': {
@@ -656,17 +674,17 @@ declare module '@tanstack/react-router' {
     }
     '/publisher/books/': {
       id: '/publisher/books/'
-      path: '/books'
+      path: '/'
       fullPath: '/publisher/books/'
       preLoaderRoute: typeof PublisherBooksIndexRouteImport
-      parentRoute: typeof PublisherRouteRoute
+      parentRoute: typeof PublisherBooksRouteRoute
     }
     '/publisher/books/new': {
       id: '/publisher/books/new'
-      path: '/books/new'
+      path: '/new'
       fullPath: '/publisher/books/new'
       preLoaderRoute: typeof PublisherBooksNewRouteImport
-      parentRoute: typeof PublisherRouteRoute
+      parentRoute: typeof PublisherBooksRouteRoute
     }
     '/publisher/complaints/': {
       id: '/publisher/complaints/'
@@ -689,18 +707,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublisherEditorsEditorIdRouteImport
       parentRoute: typeof PublisherRouteRoute
     }
-    '/publisher/plans/': {
-      id: '/publisher/plans/'
-      path: '/plans'
-      fullPath: '/publisher/plans/'
-      preLoaderRoute: typeof PublisherPlansIndexRouteImport
-      parentRoute: typeof PublisherRouteRoute
-    }
     '/publisher/profile/': {
       id: '/publisher/profile/'
       path: '/profile'
       fullPath: '/publisher/profile/'
       preLoaderRoute: typeof PublisherProfileIndexRouteImport
+      parentRoute: typeof PublisherRouteRoute
+    }
+    '/publisher/subscription/': {
+      id: '/publisher/subscription/'
+      path: '/subscription'
+      fullPath: '/publisher/subscription/'
+      preLoaderRoute: typeof PublisherSubscriptionIndexRouteImport
       parentRoute: typeof PublisherRouteRoute
     }
     '/publisher/surveys/': {
@@ -726,10 +744,10 @@ declare module '@tanstack/react-router' {
     }
     '/publisher/books/$bookId/edit': {
       id: '/publisher/books/$bookId/edit'
-      path: '/books/$bookId/edit'
+      path: '/$bookId/edit'
       fullPath: '/publisher/books/$bookId/edit'
       preLoaderRoute: typeof PublisherBooksBookIdEditRouteImport
-      parentRoute: typeof PublisherRouteRoute
+      parentRoute: typeof PublisherBooksRouteRoute
     }
     '/admin/publishers/$id/editors/': {
       id: '/admin/publishers/$id/editors/'
@@ -796,30 +814,41 @@ const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
   AdminRouteRouteChildren,
 )
 
-interface PublisherRouteRouteChildren {
-  PublisherIndexRoute: typeof PublisherIndexRoute
+interface PublisherBooksRouteRouteChildren {
   PublisherBooksNewRoute: typeof PublisherBooksNewRoute
-  PublisherEditorsEditorIdRoute: typeof PublisherEditorsEditorIdRoute
   PublisherBooksIndexRoute: typeof PublisherBooksIndexRoute
-  PublisherComplaintsIndexRoute: typeof PublisherComplaintsIndexRoute
-  PublisherEditorsIndexRoute: typeof PublisherEditorsIndexRoute
-  PublisherPlansIndexRoute: typeof PublisherPlansIndexRoute
-  PublisherProfileIndexRoute: typeof PublisherProfileIndexRoute
-  PublisherSurveysIndexRoute: typeof PublisherSurveysIndexRoute
   PublisherBooksBookIdEditRoute: typeof PublisherBooksBookIdEditRoute
 }
 
-const PublisherRouteRouteChildren: PublisherRouteRouteChildren = {
-  PublisherIndexRoute: PublisherIndexRoute,
+const PublisherBooksRouteRouteChildren: PublisherBooksRouteRouteChildren = {
   PublisherBooksNewRoute: PublisherBooksNewRoute,
-  PublisherEditorsEditorIdRoute: PublisherEditorsEditorIdRoute,
   PublisherBooksIndexRoute: PublisherBooksIndexRoute,
+  PublisherBooksBookIdEditRoute: PublisherBooksBookIdEditRoute,
+}
+
+const PublisherBooksRouteRouteWithChildren =
+  PublisherBooksRouteRoute._addFileChildren(PublisherBooksRouteRouteChildren)
+
+interface PublisherRouteRouteChildren {
+  PublisherBooksRouteRoute: typeof PublisherBooksRouteRouteWithChildren
+  PublisherIndexRoute: typeof PublisherIndexRoute
+  PublisherEditorsEditorIdRoute: typeof PublisherEditorsEditorIdRoute
+  PublisherComplaintsIndexRoute: typeof PublisherComplaintsIndexRoute
+  PublisherEditorsIndexRoute: typeof PublisherEditorsIndexRoute
+  PublisherProfileIndexRoute: typeof PublisherProfileIndexRoute
+  PublisherSubscriptionIndexRoute: typeof PublisherSubscriptionIndexRoute
+  PublisherSurveysIndexRoute: typeof PublisherSurveysIndexRoute
+}
+
+const PublisherRouteRouteChildren: PublisherRouteRouteChildren = {
+  PublisherBooksRouteRoute: PublisherBooksRouteRouteWithChildren,
+  PublisherIndexRoute: PublisherIndexRoute,
+  PublisherEditorsEditorIdRoute: PublisherEditorsEditorIdRoute,
   PublisherComplaintsIndexRoute: PublisherComplaintsIndexRoute,
   PublisherEditorsIndexRoute: PublisherEditorsIndexRoute,
-  PublisherPlansIndexRoute: PublisherPlansIndexRoute,
   PublisherProfileIndexRoute: PublisherProfileIndexRoute,
+  PublisherSubscriptionIndexRoute: PublisherSubscriptionIndexRoute,
   PublisherSurveysIndexRoute: PublisherSurveysIndexRoute,
-  PublisherBooksBookIdEditRoute: PublisherBooksBookIdEditRoute,
 }
 
 const PublisherRouteRouteWithChildren = PublisherRouteRoute._addFileChildren(

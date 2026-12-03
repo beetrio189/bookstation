@@ -2,14 +2,17 @@ import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { RefreshTokenService } from '../../src/modules/auth/refresh-token.service';
 import { MaintenanceJob } from '../../src/modules/maintenance/maintenance-queue.constants';
+import { SubscriptionSyncService } from '../../src/modules/subscriptions/subscription-sync.service';
 import { MaintenanceProcessor } from '../../src/worker/maintenance.processor';
 
 const job = (name: string) => ({ id: '1', name }) as unknown as Job;
 
 describe('MaintenanceProcessor', () => {
   const refreshTokenService = { deleteExpired: jest.fn() };
+  const subscriptionSyncService = { sync: jest.fn() };
   const processor = new MaintenanceProcessor(
     refreshTokenService as unknown as RefreshTokenService,
+    subscriptionSyncService as unknown as SubscriptionSyncService,
   );
 
   beforeEach(() => {
@@ -32,6 +35,14 @@ describe('MaintenanceProcessor', () => {
     await expect(
       processor.process(job(MaintenanceJob.DELETE_EXPIRED_REFRESH_TOKENS)),
     ).rejects.toBe(failure);
+  });
+
+  it('syncs subscription statuses', async () => {
+    subscriptionSyncService.sync.mockResolvedValue({ ended: 1, activated: 0 });
+
+    await processor.process(job(MaintenanceJob.SYNC_SUBSCRIPTIONS));
+
+    expect(subscriptionSyncService.sync).toHaveBeenCalled();
   });
 
   it('rejects an unknown job', async () => {

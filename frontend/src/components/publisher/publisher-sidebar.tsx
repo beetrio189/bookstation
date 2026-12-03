@@ -13,20 +13,26 @@ import {
 } from "@/components/area-sidebar";
 import { getRole } from "@/lib/session";
 
-// Theo Figma "NXB / Gói / Danh sách"
 const NAV: (AreaNavItem & {
-  // Chỉ chủ NXB thấy (biên tập viên không mua gói)
-  publisherOnly?: boolean;
+  // Chỉ chủ NXB thấy (lịch sử gói có giá thực thu)
+  ownerOnly?: boolean;
+  // Chỉ biên tập viên thấy (chủ NXB không quản lý sách)
+  editorOnly?: boolean;
 })[] = [
-  { to: "/publisher/books", label: "Sách", icon: BookOpen },
+  {
+    to: "/publisher/books",
+    label: "Sách",
+    icon: BookOpen,
+    editorOnly: true,
+  },
   { to: "/publisher/editors", label: "Biên tập viên", icon: Users },
   { to: "/publisher/surveys", label: "Khảo sát", icon: ClipboardList },
   { to: "/publisher/complaints", label: "Khiếu nại", icon: Flag },
   {
-    to: "/publisher/plans",
+    to: "/publisher/subscription",
     label: "Gói hội viên",
     icon: Package,
-    publisherOnly: true,
+    ownerOnly: true,
   },
   { to: "/publisher/profile", label: "Trang nhà xuất bản", icon: Building2 },
 ];
@@ -37,7 +43,9 @@ function navProps() {
   return {
     home: "/publisher" as const,
     label: "NHÀ XUẤT BẢN",
-    items: NAV.filter((item) => isOwner || !item.publisherOnly),
+    items: NAV.filter((item) =>
+      isOwner ? !item.editorOnly : !item.ownerOnly,
+    ),
   };
 }
 

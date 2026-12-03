@@ -7,8 +7,6 @@ import { PublisherBooksController } from './publisher-books.controller';
 import { PublisherBooksService } from './publisher-books.service';
 import { PublisherEditorsController } from './publisher-editors.controller';
 import { PublisherEditorsService } from './publisher-editors.service';
-import { PublisherPlansController } from './publisher-plans.controller';
-import { PublisherPlansService } from './publisher-plans.service';
 import { PublisherSubscriptionController } from './publisher-subscription.controller';
 import { PublisherSubscriptionService } from './publisher-subscription.service';
 
@@ -18,14 +16,12 @@ import { PublisherSubscriptionService } from './publisher-subscription.service';
   controllers: [
     PublisherFeaturedController,
     PublisherSubscriptionController,
-    PublisherPlansController,
     PublisherEditorsController,
     PublisherBooksController,
   ],
   providers: [
     PublisherFeaturedService,
     PublisherSubscriptionService,
-    PublisherPlansService,
     PublisherEditorsService,
     PublisherBooksService,
   ],

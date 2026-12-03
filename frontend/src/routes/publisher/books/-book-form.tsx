@@ -14,11 +14,8 @@ import {
   BOOK_TITLE_MAX_LENGTH,
   CONTRIBUTOR_NAME_MAX_LENGTH,
   CONTRIBUTORS_MAX,
-  formatDateInput,
   NOTE_MAX_LENGTH,
-  toDisplayDate,
   todayInVietnam,
-  toIsoDate,
   type Contributor,
   type PublisherBookDetail,
 } from "@/lib/books";
@@ -99,7 +96,7 @@ export function BookForm({ book }: { book?: PublisherBookDetail }) {
     () => book?.genres.map((genre) => genre.id) ?? [],
   );
   const [decisionDate, setDecisionDate] = useState(
-    book ? toDisplayDate(book.publishingDecisionDate) : "",
+    book?.publishingDecisionDate ?? "",
   );
   const [description, setDescription] = useState(book?.description ?? "");
   const [note, setNote] = useState("");
@@ -119,7 +116,7 @@ export function BookForm({ book }: { book?: PublisherBookDetail }) {
       name: normalizeText(name),
       role,
     })),
-    publishingDecisionDate: toIsoDate(decisionDate),
+    publishingDecisionDate: decisionDate || null,
     genreIds,
     coverPublicId: cover,
   };
@@ -141,10 +138,8 @@ export function BookForm({ book }: { book?: PublisherBookDetail }) {
     }
     if (genreIds.length === 0) found.genres = "Chọn ít nhất một thể loại";
     if (!decisionDate) {
-      found.decisionDate = "Vui lòng nhập ngày quyết định xuất bản";
-    } else if (!values.publishingDecisionDate) {
-      found.decisionDate = "Ngày quyết định xuất bản không hợp lệ";
-    } else if (values.publishingDecisionDate > todayInVietnam()) {
+      found.decisionDate = "Vui lòng chọn ngày quyết định xuất bản";
+    } else if (decisionDate > todayInVietnam()) {
       found.decisionDate = "Ngày quyết định xuất bản không được sau hôm nay";
     }
 
@@ -384,12 +379,11 @@ export function BookForm({ book }: { book?: PublisherBookDetail }) {
             <BoxedInput
               id={`${id}-decision-date`}
               label="Ngày quyết định xuất bản"
-              placeholder="dd/mm/yyyy"
-              inputMode="numeric"
-              maxLength={10}
+              type="date"
+              max={todayInVietnam()}
               value={decisionDate}
               onChange={(event) => {
-                setDecisionDate(formatDateInput(event.target.value));
+                setDecisionDate(event.target.value);
                 clearError("decisionDate");
               }}
               error={errors.decisionDate}

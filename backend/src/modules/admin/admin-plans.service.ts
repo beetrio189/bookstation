@@ -217,7 +217,7 @@ export class AdminPlansService {
 
   /**
    * Xóa gói trả phí (gói Free bị chặn ở đây và bởi trigger trong DB). NXB đang
-   * dùng gói phải tìm trước khi xóa (sau đó payments.plan_id thành NULL); họ giữ
+   * dùng gói phải tìm trước khi xóa (sau đó subscriptions.plan_id thành NULL); họ giữ
    * hạn mức đến hết kỳ nhờ snapshot. Sau commit đẩy mỗi NXB một job mail; đẩy
    * lỗi chỉ ghi log vì gói đã xóa xong.
    */

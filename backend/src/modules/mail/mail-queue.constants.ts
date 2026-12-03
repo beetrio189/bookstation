@@ -6,6 +6,8 @@ export enum MailJob {
   PASSWORD_CHANGED = 'password-changed',
   ACCOUNT_CREDENTIALS = 'account-credentials',
   ACCOUNT_PASSWORD_RESET = 'account-password-reset',
+  PUBLISHER_LOCKED = 'publisher-locked',
+  PUBLISHER_UNLOCKED = 'publisher-unlocked',
   PUBLISHER_SUSPENDED = 'publisher-suspended',
   PUBLISHER_UNSUSPENDED = 'publisher-unsuspended',
   ACCOUNT_DELETED = 'account-deleted',
@@ -30,6 +32,12 @@ export interface AccountCredentialsJobData extends MailJobData {
   accountType: AccountType;
   reason?: string;
 }
+
+export type PublisherStatusMailJob =
+  | MailJob.PUBLISHER_LOCKED
+  | MailJob.PUBLISHER_UNLOCKED
+  | MailJob.PUBLISHER_SUSPENDED
+  | MailJob.PUBLISHER_UNSUSPENDED;
 
 export interface PublisherStatusJobData extends MailJobData {
   publisherName: string;

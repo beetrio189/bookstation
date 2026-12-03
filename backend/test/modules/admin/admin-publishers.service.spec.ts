@@ -12,6 +12,7 @@ import { Provider } from '../../../src/modules/users/entities/provider.entity';
 import { User } from '../../../src/modules/users/entities/user.entity';
 import { IdentityProvider } from '../../../src/utils/enums/identity-provider.enum';
 import { RoleCode } from '../../../src/utils/enums/role-code.enum';
+import { PublisherStatus } from '../../../src/utils/enums/publisher-status.enum';
 import { SystemActionType } from '../../../src/utils/enums/system-action-type.enum';
 import { UserStatus } from '../../../src/utils/enums/user-status.enum';
 
@@ -28,6 +29,7 @@ const TARGET = {
   email: 'nxb@example.com',
   publisherName: 'Nhà xuất bản Kim Đồng',
   status: UserStatus.ACTIVE,
+  publisherStatus: PublisherStatus.ACTIVE,
 };
 
 const uniqueViolation = (constraint: string) =>
@@ -274,6 +276,27 @@ describe('AdminPublishersService', () => {
     });
   });
 
+  it('selects the suspension status apart from the account status', async () => {
+    queryBuilder.getCount.mockResolvedValue(0);
+    queryBuilder.getRawOne.mockResolvedValue({ id: 'publisher-1' });
+
+    for (const call of [
+      () => service.list({ page: 1, limit: 20, q: '' }),
+      () => service.findOne('publisher-1'),
+    ]) {
+      queryBuilder.addSelect.mockClear();
+      await call();
+      expect(queryBuilder.addSelect).toHaveBeenCalledWith(
+        'user.status',
+        'status',
+      );
+      expect(queryBuilder.addSelect).toHaveBeenCalledWith(
+        'publisher.status',
+        'publisherStatus',
+      );
+    }
+  });
+
   it('returns 404 for an unknown publisher', async () => {
     queryBuilder.getRawOne.mockResolvedValue(undefined);
 
@@ -387,7 +410,7 @@ describe('AdminPublishersService', () => {
       });
       expect(manager.query).not.toHaveBeenCalled();
       expect(mailQueueService.enqueuePublisherStatusEmail).toHaveBeenCalledWith(
-        MailJob.PUBLISHER_SUSPENDED,
+        MailJob.PUBLISHER_LOCKED,
         {
           userId: 'user-1',
           email: 'nxb@example.com',
@@ -398,7 +421,7 @@ describe('AdminPublishersService', () => {
       expect(manager.insert).toHaveBeenCalledWith(
         SystemLog,
         expect.objectContaining({
-          actionType: SystemActionType.PUBLISHER_SUSPENDED,
+          actionType: SystemActionType.PUBLISHER_LOCKED,
           targetId: 'publisher-1',
           note: 'Bị chiếm tài khoản',
         }),
@@ -438,12 +461,12 @@ describe('AdminPublishersService', () => {
       expect(manager.insert).toHaveBeenCalledWith(
         SystemLog,
         expect.objectContaining({
-          actionType: SystemActionType.PUBLISHER_UNSUSPENDED,
+          actionType: SystemActionType.PUBLISHER_UNLOCKED,
           note: 'Đã xác minh',
         }),
       );
       expect(mailQueueService.enqueuePublisherStatusEmail).toHaveBeenCalledWith(
-        MailJob.PUBLISHER_UNSUSPENDED,
+        MailJob.PUBLISHER_UNLOCKED,
         {
           userId: 'user-1',
           email: 'nxb@example.com',
@@ -472,6 +495,85 @@ describe('AdminPublishersService', () => {
       await expect(
         service.unlock(ACTOR_ID, 'publisher-1', 'x'),
       ).rejects.toMatchObject({ code: 3001 });
+    });
+  });
+
+  describe.each([
+    {
+      method: 'suspend' as const,
+      from: PublisherStatus.ACTIVE,
+      to: PublisherStatus.SUSPENDED,
+      actionType: SystemActionType.PUBLISHER_SUSPENDED,
+      mailJob: MailJob.PUBLISHER_SUSPENDED,
+      conflict: 3011,
+    },
+    {
+      method: 'unsuspend' as const,
+      from: PublisherStatus.SUSPENDED,
+      to: PublisherStatus.ACTIVE,
+      actionType: SystemActionType.PUBLISHER_UNSUSPENDED,
+      mailJob: MailJob.PUBLISHER_UNSUSPENDED,
+      conflict: 3012,
+    },
+  ])('$method', ({ method, from, to, actionType, mailJob, conflict }) => {
+    it('changes only publishers.status (even for a locked account), logs and mails', async () => {
+      queryBuilder.getRawOne.mockResolvedValue({
+        ...TARGET,
+        status: UserStatus.LOCKED,
+        publisherStatus: from,
+      });
+
+      await expect(
+        service[method](ACTOR_ID, 'publisher-1', 'Lý do'),
+      ).resolves.toEqual({});
+
+      expect(manager.update).toHaveBeenCalledTimes(1);
+      expect(manager.update).toHaveBeenCalledWith(
+        Publisher,
+        { id: 'publisher-1' },
+        { status: to },
+      );
+      expect(manager.delete).not.toHaveBeenCalled();
+      expect(manager.insert).toHaveBeenCalledWith(
+        SystemLog,
+        expect.objectContaining({
+          actionType,
+          targetId: 'publisher-1',
+          note: 'Lý do',
+        }),
+      );
+      expect(mailQueueService.enqueuePublisherStatusEmail).toHaveBeenCalledWith(
+        mailJob,
+        {
+          userId: 'user-1',
+          email: 'nxb@example.com',
+          publisherName: 'Nhà xuất bản Kim Đồng',
+          reason: 'Lý do',
+        },
+      );
+    });
+
+    it('returns 409 without writing or mailing when already in that state', async () => {
+      queryBuilder.getRawOne.mockResolvedValue({
+        ...TARGET,
+        publisherStatus: to,
+      });
+
+      await expect(
+        service[method](ACTOR_ID, 'publisher-1', 'x'),
+      ).rejects.toMatchObject({ code: conflict });
+      expect(manager.update).not.toHaveBeenCalled();
+      expect(
+        mailQueueService.enqueuePublisherStatusEmail,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when the publisher is missing', async () => {
+      queryBuilder.getRawOne.mockResolvedValue(undefined);
+
+      await expect(
+        service[method](ACTOR_ID, 'publisher-1', 'x'),
+      ).rejects.toMatchObject({ code: 1003 });
     });
   });
 

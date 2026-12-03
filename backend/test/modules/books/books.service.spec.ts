@@ -72,7 +72,13 @@ describe('BooksService', () => {
       afterId: '00000009-0000-7000-8000-000000000000',
     });
     expect(queryBuilder.limit).toHaveBeenCalledWith(11);
-    expect(queryBuilder.andWhere).not.toHaveBeenCalled();
+    // Bỏ sách bị ẩn và sách của NXB bị đình chỉ; trang đầu không có điều kiện vị trí
+    expect(queryBuilder.where).toHaveBeenCalledWith('b.status = :bookStatus', {
+      bookStatus: 'active',
+    });
+    expect(queryBuilder.andWhere.mock.calls).toEqual([
+      ['p.status = :publisherStatus', { publisherStatus: 'active' }],
+    ]);
   });
 
   it('reads after the given position and omits next on the last page', async () => {
@@ -137,7 +143,16 @@ describe('BooksService', () => {
         afterCount: 41,
         afterId: '00000009-0000-7000-8000-000000000000',
       });
-      expect(queryBuilder.andWhere).not.toHaveBeenCalled();
+      // Bỏ sách bị ẩn và sách của NXB bị đình chỉ; trang đầu không có điều kiện vị trí
+      expect(queryBuilder.where).toHaveBeenCalledWith(
+        'b.status = :bookStatus',
+        {
+          bookStatus: 'active',
+        },
+      );
+      expect(queryBuilder.andWhere.mock.calls).toEqual([
+        ['p.status = :publisherStatus', { publisherStatus: 'active' }],
+      ]);
     });
 
     it('keeps two decimals in the next position for a whole score (3 → "3.00")', async () => {
@@ -191,6 +206,8 @@ describe('BooksService', () => {
       ratingAvg: 4.9,
       ratingCount: 312,
       ratingScore: 4.85,
+      status: 'active',
+      publisherStatus: 'active',
       publisherName: 'Nhã Nam',
       publisherSlug: 'nha-nam',
       publisherLogoPublicId: null,
@@ -253,6 +270,18 @@ describe('BooksService', () => {
         'p',
         'p.id = b.publisher_id',
       );
+    });
+
+    it.each([
+      ['the book is hidden', { status: 'hidden' }],
+      ['the publisher is suspended', { publisherStatus: 'suspended' }],
+    ])('throws BOOK_HIDDEN when %s', async (_, override) => {
+      queryBuilder.getRawOne.mockResolvedValue({ ...row, ...override });
+
+      await expect(service.findBySlug('rung-na-uy')).rejects.toMatchObject({
+        code: ERRORS.BOOK_HIDDEN.code,
+      });
+      expect(queryBuilder.getRawMany).not.toHaveBeenCalled();
     });
 
     it('throws 404 when no book has the slug', async () => {

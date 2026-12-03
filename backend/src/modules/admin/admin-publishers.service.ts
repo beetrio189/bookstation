@@ -8,6 +8,7 @@ import {
 } from '../../utils/database-errors';
 import { IdentityProvider } from '../../utils/enums/identity-provider.enum';
 import { RoleCode } from '../../utils/enums/role-code.enum';
+import { PublisherStatus } from '../../utils/enums/publisher-status.enum';
 import { SystemActionType } from '../../utils/enums/system-action-type.enum';
 import { UserStatus } from '../../utils/enums/user-status.enum';
 import { AppException } from '../../utils/errors/app.exception';
@@ -15,7 +16,7 @@ import { ERRORS } from '../../utils/errors/errors';
 import { escapeLike } from '../../utils/escape-like';
 import { nextFreeSlug, slugify } from '../../utils/slug';
 import { RefreshToken } from '../auth/entities/refresh-token.entity';
-import { MailJob } from '../mail/mail-queue.constants';
+import { MailJob, PublisherStatusMailJob } from '../mail/mail-queue.constants';
 import { MailQueueService } from '../mail/mail-queue.service';
 import { Editor } from '../publishers/entities/editor.entity';
 import { Publisher } from '../publishers/entities/publisher.entity';
@@ -24,6 +25,8 @@ import {
   FREE_PLAN_DURATION,
   Plan,
 } from '../subscriptions/entities/plan.entity';
+import { durationMonthsSql } from '../subscriptions/plan-query';
+import { ACTIVE_PERIOD } from '../subscriptions/plan-subscribers';
 import { Provider } from '../users/entities/provider.entity';
 import { User } from '../users/entities/user.entity';
 import { CreatePublisherDto } from './dto/create-publisher.dto';
@@ -45,6 +48,7 @@ export interface PublisherListItem {
   id: string;
   publisherName: string;
   status: UserStatus;
+  publisherStatus: PublisherStatus;
   hasPassword: boolean;
 }
 
@@ -64,8 +68,11 @@ export interface PublisherDetail {
   logoPublicId: string | null;
   description: string | null;
   subscriptionTier: string;
+  // Số tháng của gói đang chạy; null khi đang ở gói Free
+  planDurationMonths: number | null;
   planEndsAt: Date | null;
   status: UserStatus;
+  publisherStatus: PublisherStatus;
   hasPassword: boolean;
   bookCount: number;
   editorCount: number;
@@ -88,6 +95,7 @@ interface LockedPublisher {
   email: string;
   publisherName: string;
   status: UserStatus;
+  publisherStatus: PublisherStatus;
 }
 
 const SLUG_FALLBACK = 'nha-xuat-ban';
@@ -97,10 +105,10 @@ const FUZZY_MIN_LENGTH = 3;
 
 const FREE_PLAN_NAME_SQL = `SELECT fp.name FROM plans fp WHERE fp.duration = '${FREE_PLAN_DURATION}'`;
 
-const CURRENT_PAYMENT_SQL = `SELECT {col} FROM payments pm
-  WHERE pm.publisher_id = publisher.id AND pm.status = 'success'
-    AND pm.period_starts_at <= now() AND pm.period_ends_at > now()
-  ORDER BY pm.period_ends_at DESC LIMIT 1`;
+const CURRENT_SUBSCRIPTION_SQL = `SELECT {col} FROM subscriptions s
+  WHERE s.publisher_id = publisher.id
+    AND ${ACTIVE_PERIOD}
+  ORDER BY s.period_ends_at DESC LIMIT 1`;
 
 @Injectable()
 export class AdminPublishersService {
@@ -182,6 +190,7 @@ export class AdminPublishersService {
       .select('publisher.id', 'id')
       .addSelect('publisher.publisher_name', 'publisherName')
       .addSelect('user.status', 'status')
+      .addSelect('publisher.status', 'publisherStatus')
       .addSelect('provider.password_hash IS NOT NULL', 'hasPassword');
 
     if (params.q) {
@@ -233,14 +242,19 @@ export class AdminPublishersService {
       .addSelect('publisher.logo_public_id', 'logoPublicId')
       .addSelect('publisher.description', 'description')
       .addSelect(
-        `COALESCE((${CURRENT_PAYMENT_SQL.replace('{col}', 'pm.plan_name')}), (${FREE_PLAN_NAME_SQL}))`,
+        `COALESCE((${CURRENT_SUBSCRIPTION_SQL.replace('{col}', 's.plan_name')}), (${FREE_PLAN_NAME_SQL}))`,
         'subscriptionTier',
       )
       .addSelect(
-        `(${CURRENT_PAYMENT_SQL.replace('{col}', 'pm.period_ends_at')})`,
+        `(${CURRENT_SUBSCRIPTION_SQL.replace('{col}', durationMonthsSql('s.duration'))})`,
+        'planDurationMonths',
+      )
+      .addSelect(
+        `(${CURRENT_SUBSCRIPTION_SQL.replace('{col}', 's.period_ends_at')})`,
         'planEndsAt',
       )
       .addSelect('user.status', 'status')
+      .addSelect('publisher.status', 'publisherStatus')
       .addSelect('provider.password_hash IS NOT NULL', 'hasPassword')
       .addSelect(
         '(SELECT COUNT(*) FROM books b WHERE b.publisher_id = publisher.id)::int',
@@ -364,7 +378,7 @@ export class AdminPublishersService {
       const target = await this.lockPublisher(manager, id);
 
       if (target.status === UserStatus.LOCKED) {
-        throw new AppException(ERRORS.PUBLISHER_ALREADY_SUSPENDED);
+        throw new AppException(ERRORS.PUBLISHER_ALREADY_LOCKED);
       }
 
       const userIds = await this.accountIdsOf(manager, target);
@@ -375,6 +389,76 @@ export class AdminPublishersService {
         { status: UserStatus.LOCKED },
       );
       await manager.delete(RefreshToken, { userId: In(userIds) });
+
+      await writeSystemLog(manager, actorId, {
+        actionType: SystemActionType.PUBLISHER_LOCKED,
+        targetId: id,
+        targetName: target.publisherName,
+        note,
+      });
+
+      return target;
+    });
+
+    await this.enqueueStatusEmail(MailJob.PUBLISHER_LOCKED, target, note);
+
+    return {};
+  }
+
+  async unlock(
+    actorId: string,
+    id: string,
+    note: string,
+  ): Promise<Record<string, never>> {
+    const target = await this.manager.transaction(async (manager) => {
+      const target = await this.lockPublisher(manager, id);
+
+      if (target.status !== UserStatus.LOCKED) {
+        throw new AppException(ERRORS.PUBLISHER_NOT_LOCKED);
+      }
+
+      await manager.update(
+        User,
+        { id: In(await this.accountIdsOf(manager, target)) },
+        { status: UserStatus.ACTIVE },
+      );
+
+      await writeSystemLog(manager, actorId, {
+        actionType: SystemActionType.PUBLISHER_UNLOCKED,
+        targetId: id,
+        targetName: target.publisherName,
+        note,
+      });
+
+      return target;
+    });
+
+    await this.enqueueStatusEmail(MailJob.PUBLISHER_UNLOCKED, target, note);
+
+    return {};
+  }
+
+  /**
+   * Đình chỉ NXB: chỉ đổi publishers.status, không đụng tài khoản (NXB và biên tập
+   * viên vẫn đăng nhập, biên tập viên vẫn quản lý sách). Khác lock() là khóa đăng nhập.
+   */
+  async suspend(
+    actorId: string,
+    id: string,
+    note: string,
+  ): Promise<Record<string, never>> {
+    const target = await this.manager.transaction(async (manager) => {
+      const target = await this.lockPublisher(manager, id);
+
+      if (target.publisherStatus === PublisherStatus.SUSPENDED) {
+        throw new AppException(ERRORS.PUBLISHER_ALREADY_SUSPENDED);
+      }
+
+      await manager.update(
+        Publisher,
+        { id },
+        { status: PublisherStatus.SUSPENDED },
+      );
 
       await writeSystemLog(manager, actorId, {
         actionType: SystemActionType.PUBLISHER_SUSPENDED,
@@ -391,7 +475,8 @@ export class AdminPublishersService {
     return {};
   }
 
-  async unlock(
+  /** Bỏ đình chỉ: không mở khóa tài khoản đang bị khóa */
+  async unsuspend(
     actorId: string,
     id: string,
     note: string,
@@ -399,14 +484,14 @@ export class AdminPublishersService {
     const target = await this.manager.transaction(async (manager) => {
       const target = await this.lockPublisher(manager, id);
 
-      if (target.status !== UserStatus.LOCKED) {
+      if (target.publisherStatus === PublisherStatus.ACTIVE) {
         throw new AppException(ERRORS.PUBLISHER_NOT_SUSPENDED);
       }
 
       await manager.update(
-        User,
-        { id: In(await this.accountIdsOf(manager, target)) },
-        { status: UserStatus.ACTIVE },
+        Publisher,
+        { id },
+        { status: PublisherStatus.ACTIVE },
       );
 
       await writeSystemLog(manager, actorId, {
@@ -532,6 +617,7 @@ export class AdminPublishersService {
       .addSelect('provider.provider_key', 'email')
       .addSelect('publisher.publisher_name', 'publisherName')
       .addSelect('user.status', 'status')
+      .addSelect('publisher.status', 'publisherStatus')
       .where('publisher.id = :id', { id })
       .setLock('pessimistic_write')
       .getRawOne<LockedPublisher>();
@@ -571,7 +657,7 @@ export class AdminPublishersService {
   }
 
   private async enqueueStatusEmail(
-    job: MailJob.PUBLISHER_SUSPENDED | MailJob.PUBLISHER_UNSUSPENDED,
+    job: PublisherStatusMailJob,
     { userId, email, publisherName }: LockedPublisher,
     reason: string,
   ): Promise<void> {

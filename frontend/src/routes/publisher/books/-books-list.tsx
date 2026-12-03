@@ -228,7 +228,7 @@ export function BooksList() {
         <div className="mt-6">
           <WarningBox>
             Đã đạt giới hạn {formatNumber(usage.bookLimit)} sách của gói hiện
-            tại. Nâng gói để thêm sách mới.
+            tại. Liên hệ nhà xuất bản để nâng gói.
           </WarningBox>
         </div>
       )}

@@ -102,9 +102,9 @@ describe('MailQueueService', () => {
 
     await new MailQueueService(
       queue as unknown as Queue,
-    ).enqueuePublisherStatusEmail(MailJob.PUBLISHER_SUSPENDED, data);
+    ).enqueuePublisherStatusEmail(MailJob.PUBLISHER_LOCKED, data);
 
-    expect(queue.add).toHaveBeenCalledWith(MailJob.PUBLISHER_SUSPENDED, data);
+    expect(queue.add).toHaveBeenCalledWith(MailJob.PUBLISHER_LOCKED, data);
   });
 
   it('queues an account deleted email with the address (the user is gone)', async () => {

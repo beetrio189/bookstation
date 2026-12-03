@@ -40,7 +40,11 @@ export function EditorsList() {
   }, [id]);
 
   const back = (
-    <Link to="/admin/publishers/$id" params={{ id }} className={BACK_LINK_CLASS}>
+    <Link
+      to="/admin/publishers/$id"
+      params={{ id }}
+      className={BACK_LINK_CLASS}
+    >
       <ArrowLeft className="size-5.5" />
       Quay lại
     </Link>

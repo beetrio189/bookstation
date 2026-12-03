@@ -5,6 +5,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { PublisherStatus } from '../../../utils/enums/publisher-status.enum';
 
 @Entity('publishers')
 export class Publisher {
@@ -28,9 +29,13 @@ export class Publisher {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
-  // Credit (VND) còn lại từ phần chưa dùng của các kỳ bị cắt khi đổi gói, trừ vào lần mua sau
-  @Column({ name: 'credit_balance', type: 'integer', default: 0 })
-  creditBalance: number;
+  @Column({
+    type: 'enum',
+    enum: PublisherStatus,
+    enumName: 'publisher_status',
+    default: PublisherStatus.ACTIVE,
+  })
+  status: PublisherStatus;
 
   // Cột generated trong DB: f_unaccent(publisher_name), có index GIN trigram
   @Column({

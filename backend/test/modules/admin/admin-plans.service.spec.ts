@@ -383,7 +383,7 @@ describe('AdminPlansService', () => {
       ).resolves.toEqual({});
 
       expect(manager.query).toHaveBeenCalledWith(
-        expect.stringContaining('pm.plan_id = $1'),
+        expect.stringContaining('s.plan_id = $1'),
         ['plan-1', 'active'],
       );
       expect(manager.delete).toHaveBeenCalledWith(Plan, { id: 'plan-1' });

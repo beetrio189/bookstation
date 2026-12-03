@@ -7,7 +7,7 @@ export interface ErrorDefinition {
 }
 
 /**
- * 1xxx: lỗi chung, 2xxx: tài khoản, 3xxx: quản trị, 4xxx: mua gói / thanh toán, 5xxx: sách. Module mới dùng dải tiếp theo.
+ * 1xxx: lỗi chung, 2xxx: tài khoản, 3xxx: quản trị, 4xxx: cấp gói hội viên cho NXB, 5xxx: sách. Module mới dùng dải tiếp theo.
  *
  * Quy ước với FE: phân loại lỗi theo `status`, không theo dải `code`.
  * - 429, 5xx (và khi không có response): lỗi hệ thống. FE hiện toast góc
@@ -118,15 +118,15 @@ export const ERRORS = {
       'Email này đã được xác minh. Nếu quên mật khẩu, hãy chuyển qua Quên mật khẩu',
   },
 
-  PUBLISHER_ALREADY_SUSPENDED: {
+  PUBLISHER_ALREADY_LOCKED: {
     code: 3000,
     status: HttpStatus.CONFLICT,
-    message: 'Nhà xuất bản này đang bị đình chỉ',
+    message: 'Tài khoản nhà xuất bản này đang bị khóa',
   },
-  PUBLISHER_NOT_SUSPENDED: {
+  PUBLISHER_NOT_LOCKED: {
     code: 3001,
     status: HttpStatus.CONFLICT,
-    message: 'Nhà xuất bản này không bị đình chỉ',
+    message: 'Tài khoản nhà xuất bản này không bị khóa',
   },
   // Tài khoản đích (NXB, biên tập viên) đang bị khóa, khác ACCOUNT_LOCKED là chính người gọi bị khóa
   TARGET_ACCOUNT_LOCKED: {
@@ -176,17 +176,64 @@ export const ERRORS = {
     status: HttpStatus.BAD_REQUEST,
     message: 'Giá phải lớn hơn 0',
   },
-
-  PLAN_NOT_PURCHASABLE: {
-    code: 4000,
+  PUBLISHER_ALREADY_SUSPENDED: {
+    code: 3011,
     status: HttpStatus.CONFLICT,
-    message: 'Gói này không mua được',
+    message: 'Nhà xuất bản này đang bị đình chỉ',
   },
-  PLAN_LIMIT_EXCEEDED: {
-    code: 4001,
+  PUBLISHER_NOT_SUSPENDED: {
+    code: 3012,
     status: HttpStatus.CONFLICT,
-    message:
-      'Số sách hoặc biên tập viên hiện có vượt giới hạn của gói này, hãy giảm bớt trước khi mua',
+    message: 'Nhà xuất bản này không bị đình chỉ',
+  },
+
+  // startsAt trễ hơn 5 phút so với giờ server (trễ ít hơn thì tính là bắt đầu ngay)
+  SUBSCRIPTION_START_IN_PAST: {
+    code: 4000,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Thời điểm bắt đầu không được ở quá khứ',
+  },
+  // planId không còn (khác 404 chung là không có NXB)
+  PLAN_NOT_FOUND: {
+    code: 4001,
+    status: HttpStatus.NOT_FOUND,
+    message: 'Gói không tồn tại, hãy tải lại danh sách gói',
+  },
+  // Gói Free không cấp; NXB không có kỳ nào thì tự là Free
+  PLAN_NOT_GRANTABLE: {
+    code: 4002,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Không cấp được gói Free',
+  },
+  // Hủy gói không ở trạng thái scheduled (đang chạy, đã hết, đã hủy)
+  SUBSCRIPTION_NOT_CANCELLABLE: {
+    code: 4003,
+    status: HttpStatus.CONFLICT,
+    message: 'Chỉ hủy được gói chưa bắt đầu',
+  },
+  // Mỗi NXB tối đa 1 gói hẹn (chưa bắt đầu)
+  SCHEDULED_SUBSCRIPTION_EXISTS: {
+    code: 4004,
+    status: HttpStatus.CONFLICT,
+    message: 'Nhà xuất bản đã có một gói hẹn trước',
+  },
+  // Sửa gói đã kết thúc (ended) hoặc đã hủy (cancelled)
+  SUBSCRIPTION_NOT_EDITABLE: {
+    code: 4005,
+    status: HttpStatus.CONFLICT,
+    message: 'Không sửa được gói đã kết thúc hoặc đã hủy',
+  },
+  // endsAt trễ hơn 5 phút so với giờ server (trễ ít hơn thì tính là kết thúc ngay)
+  SUBSCRIPTION_END_IN_PAST: {
+    code: 4006,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Thời điểm kết thúc không được ở quá khứ',
+  },
+  // Sau khi tính mốc mới, kết thúc không sau bắt đầu
+  SUBSCRIPTION_END_BEFORE_START: {
+    code: 4007,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Thời điểm kết thúc phải sau thời điểm bắt đầu',
   },
 
   // 5xxx: sách. Số sách đã bằng book_limit của gói hiện tại (kể cả vừa hạ gói)
@@ -194,7 +241,7 @@ export const ERRORS = {
     code: 5000,
     status: HttpStatus.CONFLICT,
     message:
-      'Đã đạt giới hạn số sách của gói hiện tại, hãy nâng gói để thêm sách',
+      'Đã đạt giới hạn số sách của gói hiện tại, liên hệ nhà xuất bản để nâng gói',
   },
   GENRE_NOT_FOUND: {
     code: 5001,
@@ -218,5 +265,11 @@ export const ERRORS = {
     code: 5004,
     status: HttpStatus.CONFLICT,
     message: 'Bạn đã đánh giá sách này rồi',
+  },
+  // Sách có thật nhưng độc giả không xem được: NXB bị đình chỉ hoặc sách bị ẩn
+  BOOK_HIDDEN: {
+    code: 5005,
+    status: HttpStatus.NOT_FOUND,
+    message: 'NXB sách này đã bị đình chỉ, hoặc sách đang bị ẩn để kiểm tra.',
   },
 } as const satisfies Record<string, ErrorDefinition>;

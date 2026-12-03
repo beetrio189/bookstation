@@ -24,6 +24,9 @@ export interface PublisherDetail extends PublisherListItem {
   description?: string;
   // Tên gói hiện tại (plans.name, cũng là tên hiển thị): "Free", "basic"…
   subscriptionTier?: string;
+  // Không có khi đang dùng gói Free
+  planDurationMonths?: number;
+  planEndsAt?: string;
   bookCount: number;
   editorCount: number;
   createdAt: string;
@@ -51,8 +54,10 @@ export interface EditorDetail extends PublisherEditorItem {
 // Mã lỗi backend (backend/src/utils/errors/errors.ts)
 export const ERROR_CODES = {
   EMAIL_ALREADY_EXISTS: 2000,
-  PUBLISHER_ALREADY_SUSPENDED: 3000,
-  PUBLISHER_NOT_SUSPENDED: 3001,
+  PUBLISHER_ALREADY_LOCKED: 3000,
+  PUBLISHER_NOT_LOCKED: 3001,
   TARGET_ACCOUNT_LOCKED: 3002,
   PASSWORD_RESET_LIMIT: 3003,
+  PUBLISHER_ALREADY_SUSPENDED: 3011,
+  PUBLISHER_NOT_SUSPENDED: 3012,
 } as const;

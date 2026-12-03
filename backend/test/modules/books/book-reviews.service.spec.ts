@@ -4,7 +4,10 @@ import { BookReviewSort } from '../../../src/modules/books/dto/book-reviews.quer
 import { ERRORS } from '../../../src/utils/errors/errors';
 
 describe('BookReviewsService', () => {
-  const queryBuilder = { getRawMany: jest.fn() } as Record<string, jest.Mock>;
+  const queryBuilder = {
+    getRawMany: jest.fn(),
+    getRawOne: jest.fn(),
+  } as Record<string, jest.Mock>;
   for (const method of [
     'select',
     'addSelect',
@@ -17,7 +20,6 @@ describe('BookReviewsService', () => {
     queryBuilder[method] = jest.fn(() => queryBuilder);
   }
   const manager = {
-    existsBy: jest.fn(),
     findOne: jest.fn(),
     query: jest.fn(),
     create: jest.fn((_entity: unknown, values: object) => values),
@@ -47,7 +49,10 @@ describe('BookReviewsService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    manager.existsBy.mockResolvedValue(true);
+    queryBuilder.getRawOne.mockResolvedValue({
+      status: 'active',
+      publisherStatus: 'active',
+    });
   });
 
   it('returns 10 newest commented reviews and the id of the 10th when there are more', async () => {
@@ -139,17 +144,51 @@ describe('BookReviewsService', () => {
       manager.findOne.mockResolvedValue(null);
 
       await expect(service.findMine(userId, bookId)).resolves.toEqual({});
-      expect(manager.existsBy).not.toHaveBeenCalled();
     });
   });
 
   it('throws NOT_FOUND without listing when the book does not exist', async () => {
-    manager.existsBy.mockResolvedValue(false);
+    queryBuilder.getRawOne.mockResolvedValue(undefined);
 
     await expect(service.list(bookId, {})).rejects.toMatchObject({
       code: ERRORS.NOT_FOUND.code,
     });
-    expect(manager.createQueryBuilder).not.toHaveBeenCalled();
+    expect(queryBuilder.getRawMany).not.toHaveBeenCalled();
+  });
+
+  describe.each([
+    ['the book is hidden', { status: 'hidden', publisherStatus: 'active' }],
+    [
+      'the publisher is suspended',
+      { status: 'active', publisherStatus: 'suspended' },
+    ],
+  ])('when %s', (_, statuses) => {
+    const userId = '00000000-0000-7000-8000-00000000a5e7';
+
+    beforeEach(() => queryBuilder.getRawOne.mockResolvedValue(statuses));
+
+    it.each([
+      ['list', () => service.list(bookId, {})],
+      ['findMine', () => service.findMine(userId, bookId)],
+      ['create', () => service.create(userId, bookId, { rating: 5 })],
+      ['update', () => service.update(userId, bookId, { rating: 5 })],
+    ])('%s throws BOOK_HIDDEN and touches nothing', async (_name, call) => {
+      await expect(call()).rejects.toMatchObject({
+        code: ERRORS.BOOK_HIDDEN.code,
+      });
+      expect(queryBuilder.getRawMany).not.toHaveBeenCalled();
+      expect(manager.findOne).not.toHaveBeenCalled();
+      expect(manager.query).not.toHaveBeenCalled();
+      expect(manager.save).not.toHaveBeenCalled();
+    });
+
+    it('remove still works', async () => {
+      const book = { ratingAvg: 0, ratingCount: 0, ratingScore: 0 };
+      manager.findOne.mockResolvedValueOnce({ id: bookId, rating: 4 });
+      manager.query.mockResolvedValue([[book], 1]);
+
+      await expect(service.remove(userId, bookId)).resolves.toEqual({ book });
+    });
   });
 
   describe('create', () => {

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { PlanSummaryCard } from "@/components/plan-summary-card";
 import { api } from "@/lib/api";
 import { isFreePlan, type PublicPlan } from "@/lib/plans";
+import { CONTACT_EMAIL } from "@/lib/subscriptions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_reader/plans/")({
@@ -101,6 +102,17 @@ function PublicPlans() {
           />
         ))}
       </div>
+
+      <p className="text-center text-lg font-medium text-foreground/75">
+        Muốn đăng ký hoặc đổi gói? Gửi email tới{" "}
+        <a
+          href={`mailto:${CONTACT_EMAIL}`}
+          className="font-bold text-primary hover:underline"
+        >
+          {CONTACT_EMAIL}
+        </a>
+        , BookStation sẽ liên hệ lại.
+      </p>
     </div>
   );
 }

@@ -37,7 +37,7 @@ describe('PlanNoticeService', () => {
     ]);
     // Chỉ NXB đang dùng gói này, chưa bị khóa
     expect(manager.query).toHaveBeenCalledWith(
-      expect.stringContaining('pm.plan_id = $1'),
+      expect.stringContaining('s.plan_id = $1'),
       ['plan-1', 'active'],
     );
     expect(mailQueueService.enqueuePlanUpdatedNotices).toHaveBeenCalledWith([

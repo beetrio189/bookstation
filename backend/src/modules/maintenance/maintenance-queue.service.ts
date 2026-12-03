@@ -8,6 +8,7 @@ import {
 } from './maintenance-queue.constants';
 
 const EVERY_DAY_AT_MIDNIGHT = { pattern: '0 0 * * *', tz: 'Asia/Ho_Chi_Minh' };
+const EVERY_MINUTE = { pattern: '* * * * *' };
 
 @Injectable()
 export class MaintenanceQueueService implements OnApplicationBootstrap {
@@ -23,6 +24,15 @@ export class MaintenanceQueueService implements OnApplicationBootstrap {
       {
         name: MaintenanceJob.DELETE_EXPIRED_REFRESH_TOKENS,
         opts: DEFAULT_JOB_OPTIONS,
+      },
+    );
+
+    await this.queue.upsertJobScheduler(
+      MaintenanceJob.SYNC_SUBSCRIPTIONS,
+      EVERY_MINUTE,
+      {
+        name: MaintenanceJob.SYNC_SUBSCRIPTIONS,
+        opts: { ...DEFAULT_JOB_OPTIONS, attempts: 1 },
       },
     );
   }

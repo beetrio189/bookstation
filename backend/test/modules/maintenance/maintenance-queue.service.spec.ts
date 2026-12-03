@@ -23,5 +23,18 @@ describe('MaintenanceQueueService', () => {
         },
       },
     );
+    expect(queue.upsertJobScheduler).toHaveBeenCalledWith(
+      MaintenanceJob.SYNC_SUBSCRIPTIONS,
+      { pattern: '* * * * *' },
+      {
+        name: MaintenanceJob.SYNC_SUBSCRIPTIONS,
+        opts: {
+          attempts: 1,
+          backoff: { type: 'exponential', delay: 1000 },
+          removeOnComplete: true,
+          removeOnFail: { age: 7 * 24 * 3600 },
+        },
+      },
+    );
   });
 });

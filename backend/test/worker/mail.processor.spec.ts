@@ -38,9 +38,11 @@ describe('MailProcessor', () => {
     sendPasswordChangedEmail: jest.fn(),
     sendAccountCredentialsEmail: jest.fn(),
     sendAccountPasswordResetEmail: jest.fn(),
+    sendPublisherLockedEmail: jest.fn(),
     sendPublisherSuspendedEmail: jest.fn(),
-    sendAccountDeletedEmail: jest.fn(),
     sendPublisherUnsuspendedEmail: jest.fn(),
+    sendAccountDeletedEmail: jest.fn(),
+    sendPublisherUnlockedEmail: jest.fn(),
     sendPlanUpdatedEmail: jest.fn(),
     sendPlanDeletedEmail: jest.fn(),
   };
@@ -272,6 +274,8 @@ describe('MailProcessor', () => {
   });
 
   it.each([
+    [MailJob.PUBLISHER_LOCKED, 'sendPublisherLockedEmail'],
+    [MailJob.PUBLISHER_UNLOCKED, 'sendPublisherUnlockedEmail'],
     [MailJob.PUBLISHER_SUSPENDED, 'sendPublisherSuspendedEmail'],
     [MailJob.PUBLISHER_UNSUSPENDED, 'sendPublisherUnsuspendedEmail'],
   ] as const)(

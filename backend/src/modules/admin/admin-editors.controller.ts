@@ -15,7 +15,7 @@ import type { AuthUser } from '../../utils/types/auth-user';
 import { RequiredNoteDto } from './dto/required-note.dto';
 import { AdminEditorsService } from './admin-editors.service';
 
-@Roles(RoleCode.ADMIN, RoleCode.MODERATOR)
+@Roles(RoleCode.ADMIN)
 @Controller('admin/editors')
 export class AdminEditorsController {
   constructor(private readonly editorsService: AdminEditorsService) {}

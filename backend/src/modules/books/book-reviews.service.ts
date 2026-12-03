@@ -1,8 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { isUniqueViolation } from '../../utils/database-errors';
+import { BookStatus } from '../../utils/enums/book-status.enum';
+import { PublisherStatus } from '../../utils/enums/publisher-status.enum';
 import { AppException } from '../../utils/errors/app.exception';
 import { ERRORS } from '../../utils/errors/errors';
+import { Publisher } from '../publishers/entities/publisher.entity';
 import { User } from '../users/entities/user.entity';
 import { BookReviewDto } from './dto/book-review.dto';
 import { BookReviewSort, BookReviewsQuery } from './dto/book-reviews.query';
@@ -82,6 +85,28 @@ export async function applyRatingChange(
 export class BookReviewsService {
   constructor(private readonly dataSource: DataSource) {}
 
+  /** Không có sách thì 404; sách bị ẩn hoặc NXB bị đình chỉ thì BOOK_HIDDEN (xóa đánh giá không gọi hàm này) */
+  private async assertBookVisible(bookId: string): Promise<void> {
+    const book = await this.dataSource.manager
+      .createQueryBuilder(Book, 'b')
+      .select('b.status', 'status')
+      .addSelect('p.status', 'publisherStatus')
+      .innerJoin(Publisher, 'p', 'p.id = b.publisher_id')
+      .where('b.id = :bookId', { bookId })
+      .getRawOne<{ status: BookStatus; publisherStatus: PublisherStatus }>();
+
+    if (!book) {
+      throw new AppException(ERRORS.NOT_FOUND);
+    }
+
+    if (
+      book.status !== BookStatus.ACTIVE ||
+      book.publisherStatus !== PublisherStatus.ACTIVE
+    ) {
+      throw new AppException(ERRORS.BOOK_HIDDEN);
+    }
+  }
+
   /**
    * Viết đánh giá: cập nhật điểm sách trước (khóa dòng sách, không có sách thì 404)
    * rồi thêm đánh giá; đã đánh giá sách này (unique (user_id, book_id)) thì 409 và
@@ -93,6 +118,8 @@ export class BookReviewsService {
     bookId: string,
     dto: BookReviewDto,
   ): Promise<SavedBookReview> {
+    await this.assertBookVisible(bookId);
+
     try {
       return await this.dataSource.transaction(async (manager) => {
         const book = await applyRatingChange(manager, bookId, dto.rating, 1);
@@ -140,6 +167,8 @@ export class BookReviewsService {
     bookId: string,
     dto: BookReviewDto,
   ): Promise<SavedBookReview> {
+    await this.assertBookVisible(bookId);
+
     return this.dataSource.transaction(async (manager) => {
       const review = await manager.findOne(BookReview, {
         where: { userId, bookId },
@@ -212,9 +241,11 @@ export class BookReviewsService {
 
   /**
    * Đánh giá của chính độc giả cho một sách, kể cả đánh giá chỉ có sao (comment null).
-   * Chưa đánh giá thì {}; không kiểm tra sách tồn tại (FE gọi sau khi đã có chi tiết sách).
+   * Chưa đánh giá thì {}.
    */
   async findMine(userId: string, bookId: string): Promise<MyBookReview> {
+    await this.assertBookVisible(bookId);
+
     const review = await this.dataSource.manager.findOne(BookReview, {
       select: {
         id: true,
@@ -239,9 +270,7 @@ export class BookReviewsService {
     bookId: string,
     params: BookReviewsQuery,
   ): Promise<BookReviewsPage> {
-    if (!(await this.dataSource.manager.existsBy(Book, { id: bookId }))) {
-      throw new AppException(ERRORS.NOT_FOUND);
-    }
+    await this.assertBookVisible(bookId);
 
     const isOldest = params.sort === BookReviewSort.OLDEST;
     const query = this.dataSource.manager

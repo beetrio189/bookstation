@@ -1,4 +1,4 @@
-// Khớp enum "system_action_type" trong DB (migration AccountActionTypes, ModeratorPasswordReset, PublisherAdminActions, PlanCreationAction, PlanUpdateAndSingleFree, PlanDeletionAction, GenreAdmin)
+// Khớp enum "system_action_type" trong DB (migration AccountActionTypes, ModeratorPasswordReset, PublisherAdminActions, PlanCreationAction, PlanUpdateAndSingleFree, PlanDeletionAction, GenreAdmin, SubscriptionActions)
 export enum SystemActionType {
   MODERATOR_CREATION = 'moderator_creation',
   MODERATOR_DELETION = 'moderator_deletion',
@@ -6,6 +6,8 @@ export enum SystemActionType {
   PUBLISHER_CREATION = 'publisher_creation',
   PUBLISHER_UPDATE = 'publisher_update',
   PUBLISHER_DELETION = 'publisher_deletion',
+  PUBLISHER_LOCKED = 'publisher_locked',
+  PUBLISHER_UNLOCKED = 'publisher_unlocked',
   PUBLISHER_SUSPENDED = 'publisher_suspended',
   PUBLISHER_UNSUSPENDED = 'publisher_unsuspended',
   PUBLISHER_PASSWORD_RESET = 'publisher_password_reset',
@@ -26,4 +28,7 @@ export enum SystemActionType {
   GENRE_CREATION = 'genre_creation',
   GENRE_UPDATE = 'genre_update',
   GENRE_DELETION = 'genre_deletion',
+  SUBSCRIPTION_GRANT = 'subscription_grant',
+  SUBSCRIPTION_UPDATE = 'subscription_update',
+  SUBSCRIPTION_DELETION = 'subscription_deletion',
 }

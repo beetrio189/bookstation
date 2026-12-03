@@ -5,6 +5,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { BookStatus } from '../../../utils/enums/book-status.enum';
 
 export enum ContributorRole {
   AUTHOR = 'author',
@@ -43,6 +44,14 @@ export class Book {
 
   @Column({ name: 'cover_public_id', type: 'text', nullable: true })
   coverPublicId: string | null;
+
+  @Column({
+    type: 'enum',
+    enum: BookStatus,
+    enumName: 'book_status',
+    default: BookStatus.ACTIVE,
+  })
+  status: BookStatus;
 
   @Column({
     name: 'rating_avg',

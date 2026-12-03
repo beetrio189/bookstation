@@ -6,6 +6,7 @@ import { actionButton, AppDialog } from "@/components/app-dialog";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { ApiError, isSystemError } from "@/lib/api";
+import { BOOK_ERROR_CODES } from "@/lib/books";
 import {
   type BookRating,
   type BookReview,
@@ -226,7 +227,11 @@ export function useMyReview(
         // Đã đánh giá ở tab khác: tải lại để hiện đánh giá đó
         toast.error(error.message);
         setAttempt((value) => value + 1);
-      } else if (error instanceof ApiError && error.status === 404) {
+      } else if (
+        error instanceof ApiError &&
+        error.status === 404 &&
+        error.code !== BOOK_ERROR_CODES.BOOK_HIDDEN
+      ) {
         toast.error("Đánh giá của bạn không còn nữa, hãy viết lại");
         setReview(null);
         setIsEditing(false);

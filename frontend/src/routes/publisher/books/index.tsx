@@ -31,7 +31,7 @@ const readGenres = (value: unknown) => {
   return valid.length > 0 ? valid.join(",") : undefined;
 };
 
-// NXB và biên tập viên; trang, từ khóa, thể loại nằm trên URL
+// Chỉ biên tập viên; trang, từ khóa, thể loại nằm trên URL
 export const Route = createFileRoute("/publisher/books/")({
   validateSearch: (search: Record<string, unknown>): BooksSearch => {
     const page = Number(search.page);

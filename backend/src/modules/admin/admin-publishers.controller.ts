@@ -18,8 +18,7 @@ import { SearchPageQuery } from '../../utils/dto/search-page.query';
 import { RequiredNoteDto } from './dto/required-note.dto';
 import { AdminPublishersService } from './admin-publishers.service';
 
-// Admin và KDV làm được mọi thao tác trên NXB, trừ xóa (chỉ admin). :id là publishers.id
-@Roles(RoleCode.ADMIN, RoleCode.MODERATOR)
+@Roles(RoleCode.ADMIN)
 @Controller('admin/publishers')
 export class AdminPublishersController {
   constructor(private readonly publishersService: AdminPublishersService) {}
@@ -30,11 +29,13 @@ export class AdminPublishersController {
   }
 
   @Get()
+  @Roles(RoleCode.ADMIN, RoleCode.MODERATOR)
   list(@Query() query: SearchPageQuery) {
     return this.publishersService.list(query);
   }
 
   @Get(':id')
+  @Roles(RoleCode.ADMIN, RoleCode.MODERATOR)
   findOne(@IdParam() id: string) {
     return this.publishersService.findOne(id);
   }
@@ -65,7 +66,6 @@ export class AdminPublishersController {
   }
 
   @Delete(':id')
-  @Roles(RoleCode.ADMIN)
   remove(
     @CurrentUser() user: AuthUser,
     @IdParam() id: string,
@@ -82,5 +82,27 @@ export class AdminPublishersController {
     @Body() dto: RequiredNoteDto,
   ) {
     return this.publishersService.unlock(user.id, id, dto.note);
+  }
+
+  @Post(':id/suspend')
+  @Roles(RoleCode.MODERATOR)
+  @HttpCode(HttpStatus.OK)
+  suspend(
+    @CurrentUser() user: AuthUser,
+    @IdParam() id: string,
+    @Body() dto: RequiredNoteDto,
+  ) {
+    return this.publishersService.suspend(user.id, id, dto.note);
+  }
+
+  @Post(':id/unsuspend')
+  @Roles(RoleCode.MODERATOR)
+  @HttpCode(HttpStatus.OK)
+  unsuspend(
+    @CurrentUser() user: AuthUser,
+    @IdParam() id: string,
+    @Body() dto: RequiredNoteDto,
+  ) {
+    return this.publishersService.unsuspend(user.id, id, dto.note);
   }
 }

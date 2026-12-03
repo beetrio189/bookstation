@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { BookStatus } from '../../utils/enums/book-status.enum';
+import { PublisherStatus } from '../../utils/enums/publisher-status.enum';
 import { AppException } from '../../utils/errors/app.exception';
 import { ERRORS } from '../../utils/errors/errors';
 import { Genre } from '../genres/entities/genre.entity';
@@ -69,7 +71,7 @@ export class BooksService {
 
   /**
    * Chi tiết sách cho độc giả (công khai). Slug sai dạng thì 404 luôn, không chạm DB.
-   * Sách của NXB bị khóa vẫn hiện. Thể loại lấy bằng query thứ hai, xếp theo tên; không có thì [].
+   * Sách của NXB bị khóa vẫn hiện; sách bị ẩn hoặc NXB bị đình chỉ thì báo BOOK_HIDDEN. Thể loại lấy bằng query thứ hai, xếp theo tên; không có thì [].
    */
   async findBySlug(slug: string): Promise<BookDetail> {
     if (slug.length > MAX_SLUG_LENGTH || !SLUG_PATTERN.test(slug)) {
@@ -88,6 +90,8 @@ export class BooksService {
       .addSelect('b.rating_avg::float8', 'ratingAvg')
       .addSelect('b.rating_count', 'ratingCount')
       .addSelect('b.rating_score::float8', 'ratingScore')
+      .addSelect('b.status', 'status')
+      .addSelect('p.status', 'publisherStatus')
       .addSelect('p.publisher_name', 'publisherName')
       .addSelect('p.slug', 'publisherSlug')
       .addSelect('p.logo_public_id', 'publisherLogoPublicId')
@@ -104,6 +108,8 @@ export class BooksService {
         ratingAvg: number;
         ratingCount: number;
         ratingScore: number;
+        status: BookStatus;
+        publisherStatus: PublisherStatus;
         publisherName: string;
         publisherSlug: string;
         publisherLogoPublicId: string | null;
@@ -111,6 +117,13 @@ export class BooksService {
 
     if (!row) {
       throw new AppException(ERRORS.NOT_FOUND);
+    }
+
+    if (
+      row.status !== BookStatus.ACTIVE ||
+      row.publisherStatus !== PublisherStatus.ACTIVE
+    ) {
+      throw new AppException(ERRORS.BOOK_HIDDEN);
     }
 
     const genres = await this.dataSource.manager
@@ -144,7 +157,7 @@ export class BooksService {
 
   /**
    * Sách mới nhất theo ngày quyết định xuất bản (index (publishing_decision_date DESC,
-   * id DESC)), kể cả sách của NXB bị khóa. Phân trang keyset: lấy dư 1 cuốn để biết còn
+   * id DESC)), kể cả sách của NXB bị khóa; bỏ sách bị ẩn và sách của NXB bị đình chỉ. Phân trang keyset: lấy dư 1 cuốn để biết còn
    * trang sau không; trang sau là các cuốn đứng sau (ngày, id) của cuốn cuối.
    */
   async newest(params: NewestBooksQuery): Promise<NewestBooksPage> {
@@ -162,6 +175,10 @@ export class BooksService {
       .addSelect('b.rating_score::float8', 'ratingScore')
       .addSelect('b.publishing_decision_date::text', 'publishingDecisionDate')
       .innerJoin(Publisher, 'p', 'p.id = b.publisher_id')
+      .where('b.status = :bookStatus', { bookStatus: BookStatus.ACTIVE })
+      .andWhere('p.status = :publisherStatus', {
+        publisherStatus: PublisherStatus.ACTIVE,
+      })
       .orderBy('b.publishing_decision_date', 'DESC')
       .addOrderBy('b.id', 'DESC')
       .limit(PAGE_SIZE + 1);
@@ -219,7 +236,7 @@ export class BooksService {
    * Sách đánh giá cao nhất theo trung bình Bayes rating_score (job hằng tuần tính lại),
    * cùng điểm thì sách nhiều đánh giá hơn trước (index (rating_score DESC, rating_count
    * DESC, id DESC)). Sách chưa có đánh giá (score 0) vẫn lấy, nằm cuối; sách của NXB
-   * bị khóa vẫn hiện. Keyset như newest; rating_score của vị trí trả dạng chuỗi x.xx.
+   * bị khóa vẫn hiện, bỏ sách bị ẩn và sách của NXB bị đình chỉ. Keyset như newest; rating_score của vị trí trả dạng chuỗi x.xx.
    */
   async topRated(params: TopRatedBooksQuery): Promise<TopRatedBooksPage> {
     const query = this.dataSource.manager
@@ -235,6 +252,10 @@ export class BooksService {
       .addSelect('b.rating_count', 'ratingCount')
       .addSelect('b.rating_score::float8', 'ratingScore')
       .innerJoin(Publisher, 'p', 'p.id = b.publisher_id')
+      .where('b.status = :bookStatus', { bookStatus: BookStatus.ACTIVE })
+      .andWhere('p.status = :publisherStatus', {
+        publisherStatus: PublisherStatus.ACTIVE,
+      })
       .orderBy('b.rating_score', 'DESC')
       .addOrderBy('b.rating_count', 'DESC')
       .addOrderBy('b.id', 'DESC')

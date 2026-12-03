@@ -22,6 +22,7 @@ import { MaintenanceProcessor } from './maintenance.processor';
 import { RatingProcessor } from './rating.processor';
 import { NewPasswordMailService } from '../modules/auth/new-password-mail.service';
 import { PlanNoticeService } from '../modules/subscriptions/plan-notice.service';
+import { SubscriptionSyncService } from '../modules/subscriptions/subscription-sync.service';
 import { TokenMailService } from '../modules/auth/token-mail.service';
 
 @Module({
@@ -48,6 +49,7 @@ import { TokenMailService } from '../modules/auth/token-mail.service';
     NewPasswordMailService,
     RatingProcessor,
     RatingScoresService,
+    SubscriptionSyncService,
   ],
 })
 export class WorkerModule {}

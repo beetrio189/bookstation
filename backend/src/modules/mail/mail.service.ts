@@ -155,29 +155,29 @@ export class MailService {
   }
 
   /**
-   * Báo NXB bị đình chỉ: tài khoản NXB và mọi biên tập viên bị khóa, sách vẫn
+   * Báo NXB bị khóa: tài khoản NXB và mọi biên tập viên bị khóa, sách vẫn
    * hiện, khảo sát tạm ẩn với độc giả. Lý do (escape HTML) ở cuối.
    */
-  async sendPublisherSuspendedEmail(
+  async sendPublisherLockedEmail(
     to: string,
     publisherName: string,
     reason: string,
   ): Promise<void> {
     await this.send({
       to,
-      subject: 'Nhà xuất bản của bạn đã bị đình chỉ trên BookStation',
+      subject: 'Nhà xuất bản của bạn đã bị khóa trên BookStation',
       html: `
         <p>Chào bạn,</p>
-        <p>Nhà xuất bản <b>${escapeHtml(publisherName)}</b> đã bị đình chỉ trên BookStation. Tài khoản nhà xuất bản và mọi biên tập viên đã bị khóa và đăng xuất khỏi mọi thiết bị.</p>
+        <p>Nhà xuất bản <b>${escapeHtml(publisherName)}</b> đã bị khóa trên BookStation. Tài khoản nhà xuất bản và mọi biên tập viên đã bị khóa và đăng xuất khỏi mọi thiết bị.</p>
         <p>Sách của nhà xuất bản vẫn hiển thị với độc giả; khảo sát tạm ẩn cho đến khi được mở khóa.</p>
         <p>Nếu có thắc mắc, hãy liên hệ bookstationadmin@gmail.com.</p>
         <p>Lý do: ${escapeHtml(reason)}</p>
       `,
-      devNote: `nhà xuất bản ${publisherName} bị đình chỉ, lý do: ${reason}`,
+      devNote: `nhà xuất bản ${publisherName} bị khóa, lý do: ${reason}`,
     });
   }
 
-  async sendPublisherUnsuspendedEmail(
+  async sendPublisherUnlockedEmail(
     to: string,
     publisherName: string,
     reason: string,
@@ -195,6 +195,43 @@ export class MailService {
         <p>Lý do: ${escapeHtml(reason)}</p>
       `,
       devNote: `nhà xuất bản ${publisherName} được mở khóa, lý do: ${reason}`,
+    });
+  }
+
+  /** Báo NXB bị đình chỉ: độc giả không thấy sách, tài khoản không bị ảnh hưởng. */
+  async sendPublisherSuspendedEmail(
+    to: string,
+    publisherName: string,
+    reason: string,
+  ): Promise<void> {
+    await this.send({
+      to,
+      subject: 'Nhà xuất bản của bạn đã bị đình chỉ trên BookStation',
+      html: `
+        <p>Chào bạn,</p>
+        <p>Nhà xuất bản <b>${escapeHtml(publisherName)}</b> đã bị đình chỉ trên BookStation. Độc giả tạm thời không thấy sách của nhà xuất bản. Việc đình chỉ không ảnh hưởng tới tài khoản.</p>
+        <p>Nếu có thắc mắc, hãy liên hệ bookstationadmin@gmail.com.</p>
+        <p>Lý do: ${escapeHtml(reason)}</p>
+      `,
+      devNote: `nhà xuất bản ${publisherName} bị đình chỉ, lý do: ${reason}`,
+    });
+  }
+
+  async sendPublisherUnsuspendedEmail(
+    to: string,
+    publisherName: string,
+    reason: string,
+  ): Promise<void> {
+    await this.send({
+      to,
+      subject: 'Nhà xuất bản của bạn đã được bỏ đình chỉ trên BookStation',
+      html: `
+        <p>Chào bạn,</p>
+        <p>Nhà xuất bản <b>${escapeHtml(publisherName)}</b> đã được bỏ đình chỉ trên BookStation. Sách của nhà xuất bản hiển thị lại với độc giả.</p>
+        <p>Nếu có thắc mắc, hãy liên hệ bookstationadmin@gmail.com.</p>
+        <p>Lý do: ${escapeHtml(reason)}</p>
+      `,
+      devNote: `nhà xuất bản ${publisherName} được bỏ đình chỉ, lý do: ${reason}`,
     });
   }
 

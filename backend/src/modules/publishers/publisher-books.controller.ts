@@ -21,7 +21,7 @@ import { BookDto } from './dto/book.dto';
 import { ListPublisherBooksQuery } from './dto/list-publisher-books.query';
 import { PublisherBooksService } from './publisher-books.service';
 
-@Roles(RoleCode.PUBLISHER, RoleCode.EDITOR)
+@Roles(RoleCode.EDITOR)
 @Controller('publisher/books')
 export class PublisherBooksController {
   constructor(private readonly publisherBooksService: PublisherBooksService) {}

@@ -20,12 +20,6 @@ export type PublicPlan = Omit<
   "createdAt" | "updatedAt" | "featuredWeight"
 >;
 
-// Khớp GET /api/publisher/plans
-export interface PublisherPlan extends PublicPlan {
-  // false: gói Free, hoặc số sách / biên tập viên đang có vượt giới hạn của gói
-  canBuy: boolean;
-}
-
 // Khớp GET /api/publisher/subscription
 export interface CurrentSubscription {
   current: {
@@ -39,7 +33,6 @@ export interface CurrentSubscription {
     periodEndsAt?: string;
   };
   usage: { books: number; editors: number };
-  creditBalance: number;
 }
 
 // Khớp backend/src/modules/admin/dto/plan-fields.ts
@@ -82,15 +75,6 @@ export const durationLabel = (plan: Pick<PlanItem, "durationMonths">) =>
 // Tên kèm thời hạn, dùng trong tiêu đề hộp thoại và toast: "Basic (6 tháng)"
 export const planTitle = (plan: PlanItem) =>
   isFreePlan(plan) ? plan.name : `${plan.name} (${plan.durationMonths} tháng)`;
-
-// Tên kèm số tháng không ngoặc, dùng ở khu NXB: "Basic 6 tháng"
-export const planFullName = (plan: {
-  name: string;
-  durationMonths?: number;
-}) =>
-  plan.durationMonths === undefined
-    ? plan.name
-    : `${plan.name} ${plan.durationMonths} tháng`;
 
 export const formatDate = (value: string) =>
   new Intl.DateTimeFormat("vi-VN", {

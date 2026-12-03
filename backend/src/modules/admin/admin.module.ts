@@ -18,6 +18,8 @@ import { AdminPlansController } from './admin-plans.controller';
 import { AdminPlansService } from './admin-plans.service';
 import { AdminPublishersController } from './admin-publishers.controller';
 import { AdminPublishersService } from './admin-publishers.service';
+import { AdminSubscriptionsController } from './admin-subscriptions.controller';
+import { AdminSubscriptionsService } from './admin-subscriptions.service';
 
 @Module({
   imports: [
@@ -39,12 +41,14 @@ import { AdminPublishersService } from './admin-publishers.service';
     AdminEditorsController,
     AdminPlansController,
     AdminGenresController,
+    AdminSubscriptionsController,
   ],
   providers: [
     AdminModeratorsService,
     AdminPublishersService,
     AdminEditorsService,
     AdminPlansService,
+    AdminSubscriptionsService,
   ],
 })
 export class AdminModule {}

@@ -19,6 +19,7 @@ import { api, ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/moderators";
 import { type PublisherDetail as Detail } from "@/lib/publishers";
 import { getRole } from "@/lib/session";
+import { SubscriptionHistory } from "./-subscription-history";
 
 const route = getRouteApi("/admin/publishers/$id/");
 const NOT_FOUND_STATUS = 404;
@@ -42,6 +43,8 @@ export function PublisherDetail() {
   const { id } = route.useParams();
   const navigate = route.useNavigate();
   const isAdmin = getRole() === "admin";
+  // Lịch sử gói chỉ KDV xem và thao tác
+  const isModerator = getRole() === "moderator";
   const [detail, setDetail] = useState<Detail | null>(null);
   const [isNotFound, setIsNotFound] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
@@ -142,6 +145,8 @@ export function PublisherDetail() {
           </InfoRow>
           <InfoRow label="Gói dịch vụ">
             {detail.subscriptionTier ?? "Free"}
+            {detail.planDurationMonths && ` ${detail.planDurationMonths} tháng`}
+            {detail.planEndsAt && ` · đến ${formatDateTime(detail.planEndsAt)}`}
           </InfoRow>
           <InfoRow label="Số sách">{detail.bookCount}</InfoRow>
           <InfoRow label="Biên tập viên">
@@ -203,6 +208,15 @@ export function PublisherDetail() {
           )}
         </div>
       </section>
+
+      {isModerator && (
+        <SubscriptionHistory
+          publisherId={id}
+          publisherName={detail.publisherName}
+          onChanged={load}
+          onGone={handleGone}
+        />
+      )}
 
       <NoteConfirmDialog
         {...dialogProps("reset")}

@@ -4,11 +4,12 @@ import { DataSource } from 'typeorm';
 import { BOOK_CARD_COLUMNS, BookCard, toBookCard } from '../books/book-card';
 import { Book } from '../books/entities/book.entity';
 import { REDIS_CLIENT } from '../redis/redis.module';
+import { BookStatus } from '../../utils/enums/book-status.enum';
 import { ACTIVE_PERIOD } from '../subscriptions/plan-subscribers';
+import { Publisher } from './entities/publisher.entity';
 
 const CACHE_KEY = 'home:featured-publisher';
-// TẠM để thử: đổi lại 3600 khi người dùng bảo
-const CACHE_TTL_SECONDS = 60;
+const CACHE_TTL_SECONDS = 3600;
 const BOOKS_LIMIT = 7;
 
 export interface FeaturedPublisher {
@@ -23,12 +24,13 @@ export interface FeaturedPublisher {
 
 /**
  * NXB đủ điều kiện lên hàng "Sách mới từ NXB …": đang có gói trả phí còn hiệu lực
- * (gói Free không có dòng payments), có ít nhất 1 sách. NXB bị khóa vẫn được lên
- * (khóa chỉ chặn đăng nhập).
+ * (gói Free không có dòng subscriptions), không bị đình chỉ, có ít nhất 1 sách không bị ẩn.
+ * NXB bị khóa vẫn được lên (khóa chỉ chặn đăng nhập).
  */
 const ELIGIBLE = `
-  WHERE EXISTS (SELECT 1 FROM payments pm WHERE pm.publisher_id = p.id AND ${ACTIVE_PERIOD})
-    AND EXISTS (SELECT 1 FROM books b WHERE b.publisher_id = p.id)`;
+  WHERE p.status = 'active'
+    AND EXISTS (SELECT 1 FROM subscriptions s WHERE s.publisher_id = p.id AND ${ACTIVE_PERIOD})
+    AND EXISTS (SELECT 1 FROM books b WHERE b.publisher_id = p.id AND b.status = 'active')`;
 
 @Injectable()
 export class PublisherFeaturedService {
@@ -53,19 +55,35 @@ export class PublisherFeaturedService {
     }
 
     const pickedId = await this.drawPublisherId();
-    const publisher = pickedId && (await this.findEligible(pickedId));
 
-    if (!publisher) {
+    if (!pickedId) {
+      return {};
+    }
+
+    const picked = await this.dataSource.manager.findOne(Publisher, {
+      select: { id: true, publisherName: true, slug: true, logoPublicId: true },
+      where: { id: pickedId },
+    });
+
+    if (!picked) {
       return {};
     }
 
     await this.redis
-      .set(CACHE_KEY, publisher.id, 'EX', CACHE_TTL_SECONDS)
+      .set(CACHE_KEY, picked.id, 'EX', CACHE_TTL_SECONDS)
       .catch((error: Error) =>
         this.logger.error(`Không lưu được NXB nổi bật: ${error.message}`),
       );
 
-    return { publisher, books: await this.newestBooks(publisher.id) };
+    return {
+      publisher: {
+        id: picked.id,
+        name: picked.publisherName,
+        slug: picked.slug,
+        logoPublicId: picked.logoPublicId,
+      },
+      books: await this.newestBooks(picked.id),
+    };
   }
 
   private async readCache(): Promise<string | null> {
@@ -94,17 +112,18 @@ export class PublisherFeaturedService {
   }
 
   /**
-   * Bốc thăm theo trọng số (featured_weight của payment đang hiệu lực; mỗi NXB có
+   * Bốc thăm theo trọng số (featured_weight của lần cấp gói đang hiệu lực; mỗi NXB có
    * tối đa 1 vì mua gói mới thì kết thúc gói cũ ngay):
    * xếp vé các NXB nối tiếp nhau, bốc một vé trong [0, tổng), NXB đầu tiên có
    * số vé cộng dồn vượt qua vé đó trúng → xác suất = trọng số / tổng trọng số.
    */
   private async drawPublisherId(): Promise<string | undefined> {
     const rows = await this.dataSource.query<{ id: string; weight: number }[]>(
-      `SELECT p.id, pm.featured_weight AS weight
+      `SELECT p.id, s.featured_weight AS weight
        FROM publishers p
-       JOIN payments pm ON pm.publisher_id = p.id AND ${ACTIVE_PERIOD}
-       WHERE EXISTS (SELECT 1 FROM books b WHERE b.publisher_id = p.id)`,
+       JOIN subscriptions s ON s.publisher_id = p.id AND ${ACTIVE_PERIOD}
+       WHERE p.status = 'active'
+         AND EXISTS (SELECT 1 FROM books b WHERE b.publisher_id = p.id AND b.status = 'active')`,
     );
     const total = rows.reduce((sum, row) => sum + row.weight, 0);
     const ticket = Math.random() * total;
@@ -121,13 +140,13 @@ export class PublisherFeaturedService {
     return undefined;
   }
 
-  /** 7 sách mới nhất theo ngày quyết định xuất bản (index books (publisher_id, publishing_decision_date DESC, id DESC)); authors = tên người có role author */
+  /** 7 sách mới nhất không bị ẩn, theo ngày quyết định xuất bản (index books (publisher_id, publishing_decision_date DESC, id DESC)); authors = tên người có role author */
   private async newestBooks(
     publisherId: string,
   ): Promise<NonNullable<FeaturedPublisher['books']>> {
     const books = await this.dataSource.manager.find(Book, {
       select: [...BOOK_CARD_COLUMNS],
-      where: { publisherId },
+      where: { publisherId, status: BookStatus.ACTIVE },
       order: { publishingDecisionDate: 'DESC', id: 'DESC' },
       take: BOOKS_LIMIT,
     });

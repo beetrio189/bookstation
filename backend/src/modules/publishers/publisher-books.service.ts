@@ -3,7 +3,6 @@ import Redis from 'ioredis';
 import { randomUUID } from 'node:crypto';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { isUniqueViolation } from '../../utils/database-errors';
-import { RoleCode } from '../../utils/enums/role-code.enum';
 import { SystemActionType } from '../../utils/enums/system-action-type.enum';
 import { AppException } from '../../utils/errors/app.exception';
 import { ERRORS } from '../../utils/errors/errors';
@@ -80,7 +79,7 @@ export class PublisherBooksService {
   ) {}
 
   /**
-   * Sách của NXB mà user là chủ hoặc biên tập viên. q tìm cả tên sách lẫn tên
+   * Sách của NXB mà user là biên tập viên (chủ NXB không quản lý sách). q tìm cả tên sách lẫn tên
    * contributors (search_text); genres (phẩy) lọc AND: sách phải có ĐỦ mọi thể loại;
    * "none" = chưa phân loại, chỉ được chọn một mình.
    */
@@ -168,12 +167,7 @@ export class PublisherBooksService {
         COVER_TICKET_TTL_SECONDS,
       );
     } catch (error) {
-      throw new AppException(
-        ERRORS.SERVICE_UNAVAILABLE,
-        undefined,
-        undefined,
-        error,
-      );
+      throw new AppException(ERRORS.SERVICE_UNAVAILABLE, undefined, error);
     }
 
     return signCoverUpload(publicId);
@@ -497,12 +491,7 @@ export class PublisherBooksService {
     try {
       owner = await this.redis.get(coverTicketKey(publicId));
     } catch (error) {
-      throw new AppException(
-        ERRORS.SERVICE_UNAVAILABLE,
-        undefined,
-        undefined,
-        error,
-      );
+      throw new AppException(ERRORS.SERVICE_UNAVAILABLE, undefined, error);
     }
 
     if (owner !== publisherId) {
@@ -521,11 +510,7 @@ export class PublisherBooksService {
   }
 
   private publisherIdOf(user: AuthUser): Promise<string> {
-    return findPublisherId(
-      this.dataSource.manager,
-      user.id,
-      user.role === RoleCode.PUBLISHER,
-    );
+    return findPublisherId(this.dataSource.manager, user.id, false);
   }
 
   private selectBooks(publisherId: string) {

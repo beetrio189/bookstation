@@ -215,11 +215,11 @@ describe('MailService', () => {
     ).rejects.toThrow('Resend: bad domain');
   });
 
-  it('tells a publisher it was suspended, with the escaped name and reason at the end', async () => {
+  it('tells a publisher it was locked, with the escaped name and reason at the end', async () => {
     env.resendApiKey = 're_test';
     send.mockResolvedValue({ data: { id: '1' }, error: null });
 
-    await new MailService().sendPublisherSuspendedEmail(
+    await new MailService().sendPublisherLockedEmail(
       'nxb@example.com',
       'NXB <Kim Đồng>',
       'Tài khoản bị chiếm & có biên tập viên lạ',
@@ -230,20 +230,18 @@ describe('MailService', () => {
     ];
 
     expect(to).toBe('nxb@example.com');
-    expect(subject).toBe(
-      'Nhà xuất bản của bạn đã bị đình chỉ trên BookStation',
-    );
-    expect(html).toContain('<b>NXB &lt;Kim Đồng&gt;</b> đã bị đình chỉ');
+    expect(subject).toBe('Nhà xuất bản của bạn đã bị khóa trên BookStation');
+    expect(html).toContain('<b>NXB &lt;Kim Đồng&gt;</b> đã bị khóa');
     expect(html.trim()).toMatch(
       /<p>Lý do: Tài khoản bị chiếm &amp; có biên tập viên lạ<\/p>$/,
     );
   });
 
-  it('tells a publisher it was unsuspended, with a login link and the reason', async () => {
+  it('tells a publisher it was unlocked, with a login link and the reason', async () => {
     env.resendApiKey = 're_test';
     send.mockResolvedValue({ data: { id: '1' }, error: null });
 
-    await new MailService().sendPublisherUnsuspendedEmail(
+    await new MailService().sendPublisherUnlockedEmail(
       'nxb@example.com',
       'Kim Đồng',
       'Đã xác minh',
@@ -258,6 +256,25 @@ describe('MailService', () => {
     );
     expect(html).toContain('href="http://localhost:3000/login"');
     expect(html.trim()).toMatch(/<p>Lý do: Đã xác minh<\/p>$/);
+  });
+
+  it.each([
+    ['sendPublisherSuspendedEmail', 'đã bị đình chỉ'],
+    ['sendPublisherUnsuspendedEmail', 'đã được bỏ đình chỉ'],
+  ] as const)('%s escapes the name and reason', async (method, phrase) => {
+    env.resendApiKey = 're_test';
+    send.mockResolvedValue({ data: { id: '1' }, error: null });
+
+    await new MailService()[method]('nxb@example.com', 'NXB <A>', 'x & y');
+
+    const [{ to, subject, html }] = send.mock.calls[0] as [
+      { to: string; subject: string; html: string },
+    ];
+
+    expect(to).toBe('nxb@example.com');
+    expect(subject).toContain(phrase);
+    expect(html).toContain(`<b>NXB &lt;A&gt;</b> ${phrase}`);
+    expect(html.trim()).toMatch(/<p>Lý do: x &amp; y<\/p>$/);
   });
 
   it('tells a moderator the account was deleted, without a reason', async () => {

@@ -10,7 +10,7 @@ export class PublisherFeaturedController {
 
   @Public()
   @Get('featured')
-  @Header('Cache-Control', 'no-cache')
+  @Header('Cache-Control', 'public, max-age=300')
   featured() {
     return this.publisherFeaturedService.get();
   }

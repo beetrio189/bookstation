@@ -1,9 +1,8 @@
 import { EntityManager } from 'typeorm';
 import { UserStatus } from '../../utils/enums/user-status.enum';
 
-/** Payment (alias pm) đang trong kỳ. */
-export const ACTIVE_PERIOD = `pm.status = 'success'
-  AND pm.period_starts_at <= now() AND pm.period_ends_at > now()`;
+/** Lần cấp gói (subscriptions, alias s) đang có hiệu lực; xét cả hạn vì job kết thúc gói có thể chạy trễ. */
+export const ACTIVE_PERIOD = `s.status = 'active' AND s.period_ends_at > now()`;
 
 export interface PlanSubscriber {
   userId: string;
@@ -28,12 +27,12 @@ export const findPlanSubscribers = (
   manager.query<PlanSubscriber[]>(
     `SELECT DISTINCT ON (p.id)
             u.id AS "userId", u.notification_email AS email,
-            pm.plan_name AS "planName", pm.period_ends_at AS "periodEndsAt"
-     FROM payments pm
-     JOIN publishers p ON p.id = pm.publisher_id
+            s.plan_name AS "planName", s.period_ends_at AS "periodEndsAt"
+     FROM subscriptions s
+     JOIN publishers p ON p.id = s.publisher_id
      JOIN users u ON u.id = p.user_id
-     WHERE pm.plan_id = $1 AND ${ACTIVE_PERIOD} AND u.status = $2
-     ORDER BY p.id, pm.period_ends_at DESC`,
+     WHERE s.plan_id = $1 AND ${ACTIVE_PERIOD} AND u.status = $2
+     ORDER BY p.id, s.period_ends_at DESC`,
     [planId, UserStatus.ACTIVE],
   );
 
@@ -46,7 +45,7 @@ export const findFreePlanPublishers = (
      JOIN users u ON u.id = p.user_id
      WHERE u.status = $1
        AND NOT EXISTS (
-         SELECT 1 FROM payments pm WHERE pm.publisher_id = p.id AND ${ACTIVE_PERIOD}
+         SELECT 1 FROM subscriptions s WHERE s.publisher_id = p.id AND ${ACTIVE_PERIOD}
        )`,
     [UserStatus.ACTIVE],
   );

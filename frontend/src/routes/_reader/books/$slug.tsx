@@ -4,7 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { BookCover, RatingLine } from "@/components/reader/book-card";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
-import { type ContributorRole, toDisplayDate } from "@/lib/books";
+import {
+  BOOK_ERROR_CODES,
+  type ContributorRole,
+  toDisplayDate,
+} from "@/lib/books";
 import { type BookDetail, fetchBookDetail } from "@/lib/reader";
 import { getRole } from "@/lib/session";
 import { ReviewSection, StarPicker, useMyReview } from "./-book-reviews";
@@ -41,7 +45,7 @@ function BookDetailPage() {
   const [result, setResult] = useState<{
     key: string;
     book?: BookDetail;
-    error?: "notFound" | "error";
+    error?: "notFound" | "hidden" | "error";
   } | null>(null);
 
   useEffect(() => {
@@ -56,9 +60,12 @@ function BookDetailPage() {
           setResult({
             key,
             error:
-              error instanceof ApiError && error.status === 404
-                ? "notFound"
-                : "error",
+              error instanceof ApiError &&
+              error.code === BOOK_ERROR_CODES.BOOK_HIDDEN
+                ? "hidden"
+                : error instanceof ApiError && error.status === 404
+                  ? "notFound"
+                  : "error",
           });
         }
       });
@@ -78,7 +85,7 @@ function BookDetailPage() {
     return <BookDetailSkeleton />;
   }
 
-  if (result.error === "notFound" || !result.book) {
+  if (!result.book) {
     return result.error === "error" ? (
       <PageMessage
         text="Không tải được thông tin sách."
@@ -94,7 +101,11 @@ function BookDetailPage() {
       />
     ) : (
       <PageMessage
-        text="Không tìm thấy sách này. Có thể sách đã bị xóa hoặc đổi tên."
+        text={
+          result.error === "hidden"
+            ? "NXB sách này đã bị đình chỉ, hoặc sách đang bị ẩn để kiểm tra."
+            : "Không tìm thấy sách này. Có thể sách đã bị xóa hoặc đổi tên."
+        }
         action={
           <Button
             asChild
