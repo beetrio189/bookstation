@@ -277,13 +277,16 @@ describe('AdminPlansService', () => {
       expect(mailQueueService.enqueuePlanUpdated).not.toHaveBeenCalled();
     });
 
-    it('returns the plan without updating or logging when nothing changed', async () => {
-      queryBuilder.getRawOne.mockResolvedValueOnce(PAID);
+    it('still updates and logs when nothing changed, without notifying publishers', async () => {
+      mockPlanReads(PAID, PAID);
 
       await expect(service.update(ADMIN_ID, 'plan-1', PUT)).resolves.toBe(PAID);
 
-      expect(manager.update).not.toHaveBeenCalled();
-      expect(manager.insert).not.toHaveBeenCalled();
+      expect(manager.update).toHaveBeenCalled();
+      expect(manager.insert).toHaveBeenCalledWith(
+        SystemLog,
+        expect.objectContaining({ actionType: SystemActionType.PLAN_UPDATE }),
+      );
       expect(mailQueueService.enqueuePlanUpdated).not.toHaveBeenCalled();
     });
 

@@ -7,7 +7,7 @@ export interface ErrorDefinition {
 }
 
 /**
- * 1xxx: lỗi chung, 2xxx: tài khoản, 3xxx: quản trị, 4xxx: cấp gói hội viên cho NXB, 5xxx: sách. Module mới dùng dải tiếp theo.
+ * 1xxx: lỗi chung, 2xxx: tài khoản, 3xxx: quản trị, 4xxx: cấp gói hội viên cho NXB, 5xxx: sách, 6xxx: khảo sát. Module mới dùng dải tiếp theo.
  *
  * Quy ước với FE: phân loại lỗi theo `status`, không theo dải `code`.
  * - 429, 5xx (và khi không có response): lỗi hệ thống. FE hiện toast góc
@@ -117,6 +117,12 @@ export const ERRORS = {
     message:
       'Email này đã được xác minh. Nếu quên mật khẩu, hãy chuyển qua Quên mật khẩu',
   },
+  // public_id không do BE cấp cho user này, đã dùng hoặc đã quá 1 giờ
+  INVALID_AVATAR: {
+    code: 2011,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Ảnh đại diện không hợp lệ hoặc đã hết hạn, hãy tải ảnh lên lại',
+  },
 
   PUBLISHER_ALREADY_LOCKED: {
     code: 3000,
@@ -185,6 +191,23 @@ export const ERRORS = {
     code: 3012,
     status: HttpStatus.CONFLICT,
     message: 'Nhà xuất bản này không bị đình chỉ',
+  },
+  // public_id logo/banner không do BE cấp cho NXB này, đã dùng hoặc đã quá 1 giờ
+  INVALID_LOGO: {
+    code: 3013,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Logo không hợp lệ hoặc đã hết hạn, hãy tải ảnh lên lại',
+  },
+  INVALID_BANNER: {
+    code: 3014,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Banner không hợp lệ hoặc đã hết hạn, hãy tải ảnh lên lại',
+  },
+  // Hai request đổi tên cùng lúc sinh trùng slug (DB báo unique)
+  PUBLISHER_SLUG_CONFLICT: {
+    code: 3015,
+    status: HttpStatus.CONFLICT,
+    message: 'Đường dẫn nhà xuất bản vừa bị trùng, hãy thử lưu lại',
   },
 
   // startsAt trễ hơn 5 phút so với giờ server (trễ ít hơn thì tính là bắt đầu ngay)
@@ -281,5 +304,52 @@ export const ERRORS = {
     code: 5007,
     status: HttpStatus.CONFLICT,
     message: 'Sách này không bị ẩn',
+  },
+  SURVEY_START_IN_PAST: {
+    code: 6000,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Thời điểm bắt đầu không được ở quá khứ',
+  },
+  SURVEY_END_BEFORE_START: {
+    code: 6001,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Thời điểm kết thúc phải sau thời điểm bắt đầu',
+  },
+  SURVEY_ALREADY_HIDDEN: {
+    code: 6002,
+    status: HttpStatus.CONFLICT,
+    message: 'Khảo sát này đang bị ẩn',
+  },
+  SURVEY_NOT_HIDDEN: {
+    code: 6003,
+    status: HttpStatus.CONFLICT,
+    message: 'Khảo sát này không bị ẩn',
+  },
+  // Sửa khảo sát gửi id câu hỏi không thuộc khảo sát này (đề đã đổi ở tab khác…)
+  SURVEY_QUESTION_NOT_FOUND: {
+    code: 6004,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Câu hỏi không thuộc khảo sát này, hãy tải lại',
+  },
+  SURVEY_END_IN_PAST: {
+    code: 6005,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Thời điểm kết thúc không được ở quá khứ',
+  },
+  SURVEY_ENDED: {
+    code: 6006,
+    status: HttpStatus.CONFLICT,
+    message: 'Khảo sát đã kết thúc',
+  },
+  SURVEY_ALREADY_ANSWERED: {
+    code: 6007,
+    status: HttpStatus.CONFLICT,
+    message: 'Bạn đã gửi phiếu cho khảo sát này',
+  },
+  // Câu hỏi đã đổi so với lúc FE tải (thiếu câu, câu không thuộc khảo sát, lựa chọn không còn)
+  SURVEY_ANSWERS_OUTDATED: {
+    code: 6008,
+    status: HttpStatus.CONFLICT,
+    message: 'Khảo sát vừa được cập nhật, hãy kiểm tra lại câu trả lời',
   },
 } as const satisfies Record<string, ErrorDefinition>;

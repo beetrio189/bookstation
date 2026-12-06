@@ -36,15 +36,6 @@ export interface PlanListItem extends PublicPlan {
 }
 
 const NOTIFIED_FIELDS = ['price', 'bookLimit', 'editorLimit'] as const;
-const EDITABLE_FIELDS = [
-  'name',
-  'description',
-  'price',
-  'bookLimit',
-  'editorLimit',
-  'featuredWeight',
-] as const;
-
 const selectAdminPlanFields = (query: SelectQueryBuilder<Plan>) =>
   selectPlanFields(query)
     .addSelect('plan.featured_weight', 'featuredWeight')
@@ -130,8 +121,8 @@ export class AdminPlansService {
 
   /**
    * Sửa gói (PUT) trong một transaction (khóa dòng, UPDATE, log). Giá kiểm theo
-   * loại gói: Free phải 0 đ, trả phí > 0. Không đổi gì thì trả
-   * gói luôn, không ghi log. Sau commit, nếu giá hoặc hạn mức thật sự đổi thì
+   * loại gói: Free phải 0 đ, trả phí > 0. Luôn lưu và ghi log kể cả
+   * không đổi gì. Sau commit, nếu giá hoặc hạn mức thật sự đổi thì
    * đẩy job báo NXB; đẩy lỗi chỉ ghi log vì gói đã sửa xong.
    */
   async update(
@@ -161,12 +152,6 @@ export class AdminPlansService {
             }
           } else if (values.price < 1) {
             throw new AppException(ERRORS.PLAN_PRICE_TOO_LOW);
-          }
-
-          if (
-            EDITABLE_FIELDS.every((field) => values[field] === before[field])
-          ) {
-            return { plan: before, notify: false };
           }
 
           await manager.update(Plan, { id }, values);

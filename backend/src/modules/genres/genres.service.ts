@@ -129,7 +129,7 @@ export class GenresService {
     }
   }
 
-  /** Đổi tên thì slug sinh lại (link cũ hỏng, chấp nhận); tên không đổi thì không ghi gì */
+  /** Đổi tên thì slug sinh lại (link cũ hỏng, chấp nhận); luôn lưu và ghi log kể cả tên không đổi */
   async update(
     actorId: string,
     id: string,
@@ -140,12 +140,12 @@ export class GenresService {
         async (manager) => {
           const current = await this.lockGenre(manager, id);
 
-          if (current.name === dto.name) {
-            return current;
+          if (current.name !== dto.name) {
+            current.slug = await this.freeSlug(manager, dto.name, id);
           }
 
           current.name = dto.name;
-          current.slug = await this.freeSlug(manager, dto.name, id);
+          current.updatedAt = new Date();
           const saved = await manager.save(current);
 
           await writeSystemLog(manager, actorId, {

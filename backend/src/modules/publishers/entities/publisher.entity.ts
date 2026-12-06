@@ -29,6 +29,14 @@ export class Publisher {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
+  // Mảng public_id banner trên Cloudinary, theo thứ tự hiện, tối đa 5 (BE kiểm tra)
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  banners: string[];
+
+  // Màu nền trang NXB (hex trong bảng màu nhạt cho phép); null = nền mặc định
+  @Column({ name: 'theme_color', type: 'varchar', length: 20, nullable: true })
+  themeColor: string | null;
+
   @Column({
     type: 'enum',
     enum: PublisherStatus,
@@ -37,7 +45,7 @@ export class Publisher {
   })
   status: PublisherStatus;
 
-  // Cột generated trong DB: f_unaccent(publisher_name), có index GIN trigram
+  // Cột generated trong DB: f_unaccent(lower(publisher_name)), có index GIN trigram
   @Column({
     name: 'search_text',
     type: 'text',

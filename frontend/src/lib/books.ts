@@ -1,5 +1,5 @@
-import { api } from "@/lib/api";
 import { imageUrl } from "@/lib/cloudinary";
+import { uploadImage } from "@/lib/image-upload";
 
 export type ContributorRole =
   "author" | "translator" | "editor" | "illustrator";
@@ -43,17 +43,6 @@ export interface PublisherBookDetail extends PublisherBookItem {
   // YYYY-MM-DD
   publishingDecisionDate: string;
   updatedAt: string;
-}
-
-// Khớp POST /api/publisher/books/cover-upload
-interface CoverUploadSignature {
-  cloudName: string;
-  apiKey: string;
-  timestamp: number;
-  signature: string;
-  publicId: string;
-  allowedFormats: string;
-  transformation: string;
 }
 
 // Khớp backend/src/modules/publishers/dto/book-fields.ts
@@ -113,49 +102,9 @@ export const coverUrl = (
   size: keyof typeof COVER_SIZES,
 ) => imageUrl(publicId, COVER_SIZES[size]);
 
-export class CoverUploadError extends Error {}
-
-/**
- * Xin chữ ký ở BE rồi upload thẳng file lên Cloudinary; trả public_id để gửi kèm khi lưu sách.
- * Lỗi lấy chữ ký (429, mất mạng…) là ApiError, api() đã hiện toast;
- * Cloudinary từ chối (quá 10 MB, không phải ảnh, sai định dạng) là CoverUploadError.
- */
-export async function uploadCover(file: File): Promise<string> {
-  const sig = await api<CoverUploadSignature>("/publisher/books/cover-upload", {
-    method: "POST",
-    auth: true,
-  });
-  const form = new FormData();
-
-  form.append("file", file);
-  form.append("api_key", sig.apiKey);
-  form.append("timestamp", String(sig.timestamp));
-  form.append("signature", sig.signature);
-  form.append("public_id", sig.publicId);
-  form.append("allowed_formats", sig.allowedFormats);
-  form.append("transformation", sig.transformation);
-
-  let response: Response;
-
-  try {
-    response = await fetch(
-      `https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`,
-      { method: "POST", body: form },
-    );
-  } catch {
-    throw new CoverUploadError(
-      "Không tải được ảnh lên, vui lòng kiểm tra mạng và thử lại",
-    );
-  }
-
-  if (!response.ok) {
-    throw new CoverUploadError(
-      "Ảnh không hợp lệ hoặc quá 10 MB, hãy chọn ảnh khác",
-    );
-  }
-
-  return sig.publicId;
-}
+// Ảnh bìa: trả public_id để gửi kèm khi lưu sách
+export const uploadCover = (file: File) =>
+  uploadImage("/publisher/books/cover-upload", file);
 
 /** "2023-06-15" → "15/06/2023" */
 export const toDisplayDate = (isoDate: string) =>

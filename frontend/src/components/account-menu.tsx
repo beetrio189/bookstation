@@ -10,15 +10,21 @@ import { useEffect, useState } from "react";
 import { DropdownMenu } from "radix-ui";
 import { Avatar } from "@/components/avatar";
 import { ChangePasswordDialog } from "@/components/change-password-dialog";
-import { api } from "@/lib/api";
 import { imageUrl } from "@/lib/cloudinary";
-import { getRole, getUserId, hasLocalLogin, logout } from "@/lib/session";
+import { fetchMe, type Me, onMeChanged } from "@/lib/me";
+import {
+  areaOf,
+  getRole,
+  getUserId,
+  hasLocalLogin,
+  logout,
+} from "@/lib/session";
 
-interface Me {
-  name: string;
-  // Backend bỏ trường null khỏi response
-  avatarPublicId?: string;
-}
+const ME_PATHS = {
+  admin: "/admin/me",
+  publisher: "/publisher/me",
+  reader: "/me",
+} as const;
 
 const itemClass =
   "flex cursor-pointer items-center gap-3 rounded-[10px] px-3.5 py-3 text-[17px] font-semibold outline-none select-none data-disabled:cursor-default data-disabled:opacity-40 data-highlighted:bg-cream";
@@ -29,13 +35,16 @@ export function AccountMenu() {
   const [me, setMe] = useState<Me | null>(null);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   // Chỉ độc giả có trang cá nhân
-  const readerId = getRole() === "reader" ? getUserId() : null;
+  const role = getRole();
+  const readerId = role === "reader" ? getUserId() : null;
   const canChangePassword = hasLocalLogin();
 
   useEffect(() => {
-    api<Me>("/users/me", { auth: true, silent: true })
+    fetchMe({ silent: true })
       .then(setMe)
       .catch(() => setMe(null));
+
+    return onMeChanged(setMe);
   }, []);
 
   const handleLogout = async () => {
@@ -72,8 +81,12 @@ export function AccountMenu() {
                 Trang cá nhân
               </DropdownMenu.Item>
             )}
-            {/* Trang này chưa làm */}
-            <DropdownMenu.Item disabled className={itemClass}>
+            <DropdownMenu.Item
+              className={itemClass}
+              onSelect={() =>
+                void navigate({ to: ME_PATHS[role ? areaOf(role) : "reader"] })
+              }
+            >
               <UserRound className="size-5" />
               Thông tin của tôi
             </DropdownMenu.Item>

@@ -7,8 +7,12 @@ import { PublisherBooksController } from './publisher-books.controller';
 import { PublisherBooksService } from './publisher-books.service';
 import { PublisherEditorsController } from './publisher-editors.controller';
 import { PublisherEditorsService } from './publisher-editors.service';
+import { PublisherProfileController } from './publisher-profile.controller';
+import { PublisherProfileService } from './publisher-profile.service';
 import { PublisherSubscriptionController } from './publisher-subscription.controller';
 import { PublisherSubscriptionService } from './publisher-subscription.service';
+import { PublisherSurveysController } from './publisher-surveys.controller';
+import { PublisherSurveysService } from './publisher-surveys.service';
 
 // Khu /publisher/* (NXB và biên tập viên)
 @Module({
@@ -18,12 +22,16 @@ import { PublisherSubscriptionService } from './publisher-subscription.service';
     PublisherSubscriptionController,
     PublisherEditorsController,
     PublisherBooksController,
+    PublisherSurveysController,
+    PublisherProfileController,
   ],
   providers: [
     PublisherFeaturedService,
     PublisherSubscriptionService,
     PublisherEditorsService,
     PublisherBooksService,
+    PublisherSurveysService,
+    PublisherProfileService,
   ],
 })
 export class PublishersModule {}

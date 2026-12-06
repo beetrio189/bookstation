@@ -333,7 +333,7 @@ describe('BookReviewsService', () => {
       expect(saved.book).toEqual(book);
     });
 
-    it('writes nothing when the review is unchanged', async () => {
+    it('still saves an unchanged review (updatedAt moves) without touching the book score', async () => {
       manager.findOne
         .mockResolvedValueOnce(existing())
         .mockResolvedValueOnce(book);
@@ -344,8 +344,10 @@ describe('BookReviewsService', () => {
       });
 
       expect(manager.query).not.toHaveBeenCalled();
-      expect(manager.save).not.toHaveBeenCalled();
-      expect(saved.review.updatedAt).toBe(createdAt);
+      expect(manager.save).toHaveBeenCalledWith(
+        expect.objectContaining({ rating: 5, comment: 'Hay' }),
+      );
+      expect(saved.review.updatedAt).not.toBe(createdAt);
     });
 
     it('throws NOT_FOUND when the reader has not reviewed the book', async () => {

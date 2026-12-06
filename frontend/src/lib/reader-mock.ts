@@ -2,7 +2,6 @@ import type {
   BookSummary,
   Genre,
   PublisherSummary,
-  SurveySummary,
 } from "@/lib/reader";
 
 // Dữ liệu giả cho trang chủ khi backend chưa có API khu độc giả.
@@ -70,30 +69,3 @@ export const MOCK_PUBLISHERS: PublisherSummary[] = [
   slug: `publisher-${i + 1}`,
   publisherName,
 }));
-
-const inDays = (days: number) =>
-  new Date(Date.now() + days * 86_400_000).toISOString();
-
-export const MOCK_SURVEYS: SurveySummary[] = [
-  {
-    id: "mock-survey-1",
-    title: "Bạn muốn đọc gì năm 2027?",
-    description: "Giúp chúng tôi chọn đầu sách thiếu nhi cho năm tới.",
-    endsAt: inDays(5),
-    publisher: MOCK_PUBLISHERS[0],
-  },
-  {
-    id: "mock-survey-2",
-    title: "Bìa nào đẹp hơn?",
-    description: "Chọn bìa cho ấn bản mới của bộ truyện dài kỳ.",
-    endsAt: inDays(12),
-    publisher: MOCK_PUBLISHERS[1],
-  },
-  {
-    id: "mock-survey-3",
-    title: "Thói quen đọc sách của bạn",
-    description: "Mất khoảng 3 phút, 8 câu hỏi.",
-    endsAt: inDays(20),
-    publisher: MOCK_PUBLISHERS[2],
-  },
-];

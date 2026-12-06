@@ -11,7 +11,7 @@ import { escapeLike } from '../../utils/escape-like';
 import { nextFreeSlug, slugify } from '../../utils/slug';
 import type { AuthUser } from '../../utils/types/auth-user';
 import { writeSystemLog } from '../admin/write-system-log';
-import { CoverUploadSignature, signCoverUpload } from '../cover/cover';
+import { ImageUploadSignature, signCoverUpload } from '../cover/cover';
 import {
   COVER_TICKET_TTL_SECONDS,
   coverPublicId,
@@ -157,7 +157,7 @@ export class PublisherBooksService {
    * ghi vé cover:<public_id> → publisherId (1 giờ): lúc lưu sách chỉ nhận ảnh
    * có vé của đúng NXB này. Không ghi được vé thì không trả chữ ký.
    */
-  async requestCoverUpload(user: AuthUser): Promise<CoverUploadSignature> {
+  async requestCoverUpload(user: AuthUser): Promise<ImageUploadSignature> {
     const publisherId = await this.publisherIdOf(user);
     const publicId = coverPublicId(randomUUID());
 
@@ -247,9 +247,8 @@ export class PublisherBooksService {
   }
 
   /**
-   * PUT: body là cả sách (giống POST). Vẫn so từng trường với DB, chỉ ghi khi
-   * có đổi; không đổi gì → NOTHING_TO_UPDATE. Đổi tên
-   * thì slug đổi theo (link cũ hỏng, chấp nhận). Hai người cùng sửa: người lưu
+   * PUT: body là cả sách (giống POST). Luôn lưu và ghi log book_update, kể cả
+   * khi không đổi gì. Đổi tên thì slug đổi theo (link cũ hỏng, chấp nhận). Hai người cùng sửa: người lưu
    * sau thắng. Bìa cũ bị thay / gỡ thì xóa trên Cloudinary qua job sau commit.
    */
   async update(
@@ -265,49 +264,23 @@ export class PublisherBooksService {
       oldCover = await this.dataSource.transaction(async (manager) => {
         const book = await this.lockBook(manager, id, publisherId);
         const before = book.coverPublicId;
-        let changed = false;
-
-        const description = dto.description || null;
         const coverPublicId = dto.coverPublicId ?? null;
-        const contributors = toContributors(dto.contributors);
 
         if (dto.title !== book.title) {
-          book.title = dto.title;
           book.slug = await this.freeSlug(manager, dto.title, id);
-          changed = true;
         }
 
-        if (description !== book.description) {
-          book.description = description;
-          changed = true;
+        if (coverPublicId && coverPublicId !== before) {
+          await this.assertCoverTicket(publisherId, coverPublicId);
         }
 
-        if (dto.publishingDecisionDate !== book.publishingDecisionDate) {
-          book.publishingDecisionDate = dto.publishingDecisionDate;
-          changed = true;
-        }
+        book.title = dto.title;
+        book.description = dto.description || null;
+        book.publishingDecisionDate = dto.publishingDecisionDate;
+        book.contributors = toContributors(dto.contributors);
+        book.coverPublicId = coverPublicId;
 
-        if (
-          JSON.stringify(contributors) !== JSON.stringify(book.contributors)
-        ) {
-          book.contributors = contributors;
-          changed = true;
-        }
-
-        if (coverPublicId !== book.coverPublicId) {
-          if (coverPublicId) {
-            await this.assertCoverTicket(publisherId, coverPublicId);
-          }
-
-          book.coverPublicId = coverPublicId;
-          changed = true;
-        }
-
-        const genresChanged = await this.syncGenres(manager, id, dto.genreIds);
-
-        if (!changed && !genresChanged) {
-          throw new AppException(ERRORS.NOTHING_TO_UPDATE);
-        }
+        await this.syncGenres(manager, id, dto.genreIds);
 
         book.updatedAt = new Date();
         await manager.save(book);
@@ -484,12 +457,12 @@ export class PublisherBooksService {
     }
   }
 
-  /** Chỉ xóa thể loại bị bỏ, chèn thể loại mới (giữ created_at dòng cũ); trả có đổi không */
+  /** Chỉ xóa thể loại bị bỏ, chèn thể loại mới (giữ created_at dòng cũ) */
   private async syncGenres(
     manager: EntityManager,
     bookId: string,
     genreIds: string[],
-  ): Promise<boolean> {
+  ): Promise<void> {
     const rows = await manager.query<{ genreId: string }[]>(
       'SELECT genre_id AS "genreId" FROM book_genres WHERE book_id = $1',
       [bookId],
@@ -510,8 +483,6 @@ export class PublisherBooksService {
       await this.assertGenresExist(manager, added);
       await this.addGenres(manager, bookId, added);
     }
-
-    return removed.length > 0 || added.length > 0;
   }
 
   /** Slug unique trên toàn bảng books: base, base-2... (bỏ qua slug của chính sách đang sửa) */

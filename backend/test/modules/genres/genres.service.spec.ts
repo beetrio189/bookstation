@@ -193,18 +193,25 @@ describe('GenresService', () => {
       );
     });
 
-    it('does nothing when the name is unchanged', async () => {
+    it('still saves and logs when the name is unchanged, keeping the slug', async () => {
       manager.findOne.mockResolvedValue({
         id: 'genre-1',
         name: 'Kinh tế',
         slug: 'kinh-te',
         updatedAt: createdAt,
       });
+      manager.save.mockImplementation((genre: object) => genre);
 
       await service.update(ACTOR, 'genre-1', { name: 'Kinh tế', note: '' });
 
-      expect(manager.save).not.toHaveBeenCalled();
-      expect(manager.insert).not.toHaveBeenCalled();
+      expect(queryBuilder.getRawMany).not.toHaveBeenCalled();
+      expect(manager.save).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Kinh tế', slug: 'kinh-te' }),
+      );
+      expect(manager.insert).toHaveBeenCalledWith(
+        SystemLog,
+        expect.objectContaining({ actionType: SystemActionType.GENRE_UPDATE }),
+      );
     });
 
     it('returns 404 when renaming or deleting an unknown genre', async () => {

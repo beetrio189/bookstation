@@ -33,4 +33,10 @@ export enum SystemActionType {
   SUBSCRIPTION_GRANT = 'subscription_grant',
   SUBSCRIPTION_UPDATE = 'subscription_update',
   SUBSCRIPTION_DELETION = 'subscription_deletion',
+  SURVEY_CREATION = 'survey_creation',
+  SURVEY_UPDATE = 'survey_update',
+  SURVEY_DELETION = 'survey_deletion',
+  SURVEY_HIDDEN = 'survey_hidden',
+  SURVEY_UNHIDDEN = 'survey_unhidden',
+  PUBLISHER_PAGE_UPDATE = 'publisher_page_update',
 }

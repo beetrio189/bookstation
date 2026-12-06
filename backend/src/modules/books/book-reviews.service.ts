@@ -158,8 +158,8 @@ export class BookReviewsService {
 
   /**
    * Sửa đánh giá của mình (thay cả sao lẫn lời bình; không gửi lời bình = xóa lời bình).
-   * Khóa đánh giá trước; chưa có thì 404 (FE dùng POST). Giống hệt cũ thì không ghi gì
-   * (updated_at giữ nguyên, không hiện "đã chỉnh sửa" oan). Sao không đổi thì không
+   * Khóa đánh giá trước; chưa có thì 404 (FE dùng POST). Luôn lưu, kể cả giống hệt cũ
+   * (updated_at đổi nên hiện "đã chỉnh sửa", chấp nhận). Sao không đổi thì không
    * đụng điểm sách, chỉ đọc điểm hiện tại để trả về.
    */
   async update(
@@ -193,11 +193,10 @@ export class BookReviewsService {
           })) ?? undefined;
       }
 
-      if (ratingDelta !== 0 || comment !== review.comment) {
-        review.rating = dto.rating;
-        review.comment = comment;
-        await manager.save(review);
-      }
+      review.rating = dto.rating;
+      review.comment = comment;
+      review.updatedAt = new Date();
+      await manager.save(review);
 
       return {
         review: {

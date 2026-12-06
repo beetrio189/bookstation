@@ -9,9 +9,15 @@ cloudinary.config({
 });
 
 const ALLOWED_FORMATS = 'jpg,png,webp';
-const INCOMING_TRANSFORMATION = 'c_limit,w_1200,h_1800';
+const COVER_TRANSFORMATION = 'c_limit,w_1200,h_1800';
+// Cắt vuông ở giữa
+const AVATAR_TRANSFORMATION = 'c_fill,w_640,h_640';
+// Giữ nguyên cả logo, thu vào khung vuông, đệm trắng phần thiếu
+const LOGO_TRANSFORMATION = 'c_pad,b_white,w_640,h_640';
+// Khung banner cố định 1920×700, phần thừa cắt đều hai phía (FE đã cho cắt trước)
+const BANNER_TRANSFORMATION = 'c_fill,w_1920,h_700';
 
-export interface CoverUploadSignature {
+export interface ImageUploadSignature {
   cloudName: string;
   apiKey: string;
   timestamp: number;
@@ -22,14 +28,17 @@ export interface CoverUploadSignature {
 }
 
 /** FE gửi đúng y các tham số này cùng file lên Cloudinary; đổi một tham số là sai chữ ký */
-export const signCoverUpload = (publicId: string): CoverUploadSignature => {
+const signUpload = (
+  publicId: string,
+  transformation: string,
+): ImageUploadSignature => {
   const timestamp = Math.round(Date.now() / 1000);
   const signature = cloudinary.utils.api_sign_request(
     {
       public_id: publicId,
       timestamp,
       allowed_formats: ALLOWED_FORMATS,
-      transformation: INCOMING_TRANSFORMATION,
+      transformation,
     },
     env.cloudinaryApiSecret,
   );
@@ -41,9 +50,21 @@ export const signCoverUpload = (publicId: string): CoverUploadSignature => {
     signature,
     publicId,
     allowedFormats: ALLOWED_FORMATS,
-    transformation: INCOMING_TRANSFORMATION,
+    transformation,
   };
 };
+
+export const signCoverUpload = (publicId: string): ImageUploadSignature =>
+  signUpload(publicId, COVER_TRANSFORMATION);
+
+export const signAvatarUpload = (publicId: string): ImageUploadSignature =>
+  signUpload(publicId, AVATAR_TRANSFORMATION);
+
+export const signLogoUpload = (publicId: string): ImageUploadSignature =>
+  signUpload(publicId, LOGO_TRANSFORMATION);
+
+export const signBannerUpload = (publicId: string): ImageUploadSignature =>
+  signUpload(publicId, BANNER_TRANSFORMATION);
 
 /** Ảnh không còn (đã xóa, chưa từng upload) Cloudinary trả "not found": coi như xong */
 export const destroyCover = async (publicId: string): Promise<void> => {

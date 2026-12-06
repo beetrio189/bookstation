@@ -1,7 +1,8 @@
 import { ImageIcon, LoaderCircle, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
-import { CoverUploadError, coverUrl, uploadCover } from "@/lib/books";
+import { coverUrl, uploadCover } from "@/lib/books";
+import { ImageUploadError } from "@/lib/image-upload";
 import { cn } from "@/lib/utils";
 
 const SMALL_BUTTON =
@@ -43,7 +44,7 @@ export function CoverField({
       setPreview({ publicId, url: URL.createObjectURL(file) });
       onChange(publicId);
     } catch (cause) {
-      if (cause instanceof CoverUploadError) {
+      if (cause instanceof ImageUploadError) {
         setUploadError(cause.message);
       } else if (!(cause instanceof ApiError)) {
         throw cause;

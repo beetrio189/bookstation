@@ -8,11 +8,13 @@ import { SurveyCard } from "@/components/reader/survey-card";
 import {
   fetchFeaturedPublisher,
   fetchNewestBooks,
+  fetchOpenSurveys,
   fetchTopRatedBooks,
   type BookSummary,
   type FeaturedPublisher,
+  type SurveySummary,
 } from "@/lib/reader";
-import { MOCK_GENRES, MOCK_PUBLISHERS, MOCK_SURVEYS } from "@/lib/reader-mock";
+import { MOCK_GENRES, MOCK_PUBLISHERS } from "@/lib/reader-mock";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_reader/")({ component: Home });
@@ -36,7 +38,7 @@ function Section({
 }: {
   title: string;
   // Trang "Xem tất cả"; chưa có trang thì để chữ, không bấm được
-  seeAllTo?: "/books/newest" | "/books/top-rated";
+  seeAllTo?: "/books/newest" | "/books/top-rated" | "/surveys";
   children: ReactNode;
 }) {
   return (
@@ -115,13 +117,15 @@ function FeaturedPublisherSection({
   );
 }
 
-// Trang chủ độc giả (Figma "Trang chủ (mới)"). "Sách mới" và "Sách mới từ NXB" lấy từ API; các hàng khác còn là mock trong reader-mock.ts
+// Trang chủ độc giả (Figma "Trang chủ (mới)"). "Sách mới", "Sách mới từ NXB" và "Khảo sát đang mở" lấy từ API; các hàng khác còn là mock trong reader-mock.ts
 function Home() {
   // null = đang tải; [] = chưa có sách hoặc lỗi → ẩn hàng
   const [newest, setNewest] = useState<BookSummary[] | null>(null);
   const [topRated, setTopRated] = useState<BookSummary[] | null>(null);
   // null = đang tải, chưa có NXB nào đủ điều kiện hoặc lỗi → ẩn hàng
   const [featured, setFeatured] = useState<FeaturedPublisher | null>(null);
+  // null = đang tải; [] = không có khảo sát nào đang mở hoặc lỗi → ẩn mục
+  const [surveys, setSurveys] = useState<SurveySummary[] | null>(null);
 
   useEffect(() => {
     fetchNewestBooks()
@@ -135,6 +139,9 @@ function Home() {
     fetchFeaturedPublisher()
       .then(setFeatured)
       .catch(() => setFeatured(null));
+    fetchOpenSurveys()
+      .then(({ surveys }) => setSurveys(surveys))
+      .catch(() => setSurveys([]));
   }, []);
 
   return (
@@ -168,18 +175,21 @@ function Home() {
         </Section>
       )}
 
-      <Section title="Khảo sát đang mở">
-        <div
-          className={cn(
-            "grid gap-3.5 md:grid-cols-2 md:gap-6 xl:grid-cols-3 xl:gap-10",
-            GUTTER,
-          )}
-        >
-          {MOCK_SURVEYS.map((survey) => (
-            <SurveyCard key={survey.id} survey={survey} />
-          ))}
-        </div>
-      </Section>
+      {surveys !== null && surveys.length > 0 && (
+        <Section title="Khảo sát đang mở" seeAllTo="/surveys">
+          <div
+            className={cn(
+              "grid gap-3.5 md:grid-cols-2 md:gap-6 xl:grid-cols-3 xl:gap-10",
+              GUTTER,
+            )}
+          >
+            {/* API trả 10 (trang đầu của "Xem tất cả", dùng chung cache); trang chủ hiện 3 */}
+            {surveys.slice(0, 3).map((survey) => (
+              <SurveyCard key={survey.id} survey={survey} />
+            ))}
+          </div>
+        </Section>
+      )}
 
       <Section title="Nhà xuất bản">
         <ScrollRow

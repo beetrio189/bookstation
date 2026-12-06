@@ -213,6 +213,54 @@ export async function fetchFeaturedPublisher(): Promise<FeaturedPublisher | null
   };
 }
 
+// Vị trí khảo sát cuối trang trước (ends_at đủ micro giây, id), BE trả ở `next`
+export interface OpenSurveysPosition {
+  afterEndsAt: string;
+  afterId: string;
+}
+
+/**
+ * Khảo sát đang mở (GET /api/surveys): mỗi lần 10 khảo sát đang chạy, sắp hết hạn
+ * trước; after = `next` của lần trước. BE đã bỏ khảo sát bị ẩn và của NXB bị đình chỉ.
+ * Trang chủ dùng trang đầu, chỉ hiện 3.
+ */
+export async function fetchOpenSurveys(
+  after?: OpenSurveysPosition,
+): Promise<{ surveys: SurveySummary[]; next?: OpenSurveysPosition }> {
+  const query = after ? `?${new URLSearchParams({ ...after }).toString()}` : "";
+  const { items, next } = await api<{
+    items: {
+      id: string;
+      title: string;
+      description?: string;
+      endsAt: string;
+      publisher: {
+        id: string;
+        slug: string;
+        name: string;
+        logoPublicId?: string;
+      };
+    }[];
+    next?: OpenSurveysPosition;
+  }>(`/surveys${query}`);
+
+  return {
+    surveys: items.map(({ publisher, ...survey }) => ({
+      id: survey.id,
+      title: survey.title,
+      description: survey.description,
+      endsAt: survey.endsAt,
+      publisher: {
+        id: publisher.id,
+        slug: publisher.slug,
+        publisherName: publisher.name,
+        logoUrl: imageUrl(publisher.logoPublicId, "logoSmall"),
+      },
+    })),
+    next,
+  };
+}
+
 // GET /api/books/:slug (BE bỏ trường null: không có bìa / mô tả / logo thì thiếu trường)
 export interface BookDetail {
   id: string;

@@ -22,6 +22,7 @@ import { HealthCheckModule } from './health-check/health-check.module';
 import { PublishersModule } from './publishers/publishers.module';
 import { REDIS_CLIENT, RedisModule } from './redis/redis.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
+import { SurveysModule } from './surveys/surveys.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -54,6 +55,7 @@ import { UsersModule } from './users/users.module';
     PublishersModule,
     GenresModule,
     BooksModule,
+    SurveysModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

@@ -198,7 +198,7 @@ export class MailService {
     });
   }
 
-  /** Báo NXB bị đình chỉ: độc giả không thấy sách, tài khoản không bị ảnh hưởng. */
+  /** Báo NXB bị đình chỉ: độc giả không thấy sách và khảo sát, tài khoản không bị ảnh hưởng. */
   async sendPublisherSuspendedEmail(
     to: string,
     publisherName: string,
@@ -209,7 +209,7 @@ export class MailService {
       subject: 'Nhà xuất bản của bạn đã bị đình chỉ trên BookStation',
       html: `
         <p>Chào bạn,</p>
-        <p>Nhà xuất bản <b>${escapeHtml(publisherName)}</b> đã bị đình chỉ trên BookStation. Độc giả tạm thời không thấy sách của nhà xuất bản. Việc đình chỉ không ảnh hưởng tới tài khoản.</p>
+        <p>Nhà xuất bản <b>${escapeHtml(publisherName)}</b> đã bị đình chỉ trên BookStation. Độc giả tạm thời không thấy sách và khảo sát của nhà xuất bản. Việc đình chỉ không ảnh hưởng tới tài khoản.</p>
         <p>Nếu có thắc mắc, hãy liên hệ bookstationadmin@gmail.com.</p>
         <p>Lý do: ${escapeHtml(reason)}</p>
       `,
@@ -227,7 +227,7 @@ export class MailService {
       subject: 'Nhà xuất bản của bạn đã được bỏ đình chỉ trên BookStation',
       html: `
         <p>Chào bạn,</p>
-        <p>Nhà xuất bản <b>${escapeHtml(publisherName)}</b> đã được bỏ đình chỉ trên BookStation. Sách của nhà xuất bản hiển thị lại với độc giả.</p>
+        <p>Nhà xuất bản <b>${escapeHtml(publisherName)}</b> đã được bỏ đình chỉ trên BookStation. Sách và khảo sát của nhà xuất bản hiển thị lại với độc giả.</p>
         <p>Nếu có thắc mắc, hãy liên hệ bookstationadmin@gmail.com.</p>
         <p>Lý do: ${escapeHtml(reason)}</p>
       `,

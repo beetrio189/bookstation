@@ -132,9 +132,10 @@ export function PublisherDetail() {
         )}
         {isSuspended && (
           <p className="rounded-xl bg-[#ff6d6d]/10 px-4.5 py-3.5 text-base/[1.4] font-semibold text-[#ff6d6d]">
-            Nhà xuất bản đang bị đình chỉ: độc giả không xem được sách.
+            Nhà xuất bản đang bị đình chỉ: độc giả không xem được sách và khảo
+            sát.
             {!isLocked &&
-              " Đình chỉ không khóa tài khoản, biên tập viên vẫn quản lý được sách."}
+              " Đình chỉ không khóa tài khoản, biên tập viên vẫn quản lý được sách và khảo sát."}
           </p>
         )}
 
@@ -322,7 +323,7 @@ export function PublisherDetail() {
           <NoteConfirmDialog
             {...dialogProps("suspend")}
             title={`Đình chỉ ${detail.publisherName}?`}
-            description="Độc giả sẽ không xem được sách của nhà xuất bản này. Tài khoản không bị khóa, biên tập viên vẫn quản lý được sách. Nhà xuất bản sẽ nhận email kèm lý do bên dưới."
+            description="Độc giả sẽ không xem được sách và khảo sát của nhà xuất bản này. Tài khoản không bị khóa, biên tập viên vẫn quản lý được sách và khảo sát. Nhà xuất bản sẽ nhận email kèm lý do bên dưới."
             placeholder="VD: Nhiều sách của nhà xuất bản vi phạm nội dung"
             confirmLabel="Đình chỉ"
             kind="danger"
@@ -335,7 +336,7 @@ export function PublisherDetail() {
           <NoteConfirmDialog
             {...dialogProps("unsuspend")}
             title={`Bỏ đình chỉ ${detail.publisherName}?`}
-            description="Độc giả sẽ xem lại được sách của nhà xuất bản này. Nhà xuất bản sẽ nhận email kèm lý do bên dưới."
+            description="Độc giả sẽ xem lại được sách và khảo sát của nhà xuất bản này. Nhà xuất bản sẽ nhận email kèm lý do bên dưới."
             placeholder="VD: Nhà xuất bản đã sửa các sách vi phạm"
             confirmLabel="Bỏ đình chỉ"
             submit={post("unsuspend")}
