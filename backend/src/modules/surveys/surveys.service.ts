@@ -75,6 +75,7 @@ export class SurveysService {
   /**
    * Khảo sát đang mở cho độc giả (công khai): không bị ẩn, starts_at ≤ now() < ends_at,
    * NXB không bị đình chỉ (NXB bị khóa vẫn hiện). Sắp hết hạn trước, mỗi lần 10.
+   * Có publisherId thì chỉ lấy của NXB đó (index surveys(publisher_id)); id lạ → rỗng.
    * Cursor ends_at lấy dạng chữ từ DB cho đủ micro giây (Date của JS chỉ tới mili giây).
    */
   async listOpen(params: OpenSurveysQuery): Promise<OpenSurveys> {
@@ -105,6 +106,12 @@ export class SurveysService {
       .orderBy('s.ends_at', 'ASC')
       .addOrderBy('s.id', 'ASC')
       .limit(PAGE_SIZE + 1);
+
+    if (params.publisherId) {
+      query.andWhere('s.publisher_id = :publisherId', {
+        publisherId: params.publisherId,
+      });
+    }
 
     if (params.afterEndsAt && params.afterId) {
       query.andWhere(

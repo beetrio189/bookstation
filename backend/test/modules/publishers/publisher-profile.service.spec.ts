@@ -124,7 +124,9 @@ describe('PublisherProfileService', () => {
       expect(signed.publicId).toMatch(
         /^bookstation\/publisher-logos\/[0-9a-f-]{36}$/,
       );
-      expect(signed.transformation).toBe('c_pad,b_white,w_640,h_640');
+      expect(signed.transformation).toBe(
+        'c_pad,b_transparent,w_640,h_640,f_png',
+      );
       expect(signed.allowedFormats).toBe('jpg,png,webp');
       expect(redis.set).toHaveBeenCalledWith(
         `logo:${signed.publicId}`,

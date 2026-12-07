@@ -1,6 +1,7 @@
 import { DataSource, QueryFailedError } from 'typeorm';
 import { BookReviewsService } from '../../../src/modules/books/book-reviews.service';
 import { BookReviewSort } from '../../../src/modules/books/dto/book-reviews.query';
+import { Publisher } from '../../../src/modules/publishers/entities/publisher.entity';
 import { ERRORS } from '../../../src/utils/errors/errors';
 
 describe('BookReviewsService', () => {
@@ -25,6 +26,7 @@ describe('BookReviewsService', () => {
     create: jest.fn((_entity: unknown, values: object) => values),
     save: jest.fn(),
     delete: jest.fn(),
+    update: jest.fn(),
     createQueryBuilder: jest.fn(() => queryBuilder),
   };
   const service = new BookReviewsService({
@@ -195,8 +197,8 @@ describe('BookReviewsService', () => {
     const userId = '00000000-0000-7000-8000-00000000a5e7';
     const book = { ratingAvg: 4.5, ratingCount: 2, ratingScore: 3.86 };
 
-    it('adds the stars to the book, saves the review and returns the new rating', async () => {
-      manager.query.mockResolvedValue([[book], 1]);
+    it('adds the stars to the book and the publisher count, saves the review and returns the new rating', async () => {
+      manager.query.mockResolvedValue([[{ ...book, publisherId: 'pub-1' }], 1]);
       manager.save.mockImplementation((review: object) =>
         Promise.resolve({
           ...review,
@@ -216,6 +218,14 @@ describe('BookReviewsService', () => {
         5,
         1,
       ]);
+      const [entity, where, values] = manager.update.mock.calls[0] as [
+        unknown,
+        object,
+        { ratingCount: () => string; updatedAt: () => string },
+      ];
+      expect([entity, where]).toEqual([Publisher, { id: 'pub-1' }]);
+      expect(values.ratingCount()).toBe('rating_count + 1');
+      expect(values.updatedAt()).toBe('updated_at');
       expect(manager.save).toHaveBeenCalledWith({
         userId,
         bookId,
@@ -309,6 +319,7 @@ describe('BookReviewsService', () => {
         -2,
         0,
       ]);
+      expect(manager.update).not.toHaveBeenCalled();
       expect(manager.save).toHaveBeenCalledWith(
         expect.objectContaining({ rating: 3, comment: 'Bình thường' }),
       );
@@ -369,10 +380,10 @@ describe('BookReviewsService', () => {
       rating: 4,
     };
 
-    it('deletes the review and takes its stars and count off the book', async () => {
+    it('deletes the review and takes its stars and count off the book and the publisher', async () => {
       const book = { ratingAvg: 0, ratingCount: 0, ratingScore: 0 };
       manager.findOne.mockResolvedValueOnce(review);
-      manager.query.mockResolvedValue([[book], 1]);
+      manager.query.mockResolvedValue([[{ ...book, publisherId: 'pub-1' }], 1]);
 
       await expect(service.remove(userId, bookId)).resolves.toEqual({ book });
       expect(manager.findOne).toHaveBeenCalledWith(
@@ -390,6 +401,14 @@ describe('BookReviewsService', () => {
         -4,
         -1,
       ]);
+      const [entity, where, values] = manager.update.mock.calls[0] as [
+        unknown,
+        object,
+        { ratingCount: () => string; updatedAt: () => string },
+      ];
+      expect([entity, where]).toEqual([Publisher, { id: 'pub-1' }]);
+      expect(values.ratingCount()).toBe('rating_count + -1');
+      expect(values.updatedAt()).toBe('updated_at');
     });
 
     it('throws NOT_FOUND when there is no review to delete', async () => {

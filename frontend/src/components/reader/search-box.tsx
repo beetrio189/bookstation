@@ -1,4 +1,5 @@
-import { Search } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ChevronRight, Search } from "lucide-react";
 import { useEffect, useState, type FocusEvent } from "react";
 import { BookCover, RatingLine } from "@/components/reader/book-card";
 import { PublisherLogo } from "@/components/reader/publisher-logo";
@@ -7,10 +8,12 @@ import { cn } from "@/lib/utils";
 
 const DEBOUNCE_MS = 300;
 
-const GROUP_TITLE = "px-4 pt-3 pb-1.5 text-xs font-bold text-foreground/50 uppercase";
-const ROW = "flex items-center gap-3 px-4 py-2.5";
+const GROUP_TITLE =
+  "px-4 pt-3 pb-1.5 text-xs font-bold text-foreground/50 uppercase";
+const ROW = "flex items-center gap-3 px-4 py-2.5 hover:bg-foreground/5";
 
-// Ô tìm sách + nhà xuất bản ở header; gõ xong 300ms thì tìm, kết quả chia 2 nhóm
+// Ô tìm sách + nhà xuất bản ở header (Figma "Tìm kiếm / Ô gợi ý"); gõ xong 300ms thì tìm,
+// kết quả chia 2 nhóm. Enter hoặc "Xem tất cả kết quả" thì sang trang /search?q=
 export function SearchBox({
   className,
   autoFocus = false,
@@ -18,12 +21,14 @@ export function SearchBox({
   className?: string;
   autoFocus?: boolean;
 }) {
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(autoFocus);
   // Gắn kết quả với từ khóa đã tìm: đang gõ dở thì biết kết quả đã cũ
-  const [found, setFound] = useState<{ q: string; result: SearchResult } | null>(
-    null,
-  );
+  const [found, setFound] = useState<{
+    q: string;
+    result: SearchResult;
+  } | null>(null);
   const keyword = query.trim();
 
   useEffect(() => {
@@ -33,11 +38,18 @@ export function SearchBox({
 
     let isStale = false;
     const timer = setTimeout(() => {
-      void searchCatalog(keyword).then((result) => {
-        if (!isStale) {
-          setFound({ q: keyword, result });
-        }
-      });
+      searchCatalog(keyword)
+        .then((result) => {
+          if (!isStale) {
+            setFound({ q: keyword, result });
+          }
+        })
+        // Gọi ngầm khi đang gõ: lỗi thì coi như không có gợi ý
+        .catch(() => {
+          if (!isStale) {
+            setFound({ q: keyword, result: { books: [], publishers: [] } });
+          }
+        });
     }, DEBOUNCE_MS);
 
     return () => {
@@ -54,6 +66,20 @@ export function SearchBox({
   };
 
   const result = found?.q === keyword ? found.result : null;
+
+  // Đi tới trang con / trang kết quả thì đóng danh sách, bỏ focus khỏi ô
+  const close = () => {
+    setIsOpen(false);
+    (document.activeElement as HTMLElement | null)?.blur();
+  };
+
+  const openResults = () => {
+    if (!keyword) {
+      return;
+    }
+    close();
+    void navigate({ to: "/search", search: { q: keyword } });
+  };
   const isEmpty = result && !result.books.length && !result.publishers.length;
 
   return (
@@ -74,7 +100,10 @@ export function SearchBox({
             setIsOpen(true);
           }}
           onFocus={() => setIsOpen(true)}
-          onKeyDown={(event) => event.key === "Escape" && setIsOpen(false)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setIsOpen(false);
+            if (event.key === "Enter") openResults();
+          }}
           placeholder="Tìm sách, nhà xuất bản..."
           aria-label="Tìm sách, nhà xuất bản"
           className="min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:text-foreground/50"
@@ -102,8 +131,17 @@ export function SearchBox({
             <section>
               <h4 className={GROUP_TITLE}>Sách</h4>
               {result.books.map((book) => (
-                <div key={book.id} className={ROW}>
-                  <BookCover book={book} className="w-10 rounded-md text-[0px] shadow-sm" />
+                <Link
+                  key={book.id}
+                  to="/books/$slug"
+                  params={{ slug: book.slug }}
+                  onClick={close}
+                  className={ROW}
+                >
+                  <BookCover
+                    book={book}
+                    className="w-10 rounded-md text-[0px] shadow-sm"
+                  />
                   <div className="min-w-0">
                     <p className="truncate font-bold">{book.title}</p>
                     <p className="truncate text-sm font-medium text-foreground/60">
@@ -115,7 +153,7 @@ export function SearchBox({
                       className="text-xs"
                     />
                   </div>
-                </div>
+                </Link>
               ))}
             </section>
           )}
@@ -124,12 +162,33 @@ export function SearchBox({
             <section>
               <h4 className={GROUP_TITLE}>Nhà xuất bản</h4>
               {result.publishers.map((publisher) => (
-                <div key={publisher.id} className={ROW}>
+                <Link
+                  key={publisher.id}
+                  to="/publishers/$slug"
+                  params={{ slug: publisher.slug }}
+                  onClick={close}
+                  className={ROW}
+                >
                   <PublisherLogo publisher={publisher} className="w-10" />
-                  <p className="truncate font-bold">{publisher.publisherName}</p>
-                </div>
+                  <p className="truncate font-bold">
+                    {publisher.publisherName}
+                  </p>
+                </Link>
               ))}
             </section>
+          )}
+
+          {result && !isEmpty && (
+            <button
+              type="button"
+              onClick={openResults}
+              className="mt-1.5 flex w-full items-center gap-1.5 border-t border-foreground/10 px-4 pt-3 pb-1.5 text-left text-[15px] font-bold text-primary hover:underline"
+            >
+              <span className="min-w-0 truncate">
+                Xem tất cả kết quả cho “{keyword}”
+              </span>
+              <ChevronRight className="size-4.5 shrink-0" strokeWidth={2.5} />
+            </button>
           )}
         </div>
       )}

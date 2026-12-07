@@ -1,8 +1,6 @@
 import { api } from "@/lib/api";
 import { type Contributor, coverUrl } from "@/lib/books";
 import { imageUrl } from "@/lib/cloudinary";
-import { normalizeName } from "@/lib/moderators";
-import { MOCK_BOOKS, MOCK_PUBLISHERS } from "@/lib/reader-mock";
 
 // Dữ liệu cho khu độc giả. Backend bỏ trường null nên trường có thể thiếu là tùy chọn.
 
@@ -46,38 +44,34 @@ export interface SearchResult {
   publishers: PublisherSummary[];
 }
 
-const SEARCH_BOOK_LIMIT = 5;
-const SEARCH_PUBLISHER_LIMIT = 3;
-
-// Tìm trong dữ liệu mock khi chưa gọi được API: không dấu, không phân biệt hoa thường
-function searchMock(keyword: string): SearchResult {
-  const q = normalizeName(keyword);
-
-  return {
-    books: MOCK_BOOKS.filter((book) =>
-      normalizeName(book.title).includes(q),
-    ).slice(0, SEARCH_BOOK_LIMIT),
-    publishers: MOCK_PUBLISHERS.filter((publisher) =>
-      normalizeName(publisher.publisherName).includes(q),
-    ).slice(0, SEARCH_PUBLISHER_LIMIT),
-  };
-}
-
 /**
- * Tìm sách và nhà xuất bản (không tìm theo tác giả). Gọi GET /api/search;
- * API chưa có hoặc lỗi thì dùng dữ liệu mock, không hiện toast.
+ * Ô gợi ý ở header (GET /api/search): 5 sách + 3 NXB. Từ khóa 1–2 ký tự chỉ khớp tên
+ * bắt đầu bằng nó; từ 3 ký tự tìm ở mọi vị trí (gõ sai một chút vẫn ra). Gọi ngầm khi
+ * đang gõ nên không hiện toast lỗi.
  */
 export async function searchCatalog(keyword: string): Promise<SearchResult> {
-  try {
-    const result = await api<Partial<SearchResult>>(
-      `/search?q=${encodeURIComponent(keyword)}`,
-      { silent: true },
-    );
+  const { books, publishers } = await api<{
+    books: (Omit<BookSummary, "coverUrl"> & { coverPublicId?: string })[];
+    publishers: {
+      id: string;
+      slug: string;
+      name: string;
+      logoPublicId?: string;
+    }[];
+  }>(`/search?q=${encodeURIComponent(keyword)}`, { silent: true });
 
-    return { books: result.books ?? [], publishers: result.publishers ?? [] };
-  } catch {
-    return searchMock(keyword);
-  }
+  return {
+    books: books.map(({ coverPublicId, ...book }) => ({
+      ...book,
+      coverUrl: coverUrl(coverPublicId, "thumb"),
+    })),
+    publishers: publishers.map((publisher) => ({
+      id: publisher.id,
+      slug: publisher.slug,
+      publisherName: publisher.name,
+      logoUrl: imageUrl(publisher.logoPublicId, "logoSmall"),
+    })),
+  };
 }
 
 // Số ngày còn lại của khảo sát, làm tròn lên ("Còn 1 ngày" khi chỉ còn vài giờ)
@@ -222,12 +216,18 @@ export interface OpenSurveysPosition {
 /**
  * Khảo sát đang mở (GET /api/surveys): mỗi lần 10 khảo sát đang chạy, sắp hết hạn
  * trước; after = `next` của lần trước. BE đã bỏ khảo sát bị ẩn và của NXB bị đình chỉ.
- * Trang chủ dùng trang đầu, chỉ hiện 3.
+ * Trang chủ dùng trang đầu, chỉ hiện 3. Có publisherId thì chỉ lấy của NXB đó (tab
+ * Khảo sát ở trang NXB).
  */
 export async function fetchOpenSurveys(
   after?: OpenSurveysPosition,
+  publisherId?: string,
 ): Promise<{ surveys: SurveySummary[]; next?: OpenSurveysPosition }> {
-  const query = after ? `?${new URLSearchParams({ ...after }).toString()}` : "";
+  const params = new URLSearchParams({
+    ...after,
+    ...(publisherId && { publisherId }),
+  });
+  const query = params.size > 0 ? `?${params.toString()}` : "";
   const { items, next } = await api<{
     items: {
       id: string;

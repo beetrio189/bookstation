@@ -21,6 +21,7 @@ import { AuthModule } from './auth/auth.module';
 import { HealthCheckModule } from './health-check/health-check.module';
 import { PublishersModule } from './publishers/publishers.module';
 import { REDIS_CLIENT, RedisModule } from './redis/redis.module';
+import { SearchModule } from './search/search.module';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { SurveysModule } from './surveys/surveys.module';
 import { UsersModule } from './users/users.module';
@@ -53,6 +54,7 @@ import { UsersModule } from './users/users.module';
     AdminModule,
     SubscriptionsModule,
     PublishersModule,
+    SearchModule,
     GenresModule,
     BooksModule,
     SurveysModule,

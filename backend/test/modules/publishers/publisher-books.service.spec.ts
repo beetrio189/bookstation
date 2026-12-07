@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { Book } from '../../../src/modules/books/entities/book.entity';
 import { CoverQueueService } from '../../../src/modules/cover/cover-queue.service';
 import { findPublisherId } from '../../../src/modules/publishers/find-publisher-id';
+import { Publisher } from '../../../src/modules/publishers/entities/publisher.entity';
 import { PublisherBooksService } from '../../../src/modules/publishers/publisher-books.service';
 import { writeSystemLog } from '../../../src/modules/admin/write-system-log';
 import { SystemActionType } from '../../../src/utils/enums/system-action-type.enum';
@@ -90,4 +91,59 @@ describe('PublisherBooksService hide / unhide', () => {
       expect(manager.update).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('PublisherBooksService remove', () => {
+  const manager = {
+    findOne: jest.fn(),
+    delete: jest.fn(),
+    update: jest.fn(),
+  };
+  const coverQueueService = { enqueueDestroy: jest.fn() };
+  const service = new PublisherBooksService(
+    {
+      manager,
+      transaction: (work: (m: typeof manager) => unknown) => work(manager),
+    } as unknown as DataSource,
+    {} as Redis,
+    coverQueueService as unknown as CoverQueueService,
+  );
+  const user = { id: 'editor-user' } as AuthUser;
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    jest.mocked(findPublisherId).mockResolvedValue('publisher-1');
+  });
+
+  it('deletes the book and takes its reviews off the publisher count', async () => {
+    manager.findOne.mockResolvedValue({
+      title: 'Sách 1',
+      ratingCount: 7,
+      coverPublicId: 'cover-1',
+    });
+
+    await expect(service.remove(user, 'book-1', '')).resolves.toEqual({});
+    expect(manager.delete).toHaveBeenCalledWith(Book, { id: 'book-1' });
+    const [entity, where, values] = manager.update.mock.calls[0] as [
+      unknown,
+      object,
+      { ratingCount: () => string; updatedAt: () => string },
+    ];
+    expect([entity, where]).toEqual([Publisher, { id: 'publisher-1' }]);
+    expect(values.ratingCount()).toBe('rating_count - 7');
+    expect(values.updatedAt()).toBe('updated_at');
+    expect(coverQueueService.enqueueDestroy).toHaveBeenCalledWith('cover-1');
+  });
+
+  it('leaves the publisher count alone when the book has no reviews', async () => {
+    manager.findOne.mockResolvedValue({
+      title: 'Sách 1',
+      ratingCount: 0,
+      coverPublicId: null,
+    });
+
+    await service.remove(user, 'book-1', '');
+
+    expect(manager.update).not.toHaveBeenCalled();
+  });
 });

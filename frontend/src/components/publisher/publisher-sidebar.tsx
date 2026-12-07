@@ -34,7 +34,13 @@ const NAV: (AreaNavItem & {
     icon: Package,
     ownerOnly: true,
   },
-  { to: "/publisher/profile", label: "Trang nhà xuất bản", icon: Building2 },
+  // Chỉ biên tập viên sửa trang NXB; chủ NXB xem ở trang công khai
+  {
+    to: "/publisher/profile",
+    label: "Trang nhà xuất bản",
+    icon: Building2,
+    editorOnly: true,
+  },
 ];
 
 function navProps() {

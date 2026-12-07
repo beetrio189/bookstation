@@ -14,7 +14,8 @@ import {
   type FeaturedPublisher,
   type SurveySummary,
 } from "@/lib/reader";
-import { MOCK_GENRES, MOCK_PUBLISHERS } from "@/lib/reader-mock";
+import { fetchPublishers, type PublisherCard } from "@/lib/publisher-page";
+import { MOCK_GENRES } from "@/lib/reader-mock";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_reader/")({ component: Home });
@@ -38,7 +39,7 @@ function Section({
 }: {
   title: string;
   // Trang "Xem tất cả"; chưa có trang thì để chữ, không bấm được
-  seeAllTo?: "/books/newest" | "/books/top-rated" | "/surveys";
+  seeAllTo?: "/books/newest" | "/books/top-rated" | "/surveys" | "/publishers";
   children: ReactNode;
 }) {
   return (
@@ -83,7 +84,6 @@ function BookRow({ books }: { books: BookSummary[] }) {
 /**
  * Figma "Sách mới từ NXB (View all)" / mobile "Sách mới từ NXB": tiêu đề có logo + tên NXB.
  * Desktop "(Xem NXB)" đứng ngay sau tên; mobile "Xem NXB ›" màu xanh ở bên phải.
- * Trang NXB cho độc giả chưa có nên "Xem NXB" chưa bấm được.
  */
 function FeaturedPublisherSection({
   featured,
@@ -106,18 +106,22 @@ function FeaturedPublisherSection({
           />
           <span className="truncate">{featured.publisher.publisherName}</span>
         </h2>
-        <span className="flex shrink-0 items-center text-sm font-semibold text-primary md:text-lg md:font-medium md:text-foreground">
+        <Link
+          to="/publishers/$slug"
+          params={{ slug: featured.publisher.slug }}
+          className="flex shrink-0 items-center text-sm font-semibold text-primary hover:underline md:text-lg md:font-medium md:text-foreground"
+        >
           <span className="md:hidden">Xem NXB</span>
           <ChevronRight className="size-4 md:hidden" />
           <span className="hidden md:inline">(Xem NXB)</span>
-        </span>
+        </Link>
       </div>
       <BookRow books={featured.books} />
     </section>
   );
 }
 
-// Trang chủ độc giả (Figma "Trang chủ (mới)"). "Sách mới", "Sách mới từ NXB" và "Khảo sát đang mở" lấy từ API; các hàng khác còn là mock trong reader-mock.ts
+// Trang chủ độc giả (Figma "Trang chủ (mới)"). Các hàng lấy từ API; riêng thể loại còn là mock trong reader-mock.ts
 function Home() {
   // null = đang tải; [] = chưa có sách hoặc lỗi → ẩn hàng
   const [newest, setNewest] = useState<BookSummary[] | null>(null);
@@ -126,6 +130,8 @@ function Home() {
   const [featured, setFeatured] = useState<FeaturedPublisher | null>(null);
   // null = đang tải; [] = không có khảo sát nào đang mở hoặc lỗi → ẩn mục
   const [surveys, setSurveys] = useState<SurveySummary[] | null>(null);
+  // null = đang tải; [] = chưa có NXB nào hoặc lỗi → ẩn mục
+  const [publishers, setPublishers] = useState<PublisherCard[] | null>(null);
 
   useEffect(() => {
     fetchNewestBooks()
@@ -142,6 +148,10 @@ function Home() {
     fetchOpenSurveys()
       .then(({ surveys }) => setSurveys(surveys))
       .catch(() => setSurveys([]));
+    // Trang đầu của "Tất cả nhà xuất bản" (20 NXB nhiều lượt đánh giá nhất)
+    fetchPublishers()
+      .then(({ publishers }) => setPublishers(publishers))
+      .catch(() => setPublishers([]));
   }, []);
 
   return (
@@ -191,27 +201,31 @@ function Home() {
         </Section>
       )}
 
-      <Section title="Nhà xuất bản">
-        <ScrollRow
-          className={cn(SCROLL_ROW, "gap-5 pb-1 md:gap-15")}
-          arrowClassName="md:top-[60px]"
-        >
-          {MOCK_PUBLISHERS.map((publisher) => (
-            <div
-              key={publisher.id}
-              className="flex w-18 shrink-0 snap-start flex-col items-center gap-2 md:w-30 md:gap-3.5"
-            >
-              <PublisherLogo
-                publisher={publisher}
-                className="w-full border-4 border-white"
-              />
-              <span className="w-full truncate text-center text-xs font-bold md:text-lg">
-                {publisher.publisherName}
-              </span>
-            </div>
-          ))}
-        </ScrollRow>
-      </Section>
+      {publishers !== null && publishers.length > 0 && (
+        <Section title="Nhà xuất bản" seeAllTo="/publishers">
+          <ScrollRow
+            className={cn(SCROLL_ROW, "gap-5 pb-1 md:gap-15")}
+            arrowClassName="md:top-[60px]"
+          >
+            {publishers.map((publisher) => (
+              <Link
+                key={publisher.id}
+                to="/publishers/$slug"
+                params={{ slug: publisher.slug }}
+                className="group flex w-18 shrink-0 snap-start flex-col items-center gap-2 md:w-30 md:gap-3.5"
+              >
+                <PublisherLogo
+                  publisher={publisher}
+                  className="w-full border-4 border-white"
+                />
+                <span className="w-full truncate text-center text-xs font-bold group-hover:underline md:text-lg">
+                  {publisher.publisherName}
+                </span>
+              </Link>
+            ))}
+          </ScrollRow>
+        </Section>
+      )}
     </div>
   );
 }

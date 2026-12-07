@@ -48,7 +48,8 @@ export interface SavedBookReview {
  * Cộng trừ số sao và số lượt vào sách rồi tính lại rating_avg (từ rating_sum, không
  * đếm lại bảng đánh giá) và rating_score bằng m, C hiện tại trong settings; hết đánh
  * giá thì cả hai về 0. Một câu UPDATE nên tự khóa dòng sách: hai đánh giá cùng lúc
- * chạy lần lượt, không ghi đè nhau. Không có sách thì undefined.
+ * chạy lần lượt, không ghi đè nhau. Số lượt đổi thì cộng/trừ luôn publishers.rating_count
+ * của NXB (khóa dòng NXB sau dòng sách). Không có sách thì undefined.
  * Dùng chung cho viết/sửa/xóa đánh giá (và sau này xóa độc giả), gọi trong transaction.
  */
 export async function applyRatingChange(
@@ -60,7 +61,9 @@ export async function applyRatingChange(
   const sum = 'b.rating_sum + $2::int';
   const count = 'b.rating_count + $3::int';
   const avg = `round((${sum})::numeric / (${count}), 2)`;
-  const [rows] = await manager.query<[BookRating[], number]>(
+  const [rows] = await manager.query<
+    [(BookRating & { publisherId: string })[], number]
+  >(
     `UPDATE books b SET
        rating_sum = ${sum},
        rating_count = ${count},
@@ -74,11 +77,32 @@ export async function applyRatingChange(
      WHERE b.id = $1
      RETURNING b.rating_avg::float8 AS "ratingAvg",
                b.rating_count AS "ratingCount",
-               b.rating_score::float8 AS "ratingScore"`,
+               b.rating_score::float8 AS "ratingScore",
+               b.publisher_id AS "publisherId"`,
     [bookId, sumDelta, countDelta],
   );
+  const row = rows[0];
 
-  return rows[0];
+  if (!row) {
+    return undefined;
+  }
+
+  if (countDelta !== 0) {
+    await manager.update(
+      Publisher,
+      { id: row.publisherId },
+      {
+        ratingCount: () => `rating_count + ${Math.trunc(countDelta)}`,
+        updatedAt: () => 'updated_at',
+      },
+    );
+  }
+
+  return {
+    ratingAvg: row.ratingAvg,
+    ratingCount: row.ratingCount,
+    ratingScore: row.ratingScore,
+  };
 }
 
 @Injectable()

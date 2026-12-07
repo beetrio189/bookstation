@@ -12,8 +12,8 @@ const ALLOWED_FORMATS = 'jpg,png,webp';
 const COVER_TRANSFORMATION = 'c_limit,w_1200,h_1800';
 // Cắt vuông ở giữa
 const AVATAR_TRANSFORMATION = 'c_fill,w_640,h_640';
-// Giữ nguyên cả logo, thu vào khung vuông, đệm trắng phần thiếu
-const LOGO_TRANSFORMATION = 'c_pad,b_white,w_640,h_640';
+// Giữ nguyên cả logo, thu vào khung vuông, phần thiếu trong suốt (lưu PNG để giữ nền trong suốt)
+const LOGO_TRANSFORMATION = 'c_pad,b_transparent,w_640,h_640,f_png';
 // Khung banner cố định 1920×700, phần thừa cắt đều hai phía (FE đã cho cắt trước)
 const BANNER_TRANSFORMATION = 'c_fill,w_1920,h_700';
 

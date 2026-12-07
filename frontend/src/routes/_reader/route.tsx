@@ -11,7 +11,8 @@ export const Route = createFileRoute("/_reader")({
 
 function ReaderLayout() {
   return (
-    <div className="flex min-h-screen flex-col bg-cream">
+    // --reader-bg: màu nền trang NXB (đặt ở /publishers/:slug), không có thì nền kem
+    <div className="flex min-h-screen flex-col bg-[var(--reader-bg,var(--color-cream))]">
       <ReaderHeader />
       <main className="flex flex-1 flex-col">
         <Outlet />

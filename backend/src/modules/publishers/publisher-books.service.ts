@@ -313,7 +313,8 @@ export class PublisherBooksService {
 
   /**
    * Xóa hẳn; book_genres và book_reviews xóa theo (CASCADE), chỉ ghi một dòng
-   * book_deletion. Ảnh bìa xóa trên Cloudinary qua job sau commit.
+   * book_deletion; trừ số lượt đánh giá của sách khỏi publishers.rating_count.
+   * Ảnh bìa xóa trên Cloudinary qua job sau commit.
    */
   async remove(
     user: AuthUser,
@@ -326,6 +327,18 @@ export class PublisherBooksService {
       const book = await this.lockBook(manager, id, publisherId);
 
       await manager.delete(Book, { id });
+
+      if (book.ratingCount > 0) {
+        await manager.update(
+          Publisher,
+          { id: publisherId },
+          {
+            ratingCount: () => `rating_count - ${Math.trunc(book.ratingCount)}`,
+            updatedAt: () => 'updated_at',
+          },
+        );
+      }
+
       await writeSystemLog(manager, user.id, {
         actionType: SystemActionType.BOOK_DELETION,
         targetId: id,

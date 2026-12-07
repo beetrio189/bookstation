@@ -213,10 +213,13 @@ function BookDetailView({ book }: { book: BookDetail }) {
           <div className="flex flex-col gap-1.5 pt-1 text-sm font-medium wrap-anywhere text-foreground/65 md:gap-2 md:pt-2.5 md:text-[17px]">
             <p>
               Xuất bản bởi{" "}
-              {/* Chưa có trang NXB cho độc giả: tạm chỉ tô màu link */}
-              <span className="font-bold text-primary">
+              <Link
+                to="/publishers/$slug"
+                params={{ slug: book.publisher.slug }}
+                className="font-bold text-primary hover:underline"
+              >
                 {book.publisher.name}
-              </span>
+              </Link>
             </p>
             <p>
               Ngày quyết định xuất bản{" "}

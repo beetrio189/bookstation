@@ -37,6 +37,10 @@ export class Publisher {
   @Column({ name: 'theme_color', type: 'varchar', length: 20, nullable: true })
   themeColor: string | null;
 
+  // Tổng lượt đánh giá trên mọi sách của NXB (kể cả sách bị ẩn), cập nhật cùng books.rating_count
+  @Column({ name: 'rating_count', type: 'integer', default: 0 })
+  ratingCount: number;
+
   @Column({
     type: 'enum',
     enum: PublisherStatus,

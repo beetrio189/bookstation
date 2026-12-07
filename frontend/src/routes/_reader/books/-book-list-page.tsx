@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { BookListItem, BookPage } from "@/lib/reader";
 
 // Một cuốn trong danh sách (Figma component "Hàng sách (danh sách)"); mobile bỏ mô tả, tác giả và NXB tách 2 dòng
-function BookRow({ book }: { book: BookListItem }) {
+export function BookRow({ book }: { book: BookListItem }) {
   return (
     <article className="flex gap-3.5 rounded-2xl bg-white p-3 md:gap-6 md:rounded-[20px] md:p-5">
       <Link
@@ -56,7 +56,7 @@ function BookRow({ book }: { book: BookListItem }) {
 }
 
 // Khung xám giữ chỗ lúc tải lần đầu
-function BookRowSkeleton() {
+export function BookRowSkeleton() {
   return (
     <div className="flex animate-pulse gap-3.5 rounded-2xl bg-white p-3 md:gap-6 md:rounded-[20px] md:p-5">
       <div className="aspect-[2/3] w-18 shrink-0 rounded-lg bg-foreground/8 md:w-25" />

@@ -24,9 +24,13 @@ export function SurveyCard({ survey }: { survey: SurveySummary }) {
     <article className="flex flex-col gap-2.5 rounded-2xl bg-white p-4.5 shadow-[0_4px_16px_rgba(0,0,0,0.06)] md:gap-4 md:p-7">
       <div className="flex items-center gap-3">
         <PublisherLogo publisher={survey.publisher} className="w-9 md:w-11" />
-        <span className="truncate text-[15px] font-bold md:text-lg">
+        <Link
+          to="/publishers/$slug"
+          params={{ slug: survey.publisher.slug }}
+          className="truncate text-[15px] font-bold md:text-lg hover:underline"
+        >
           {survey.publisher.publisherName}
-        </span>
+        </Link>
       </div>
       <h3 className="text-lg font-bold wrap-anywhere md:text-2xl">
         {survey.title}
@@ -57,9 +61,13 @@ export function SurveyRow({ survey }: { survey: SurveySummary }) {
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:gap-2.5">
         <div className="flex items-center gap-3">
           <PublisherLogo publisher={survey.publisher} className="w-8 md:w-10" />
-          <span className="truncate text-[15px] font-bold md:text-[17px]">
+          <Link
+            to="/publishers/$slug"
+            params={{ slug: survey.publisher.slug }}
+            className="truncate text-[15px] font-bold md:text-[17px] hover:underline"
+          >
             {survey.publisher.publisherName}
-          </span>
+          </Link>
         </div>
         <h2 className="text-lg font-bold wrap-anywhere md:text-2xl">
           <Link

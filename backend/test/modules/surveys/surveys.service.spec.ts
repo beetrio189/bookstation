@@ -99,6 +99,23 @@ describe('SurveysService', () => {
     });
   });
 
+  it('filters by publisher only when publisherId is given', async () => {
+    queryBuilder.getRawMany.mockResolvedValue([]);
+    const publisherId = '01a22b1b-9773-7d6b-983a-b4f35615afb2';
+
+    await service.listOpen({});
+    expect(queryBuilder.andWhere).not.toHaveBeenCalledWith(
+      's.publisher_id = :publisherId',
+      expect.anything(),
+    );
+
+    await service.listOpen({ publisherId });
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+      's.publisher_id = :publisherId',
+      { publisherId },
+    );
+  });
+
   describe('findOne', () => {
     const ID = '01a2125e-a264-7a98-a289-ca1c829a4f88';
     const surveyRow = (state: 'running' | 'ended') => ({

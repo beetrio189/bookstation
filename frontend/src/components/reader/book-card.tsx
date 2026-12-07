@@ -122,10 +122,22 @@ export function BookCover({
   );
 }
 
-// Thẻ sách trên trang chủ (Figma "Trang chủ (mới)"): bìa, tên tối đa 2 dòng, tác giả, đánh giá
-export function BookCard({ book }: { book: BookSummary }) {
+// Thẻ sách trên trang chủ (Figma "Trang chủ (mới)"): bìa, tên tối đa 2 dòng, tác giả, đánh giá.
+// className: đổi bề rộng khi đặt trong lưới (tab Sách ở trang NXB)
+export function BookCard({
+  book,
+  className,
+}: {
+  book: BookSummary;
+  className?: string;
+}) {
   return (
-    <article className="flex w-31 shrink-0 snap-start flex-col gap-2 md:w-44 xl:w-50 xl:gap-5">
+    <article
+      className={cn(
+        "flex w-31 shrink-0 snap-start flex-col gap-2 md:w-44 xl:w-50 xl:gap-5",
+        className,
+      )}
+    >
       {/* Chỉ bìa và tên là link: dòng điểm là nút tooltip, không lồng trong link */}
       <Link to="/books/$slug" params={{ slug: book.slug }} tabIndex={-1}>
         <BookCover book={book} />

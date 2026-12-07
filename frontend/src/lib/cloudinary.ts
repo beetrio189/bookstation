@@ -9,6 +9,7 @@ const TRANSFORMATIONS = {
   coverDetail: "t_cover_detail", // 600×900
   logoSmall: "t_logo_small", // 96×96, logo ≤ 48px
   logoLarge: "t_logo_large", // 320×320, logo 72–160px
+  banner: "t_banner", // 1920×700 webp, banner trang NXB
 } as const;
 
 export const imageUrl = (

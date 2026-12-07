@@ -44,7 +44,7 @@ export function PublisherLogo({
         src={src}
         alt=""
         onError={() => setFailedSrc(src)}
-        className={cn(base, "bg-white object-cover")}
+        className={cn(base, "object-cover")}
       />
     );
   }

@@ -73,7 +73,8 @@ export function ReaderHeader() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 bg-cream/95 backdrop-blur-sm">
+    // Cùng màu nền với trang (trang NXB đổi --reader-bg)
+    <header className="sticky top-0 z-30 bg-[var(--reader-bg,var(--color-cream))]/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-480 items-center gap-2.5 px-4 py-3 md:gap-8 md:px-10 md:py-5 2xl:px-25">
         <ReaderMobileNav isGuest={isGuest} />
         <Logo

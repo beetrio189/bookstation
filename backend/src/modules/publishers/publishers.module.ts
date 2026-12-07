@@ -13,12 +13,15 @@ import { PublisherSubscriptionController } from './publisher-subscription.contro
 import { PublisherSubscriptionService } from './publisher-subscription.service';
 import { PublisherSurveysController } from './publisher-surveys.controller';
 import { PublisherSurveysService } from './publisher-surveys.service';
+import { PublishersController } from './publishers.controller';
+import { PublishersService } from './publishers.service';
 
-// Khu /publisher/* (NXB và biên tập viên)
+// Khu /publisher/* (NXB và biên tập viên) + trang công khai /publishers
 @Module({
   imports: [MailQueueModule, CoverQueueModule],
   controllers: [
     PublisherFeaturedController,
+    PublishersController,
     PublisherSubscriptionController,
     PublisherEditorsController,
     PublisherBooksController,
@@ -32,6 +35,7 @@ import { PublisherSurveysService } from './publisher-surveys.service';
     PublisherBooksService,
     PublisherSurveysService,
     PublisherProfileService,
+    PublishersService,
   ],
 })
 export class PublishersModule {}
