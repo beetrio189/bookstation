@@ -13,6 +13,10 @@ import {
   PlanUpdatedNoticeJobData,
   PublisherStatusJobData,
   RatingRecalculateAlertJobData,
+  ReaderStatusJobData,
+  ReportClosedJobData,
+  ReportReceivedJobData,
+  ReviewDeletedJobData,
 } from '../modules/mail/mail-queue.constants';
 import { MailService } from '../modules/mail/mail.service';
 import { NewPasswordMailService } from '../modules/auth/new-password-mail.service';
@@ -137,6 +141,53 @@ export class MailProcessor extends WorkerHost {
           ...alert,
           failedAt: new Date(failedAt),
         });
+      }
+      case MailJob.READER_LOCKED: {
+        const { email, reason } = job.data as ReaderStatusJobData;
+
+        return this.mailService.sendReaderLockedEmail(email, reason);
+      }
+      case MailJob.READER_UNLOCKED: {
+        const { email, reason } = job.data as ReaderStatusJobData;
+
+        return this.mailService.sendReaderUnlockedEmail(email, reason);
+      }
+      case MailJob.READER_DELETED: {
+        const { email, reason } = job.data as ReaderStatusJobData;
+
+        return this.mailService.sendReaderDeletedEmail(email, reason);
+      }
+      case MailJob.REVIEW_DELETED: {
+        const { email, bookTitle, reason } = job.data as ReviewDeletedJobData;
+
+        return this.mailService.sendReviewDeletedEmail(
+          email,
+          bookTitle,
+          reason,
+        );
+      }
+      case MailJob.REPORT_RECEIVED: {
+        const { email, targetType, targetName, description } =
+          job.data as ReportReceivedJobData;
+
+        return this.mailService.sendReportReceivedEmail(
+          email,
+          targetType,
+          targetName,
+          description,
+        );
+      }
+      case MailJob.REPORT_RESOLVED:
+      case MailJob.REPORT_DISMISSED: {
+        const { email, targetType, targetName } =
+          job.data as ReportClosedJobData;
+
+        return this.mailService.sendReportClosedEmail(
+          email,
+          targetType,
+          targetName,
+          job.name === MailJob.REPORT_RESOLVED,
+        );
       }
       default:
         throw new Error(`Không có xử lý cho job ${job.name}`);

@@ -1,6 +1,7 @@
 import {
   ChevronDown,
   CircleUser,
+  House,
   KeyRound,
   LogOut,
   UserRound,
@@ -17,6 +18,7 @@ import {
   getRole,
   getUserId,
   hasLocalLogin,
+  homeOf,
   logout,
 } from "@/lib/session";
 
@@ -29,8 +31,19 @@ const ME_PATHS = {
 const itemClass =
   "flex cursor-pointer items-center gap-3 rounded-[10px] px-3.5 py-3 text-[17px] font-semibold outline-none select-none data-disabled:cursor-default data-disabled:opacity-40 data-highlighted:bg-cream";
 
+// Ở khu độc giả, quản trị/NXB có thêm dòng quay về khu của mình (Figma "Menu tài khoản ở khu độc giả")
+const AREA_HOME_LABELS = {
+  admin: "Về trang quản trị",
+  publisher: "Về trang NXB",
+} as const;
+
 // Avatar + tên ở góc phải header (khu quản trị, NXB, độc giả), bấm mở menu tài khoản (Figma "Khung quản trị")
-export function AccountMenu() {
+export function AccountMenu({
+  inReaderArea = false,
+}: {
+  // Đang ở khu độc giả (header độc giả)
+  inReaderArea?: boolean;
+}) {
   const navigate = useNavigate();
   const [me, setMe] = useState<Me | null>(null);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
@@ -38,6 +51,9 @@ export function AccountMenu() {
   const role = getRole();
   const readerId = role === "reader" ? getUserId() : null;
   const canChangePassword = hasLocalLogin();
+  const area = role ? areaOf(role) : "reader";
+  const areaHomeLabel =
+    inReaderArea && area !== "reader" ? AREA_HOME_LABELS[area] : null;
 
   useEffect(() => {
     fetchMe({ silent: true })
@@ -70,6 +86,15 @@ export function AccountMenu() {
             sideOffset={12}
             className="z-50 flex w-65 flex-col gap-1 rounded-[14px] border border-foreground/15 bg-white p-2.5 text-foreground shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
           >
+            {areaHomeLabel && (
+              <DropdownMenu.Item
+                className={itemClass}
+                onSelect={() => void navigate({ to: homeOf(role) })}
+              >
+                <House className="size-5" />
+                {areaHomeLabel}
+              </DropdownMenu.Item>
+            )}
             {readerId && (
               <DropdownMenu.Item
                 className={itemClass}
@@ -83,9 +108,7 @@ export function AccountMenu() {
             )}
             <DropdownMenu.Item
               className={itemClass}
-              onSelect={() =>
-                void navigate({ to: ME_PATHS[role ? areaOf(role) : "reader"] })
-              }
+              onSelect={() => void navigate({ to: ME_PATHS[area] })}
             >
               <UserRound className="size-5" />
               Thông tin của tôi

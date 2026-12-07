@@ -3,7 +3,6 @@ import Redis from 'ioredis';
 import { In, QueryFailedError, Repository } from 'typeorm';
 import { AdminPublishersService } from '../../../src/modules/admin/admin-publishers.service';
 import { RefreshToken } from '../../../src/modules/auth/entities/refresh-token.entity';
-import { MailJob } from '../../../src/modules/mail/mail-queue.constants';
 import { MailQueueService } from '../../../src/modules/mail/mail-queue.service';
 import { Publisher } from '../../../src/modules/publishers/entities/publisher.entity';
 import { SystemLog } from '../../../src/modules/system-logs/entities/system-log.entity';
@@ -80,7 +79,10 @@ describe('AdminPublishersService', () => {
   const mailQueueService = {
     enqueueAccountCredentialsEmail: jest.fn(),
     enqueueAccountPasswordResetEmail: jest.fn(),
-    enqueuePublisherStatusEmail: jest.fn(),
+    enqueuePublisherLockedEmail: jest.fn(),
+    enqueuePublisherUnlockedEmail: jest.fn(),
+    enqueuePublisherSuspendedEmail: jest.fn(),
+    enqueuePublisherUnsuspendedEmail: jest.fn(),
   };
   const redis = { incr: jest.fn(), expire: jest.fn(), decr: jest.fn() };
   const service = new AdminPublishersService(
@@ -409,14 +411,11 @@ describe('AdminPublishersService', () => {
         userId: In(accounts),
       });
       expect(manager.query).not.toHaveBeenCalled();
-      expect(mailQueueService.enqueuePublisherStatusEmail).toHaveBeenCalledWith(
-        MailJob.PUBLISHER_LOCKED,
-        {
-          userId: 'user-1',
-          email: 'nxb@example.com',
-          publisherName: 'Nhà xuất bản Kim Đồng',
-          reason: 'Bị chiếm tài khoản',
-        },
+      expect(mailQueueService.enqueuePublisherLockedEmail).toHaveBeenCalledWith(
+        'user-1',
+        'nxb@example.com',
+        'Nhà xuất bản Kim Đồng',
+        'Bị chiếm tài khoản',
       );
       expect(manager.insert).toHaveBeenCalledWith(
         SystemLog,
@@ -465,14 +464,13 @@ describe('AdminPublishersService', () => {
           note: 'Đã xác minh',
         }),
       );
-      expect(mailQueueService.enqueuePublisherStatusEmail).toHaveBeenCalledWith(
-        MailJob.PUBLISHER_UNLOCKED,
-        {
-          userId: 'user-1',
-          email: 'nxb@example.com',
-          publisherName: 'Nhà xuất bản Kim Đồng',
-          reason: 'Đã xác minh',
-        },
+      expect(
+        mailQueueService.enqueuePublisherUnlockedEmail,
+      ).toHaveBeenCalledWith(
+        'user-1',
+        'nxb@example.com',
+        'Nhà xuất bản Kim Đồng',
+        'Đã xác minh',
       );
     });
 
@@ -482,7 +480,7 @@ describe('AdminPublishersService', () => {
         ...TARGET,
         status: UserStatus.LOCKED,
       });
-      mailQueueService.enqueuePublisherStatusEmail.mockRejectedValue(
+      mailQueueService.enqueuePublisherUnlockedEmail.mockRejectedValue(
         new Error('Redis down'),
       );
 
@@ -504,7 +502,7 @@ describe('AdminPublishersService', () => {
       from: PublisherStatus.ACTIVE,
       to: PublisherStatus.SUSPENDED,
       actionType: SystemActionType.PUBLISHER_SUSPENDED,
-      mailJob: MailJob.PUBLISHER_SUSPENDED,
+      mailMethod: 'enqueuePublisherSuspendedEmail' as const,
       conflict: 3011,
     },
     {
@@ -512,10 +510,10 @@ describe('AdminPublishersService', () => {
       from: PublisherStatus.SUSPENDED,
       to: PublisherStatus.ACTIVE,
       actionType: SystemActionType.PUBLISHER_UNSUSPENDED,
-      mailJob: MailJob.PUBLISHER_UNSUSPENDED,
+      mailMethod: 'enqueuePublisherUnsuspendedEmail' as const,
       conflict: 3012,
     },
-  ])('$method', ({ method, from, to, actionType, mailJob, conflict }) => {
+  ])('$method', ({ method, from, to, actionType, mailMethod, conflict }) => {
     it('changes only publishers.status (even for a locked account), logs and mails', async () => {
       queryBuilder.getRawOne.mockResolvedValue({
         ...TARGET,
@@ -542,14 +540,11 @@ describe('AdminPublishersService', () => {
           note: 'Lý do',
         }),
       );
-      expect(mailQueueService.enqueuePublisherStatusEmail).toHaveBeenCalledWith(
-        mailJob,
-        {
-          userId: 'user-1',
-          email: 'nxb@example.com',
-          publisherName: 'Nhà xuất bản Kim Đồng',
-          reason: 'Lý do',
-        },
+      expect(mailQueueService[mailMethod]).toHaveBeenCalledWith(
+        'user-1',
+        'nxb@example.com',
+        'Nhà xuất bản Kim Đồng',
+        'Lý do',
       );
     });
 
@@ -563,9 +558,7 @@ describe('AdminPublishersService', () => {
         service[method](ACTOR_ID, 'publisher-1', 'x'),
       ).rejects.toMatchObject({ code: conflict });
       expect(manager.update).not.toHaveBeenCalled();
-      expect(
-        mailQueueService.enqueuePublisherStatusEmail,
-      ).not.toHaveBeenCalled();
+      expect(mailQueueService[mailMethod]).not.toHaveBeenCalled();
     });
 
     it('returns 404 when the publisher is missing', async () => {

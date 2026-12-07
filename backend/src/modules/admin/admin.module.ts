@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { RefreshToken } from '../auth/entities/refresh-token.entity';
+import { BookReview } from '../books/entities/book-review.entity';
 import { GenresModule } from '../genres/genres.module';
 import { MailQueueModule } from '../mail/mail-queue.module';
 import { Editor } from '../publishers/entities/editor.entity';
 import { Publisher } from '../publishers/entities/publisher.entity';
+import { ViolationReport } from '../reports/entities/violation-report.entity';
 import { Plan } from '../subscriptions/entities/plan.entity';
 import { SystemLog } from '../system-logs/entities/system-log.entity';
 import { Provider } from '../users/entities/provider.entity';
@@ -18,6 +20,12 @@ import { AdminPlansController } from './admin-plans.controller';
 import { AdminPlansService } from './admin-plans.service';
 import { AdminPublishersController } from './admin-publishers.controller';
 import { AdminPublishersService } from './admin-publishers.service';
+import { AdminReadersController } from './admin-readers.controller';
+import { AdminReadersService } from './admin-readers.service';
+import { AdminReportsController } from './admin-reports.controller';
+import { AdminReportsService } from './admin-reports.service';
+import { AdminReviewsController } from './admin-reviews.controller';
+import { AdminReviewsService } from './admin-reviews.service';
 import { AdminSubscriptionsController } from './admin-subscriptions.controller';
 import { AdminSubscriptionsService } from './admin-subscriptions.service';
 
@@ -31,6 +39,8 @@ import { AdminSubscriptionsService } from './admin-subscriptions.service';
       Publisher,
       Editor,
       Plan,
+      BookReview,
+      ViolationReport,
     ]),
     MailQueueModule,
     GenresModule,
@@ -42,6 +52,9 @@ import { AdminSubscriptionsService } from './admin-subscriptions.service';
     AdminPlansController,
     AdminGenresController,
     AdminSubscriptionsController,
+    AdminReadersController,
+    AdminReviewsController,
+    AdminReportsController,
   ],
   providers: [
     AdminModeratorsService,
@@ -49,6 +62,9 @@ import { AdminSubscriptionsService } from './admin-subscriptions.service';
     AdminEditorsService,
     AdminPlansService,
     AdminSubscriptionsService,
+    AdminReadersService,
+    AdminReviewsService,
+    AdminReportsService,
   ],
 })
 export class AdminModule {}

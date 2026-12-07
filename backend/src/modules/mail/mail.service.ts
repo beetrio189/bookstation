@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import escapeHtml from 'escape-html';
 import { Resend } from 'resend';
 import { env } from '../../config';
+import { ReportTargetType } from '../../utils/enums/report-target-type.enum';
 import {
   AccountType,
   PlanSnapshot,
@@ -16,6 +17,17 @@ const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   editor: 'biên tập viên',
   moderator: 'kiểm duyệt viên',
 };
+
+// targetName đã là "<người viết> tại <tên sách>" với đánh giá
+const REPORT_TARGET_LABELS: Record<ReportTargetType, string> = {
+  [ReportTargetType.BOOKS]: 'sách',
+  [ReportTargetType.BOOK_REVIEWS]: 'đánh giá của',
+  [ReportTargetType.USERS]: 'độc giả',
+  [ReportTargetType.PUBLISHERS]: 'nhà xuất bản',
+};
+
+const describeReportTarget = (type: ReportTargetType, name: string) =>
+  `${REPORT_TARGET_LABELS[type]} <b>${escapeHtml(name)}</b>`;
 
 const formatNumber = (value: number) => value.toLocaleString('vi-VN');
 
@@ -232,6 +244,117 @@ export class MailService {
         <p>Lý do: ${escapeHtml(reason)}</p>
       `,
       devNote: `nhà xuất bản ${publisherName} được bỏ đình chỉ, lý do: ${reason}`,
+    });
+  }
+
+  /** Báo độc giả bị khóa: không đăng nhập được, đánh giá cũ vẫn hiện. Lý do ở cuối. */
+  async sendReaderLockedEmail(to: string, reason: string): Promise<void> {
+    await this.send({
+      to,
+      subject: 'Tài khoản BookStation của bạn đã bị khóa',
+      html: `
+        <p>Chào bạn,</p>
+        <p>Tài khoản BookStation gắn với email <b>${escapeHtml(to)}</b> đã bị khóa và đăng xuất khỏi mọi thiết bị. Bạn không đăng nhập được cho tới khi tài khoản được mở khóa.</p>
+        <p>Nếu bạn cho rằng đây là nhầm lẫn, hãy liên hệ bookstationadmin@gmail.com.</p>
+        <p>Lý do: ${escapeHtml(reason)}</p>
+      `,
+      devNote: `độc giả bị khóa, lý do: ${reason}`,
+    });
+  }
+
+  async sendReaderUnlockedEmail(to: string, reason: string): Promise<void> {
+    const loginLink = `${env.feUrl}/login`;
+
+    await this.send({
+      to,
+      subject: 'Tài khoản BookStation của bạn đã được mở khóa',
+      html: `
+        <p>Chào bạn,</p>
+        <p>Tài khoản BookStation gắn với email <b>${escapeHtml(to)}</b> đã được mở khóa. Bạn đã đăng nhập lại được.</p>
+        <p><a href="${loginLink}">Đăng nhập BookStation</a></p>
+        <p>Nếu có thắc mắc, hãy liên hệ bookstationadmin@gmail.com.</p>
+        <p>Lý do: ${escapeHtml(reason)}</p>
+      `,
+      devNote: `độc giả được mở khóa, lý do: ${reason}`,
+    });
+  }
+
+  /** Báo độc giả bị xóa tài khoản: mọi đánh giá và câu trả lời khảo sát đã bị xóa theo */
+  async sendReaderDeletedEmail(to: string, reason: string): Promise<void> {
+    await this.send({
+      to,
+      subject: 'Tài khoản BookStation của bạn đã bị xóa',
+      html: `
+        <p>Chào bạn,</p>
+        <p>Tài khoản BookStation gắn với email <b>${escapeHtml(to)}</b> đã bị quản trị viên xóa, cùng mọi đánh giá và câu trả lời khảo sát của bạn. Bạn không còn đăng nhập được bằng tài khoản này.</p>
+        <p>Nếu bạn cho rằng đây là nhầm lẫn, hãy liên hệ bookstationadmin@gmail.com.</p>
+        <p>Lý do: ${escapeHtml(reason)}</p>
+      `,
+      devNote: `độc giả bị xóa, lý do: ${reason}`,
+    });
+  }
+
+  /** Báo độc giả đánh giá của họ cho một sách đã bị kiểm duyệt viên xóa */
+  async sendReviewDeletedEmail(
+    to: string,
+    bookTitle: string,
+    reason: string,
+  ): Promise<void> {
+    await this.send({
+      to,
+      subject: 'Đánh giá của bạn trên BookStation đã bị xóa',
+      html: `
+        <p>Chào bạn,</p>
+        <p>Đánh giá của bạn cho sách <b>${escapeHtml(bookTitle)}</b> đã bị kiểm duyệt viên xóa.</p>
+        <p>Nếu bạn cho rằng đây là nhầm lẫn, hãy liên hệ bookstationadmin@gmail.com.</p>
+        <p>Lý do: ${escapeHtml(reason)}</p>
+      `,
+      devNote: `đánh giá sách ${bookTitle} bị xóa, lý do: ${reason}`,
+    });
+  }
+
+  /** Xác nhận đã nhận khiếu nại, kèm lý do người gửi đã ghi */
+  async sendReportReceivedEmail(
+    to: string,
+    targetType: ReportTargetType,
+    targetName: string,
+    description: string,
+  ): Promise<void> {
+    const target = describeReportTarget(targetType, targetName);
+
+    await this.send({
+      to,
+      subject: 'BookStation đã nhận báo cáo của bạn',
+      html: `
+        <p>Chào bạn,</p>
+        <p>Bạn đã gửi báo cáo về ${target}. Chúng tôi sẽ xem xét và báo kết quả cho bạn qua email.</p>
+        <p>Nội dung bạn gửi: ${escapeHtml(description)}</p>
+      `,
+      devNote: `đã nhận báo cáo về ${targetType} ${targetName}`,
+    });
+  }
+
+  /** Báo kết quả khiếu nại (đã xử lý / không vi phạm), không kèm ghi chú nội bộ */
+  async sendReportClosedEmail(
+    to: string,
+    targetType: ReportTargetType,
+    targetName: string,
+    resolved: boolean,
+  ): Promise<void> {
+    const target = describeReportTarget(targetType, targetName);
+    const result = resolved
+      ? 'đã được xử lý'
+      : 'đã được xem xét và chúng tôi không thấy vi phạm';
+
+    await this.send({
+      to,
+      subject: 'Kết quả báo cáo của bạn trên BookStation',
+      html: `
+        <p>Chào bạn,</p>
+        <p>Báo cáo của bạn về ${target} ${result}.</p>
+        <p>Cảm ơn bạn đã giúp BookStation tốt hơn.</p>
+      `,
+      devNote: `báo cáo về ${targetType} ${targetName} ${resolved ? 'resolved' : 'dismissed'}`,
     });
   }
 

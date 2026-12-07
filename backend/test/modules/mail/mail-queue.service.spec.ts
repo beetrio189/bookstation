@@ -102,7 +102,12 @@ describe('MailQueueService', () => {
 
     await new MailQueueService(
       queue as unknown as Queue,
-    ).enqueuePublisherStatusEmail(MailJob.PUBLISHER_LOCKED, data);
+    ).enqueuePublisherLockedEmail(
+      data.userId,
+      data.email,
+      data.publisherName,
+      data.reason,
+    );
 
     expect(queue.add).toHaveBeenCalledWith(MailJob.PUBLISHER_LOCKED, data);
   });

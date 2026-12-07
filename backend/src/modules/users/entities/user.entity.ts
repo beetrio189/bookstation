@@ -41,6 +41,16 @@ export class User {
   @Column({ type: 'text', nullable: true })
   bio: string | null;
 
+  // Cột generated trong DB: f_unaccent(lower(name)), có index trigram + text_pattern_ops cho độc giả
+  @Column({
+    name: 'search_text',
+    type: 'text',
+    insert: false,
+    update: false,
+    select: false,
+  })
+  searchText: string;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 

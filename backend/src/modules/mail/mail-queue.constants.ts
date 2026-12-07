@@ -1,3 +1,5 @@
+import { ReportTargetType } from '../../utils/enums/report-target-type.enum';
+
 export const MAIL_QUEUE = 'mail';
 
 export enum MailJob {
@@ -15,6 +17,13 @@ export enum MailJob {
   PLAN_UPDATED_NOTICE = 'plan-updated-notice',
   PLAN_DELETED_NOTICE = 'plan-deleted-notice',
   RATING_RECALCULATE_ALERT = 'rating-recalculate-alert',
+  READER_LOCKED = 'reader-locked',
+  READER_UNLOCKED = 'reader-unlocked',
+  READER_DELETED = 'reader-deleted',
+  REVIEW_DELETED = 'review-deleted',
+  REPORT_RECEIVED = 'report-received',
+  REPORT_RESOLVED = 'report-resolved',
+  REPORT_DISMISSED = 'report-dismissed',
 }
 
 export type AccountType = 'publisher' | 'editor' | 'moderator';
@@ -33,15 +42,28 @@ export interface AccountCredentialsJobData extends MailJobData {
   reason?: string;
 }
 
-export type PublisherStatusMailJob =
-  | MailJob.PUBLISHER_LOCKED
-  | MailJob.PUBLISHER_UNLOCKED
-  | MailJob.PUBLISHER_SUSPENDED
-  | MailJob.PUBLISHER_UNSUSPENDED;
-
 export interface PublisherStatusJobData extends MailJobData {
   publisherName: string;
   reason: string;
+}
+
+export interface ReaderStatusJobData extends MailJobData {
+  reason: string;
+}
+
+export interface ReviewDeletedJobData extends MailJobData {
+  bookTitle: string;
+  reason: string;
+}
+
+// Mail cho người gửi khiếu nại: targetName là tên đích lúc gửi
+export interface ReportClosedJobData extends MailJobData {
+  targetType: ReportTargetType;
+  targetName: string;
+}
+
+export interface ReportReceivedJobData extends ReportClosedJobData {
+  description: string;
 }
 
 export interface AccountDeletedJobData extends MailJobData {

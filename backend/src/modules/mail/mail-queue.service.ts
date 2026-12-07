@@ -1,6 +1,7 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
 import { Queue } from 'bullmq';
+import { ReportTargetType } from '../../utils/enums/report-target-type.enum';
 import {
   AccountCredentialsJobData,
   AccountDeletedJobData,
@@ -13,8 +14,11 @@ import {
   PlanUpdatedJobData,
   PlanUpdatedNoticeJobData,
   PublisherStatusJobData,
-  PublisherStatusMailJob,
   RatingRecalculateAlertJobData,
+  ReaderStatusJobData,
+  ReportClosedJobData,
+  ReportReceivedJobData,
+  ReviewDeletedJobData,
 } from './mail-queue.constants';
 
 @Injectable()
@@ -74,11 +78,129 @@ export class MailQueueService {
     await this.queue.add(MailJob.ACCOUNT_PASSWORD_RESET, data);
   }
 
-  async enqueuePublisherStatusEmail(
-    job: PublisherStatusMailJob,
-    data: PublisherStatusJobData,
+  async enqueuePublisherLockedEmail(
+    userId: string,
+    email: string,
+    publisherName: string,
+    reason: string,
   ): Promise<void> {
-    await this.queue.add(job, data);
+    const data: PublisherStatusJobData = {
+      userId,
+      email,
+      publisherName,
+      reason,
+    };
+
+    await this.queue.add(MailJob.PUBLISHER_LOCKED, data);
+  }
+
+  async enqueuePublisherUnlockedEmail(
+    userId: string,
+    email: string,
+    publisherName: string,
+    reason: string,
+  ): Promise<void> {
+    const data: PublisherStatusJobData = {
+      userId,
+      email,
+      publisherName,
+      reason,
+    };
+
+    await this.queue.add(MailJob.PUBLISHER_UNLOCKED, data);
+  }
+
+  async enqueuePublisherSuspendedEmail(
+    userId: string,
+    email: string,
+    publisherName: string,
+    reason: string,
+  ): Promise<void> {
+    const data: PublisherStatusJobData = {
+      userId,
+      email,
+      publisherName,
+      reason,
+    };
+
+    await this.queue.add(MailJob.PUBLISHER_SUSPENDED, data);
+  }
+
+  async enqueuePublisherUnsuspendedEmail(
+    userId: string,
+    email: string,
+    publisherName: string,
+    reason: string,
+  ): Promise<void> {
+    const data: PublisherStatusJobData = {
+      userId,
+      email,
+      publisherName,
+      reason,
+    };
+
+    await this.queue.add(MailJob.PUBLISHER_UNSUSPENDED, data);
+  }
+
+  async enqueueReaderLockedEmail(
+    userId: string,
+    email: string,
+    reason: string,
+  ): Promise<void> {
+    const data: ReaderStatusJobData = { userId, email, reason };
+
+    await this.queue.add(MailJob.READER_LOCKED, data);
+  }
+
+  async enqueueReaderUnlockedEmail(
+    userId: string,
+    email: string,
+    reason: string,
+  ): Promise<void> {
+    const data: ReaderStatusJobData = { userId, email, reason };
+
+    await this.queue.add(MailJob.READER_UNLOCKED, data);
+  }
+
+  async enqueueReaderDeletedEmail(
+    userId: string,
+    email: string,
+    reason: string,
+  ): Promise<void> {
+    const data: ReaderStatusJobData = { userId, email, reason };
+
+    await this.queue.add(MailJob.READER_DELETED, data);
+  }
+
+  async enqueueReviewDeletedEmail(data: ReviewDeletedJobData): Promise<void> {
+    await this.queue.add(MailJob.REVIEW_DELETED, data);
+  }
+
+  async enqueueReportReceivedEmail(data: ReportReceivedJobData): Promise<void> {
+    await this.queue.add(MailJob.REPORT_RECEIVED, data);
+  }
+
+  // Báo người gửi khiếu nại, không kèm ghi chú của người xử lý
+  async enqueueReportResolvedEmail(
+    userId: string,
+    email: string,
+    targetType: ReportTargetType,
+    targetName: string,
+  ): Promise<void> {
+    const data: ReportClosedJobData = { userId, email, targetType, targetName };
+
+    await this.queue.add(MailJob.REPORT_RESOLVED, data);
+  }
+
+  async enqueueReportDismissedEmail(
+    userId: string,
+    email: string,
+    targetType: ReportTargetType,
+    targetName: string,
+  ): Promise<void> {
+    const data: ReportClosedJobData = { userId, email, targetType, targetName };
+
+    await this.queue.add(MailJob.REPORT_DISMISSED, data);
   }
 
   async enqueueAccountDeletedEmail(

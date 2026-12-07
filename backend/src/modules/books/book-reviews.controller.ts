@@ -79,4 +79,11 @@ export class BookReviewsController {
   findMine(@CurrentUser() user: AuthUser, @IdParam('bookId') bookId: string) {
     return this.bookReviewsService.findMine(user.id, bookId);
   }
+
+  @Public()
+  @Get(':id')
+  @Header('Cache-Control', 'no-cache')
+  findOne(@IdParam('bookId') bookId: string, @IdParam() id: string) {
+    return this.bookReviewsService.findOne(bookId, id);
+  }
 }

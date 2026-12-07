@@ -1,11 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronDown, Star } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronDown, Star, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { NoteConfirmDialog } from "@/components/admin/note-confirm-dialog";
 import { actionButton, AppDialog } from "@/components/app-dialog";
 import { Avatar } from "@/components/avatar";
+import { ReportButton } from "@/components/reader/report-button";
 import { Button } from "@/components/ui/button";
-import { ApiError, isSystemError } from "@/lib/api";
+import { api, ApiError, isSystemError } from "@/lib/api";
 import { imageUrl } from "@/lib/cloudinary";
 import { BOOK_ERROR_CODES } from "@/lib/books";
 import {
@@ -13,16 +15,18 @@ import {
   type BookReview,
   createReview,
   deleteReview,
+  fetchBookReview,
   fetchBookReviews,
   fetchMyReview,
   type MyReview,
+  type PinnedReview,
   REVIEW_ALREADY_EXISTS_CODE,
   REVIEW_COMMENT_MAX_LENGTH,
   type ReviewInput,
   type ReviewSort,
   updateReview,
 } from "@/lib/reviews";
-import { getUserId } from "@/lib/session";
+import { getRole, getUserId } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 const STARS = [1, 2, 3, 4, 5];
@@ -346,32 +350,177 @@ export function useMyReview(
   };
 }
 
+// Người xem trang sách: admin/KDV/NXB/BTV chỉ xem (không có ô viết đánh giá)
+export type BookViewer = "guest" | "reader" | "staff";
+
 /**
  * Thẻ "Đánh giá" (Figma "Chi tiết sách" + "Đánh giá của bạn (trạng thái)"): ô của mình
- * (khách thì mời đăng nhập) và danh sách đánh giá có lời bình của người khác.
+ * (khách thì mời đăng nhập; quản trị/NXB không có ô) và danh sách đánh giá có lời bình
+ * của người khác. pinnedReviewId (?review=): ghim đánh giá đó lên đầu (Figma "Chi tiết
+ * sách / Đánh giá được ghim").
  */
 export function ReviewSection({
   ref,
   bookId,
-  isGuest,
+  bookTitle,
+  viewer,
   my,
+  pinnedReviewId,
+  onPinnedDeleted,
 }: {
   ref: React.Ref<HTMLDivElement>;
   bookId: string;
-  isGuest: boolean;
+  bookTitle: string;
+  viewer: BookViewer;
   my: MyReviewState;
+  pinnedReviewId?: string;
+  // KDV vừa xóa đánh giá đang ghim (điểm sách đổi)
+  onPinnedDeleted: () => void;
 }) {
+  // Đánh giá ghim không hiện lặp trong danh sách; xóa xong ?review= bị bỏ nhưng danh
+  // sách đã tải vẫn phải ẩn nó, nên nhớ id ghim gần nhất
+  const [hiddenId, setHiddenId] = useState(pinnedReviewId);
+
+  if (pinnedReviewId && pinnedReviewId !== hiddenId) {
+    setHiddenId(pinnedReviewId);
+  }
+
   return (
     <section className="mt-3 flex flex-col gap-2 rounded-2xl bg-white p-4 md:mt-5 md:rounded-[20px] md:p-8">
       <h2 className="text-lg font-bold md:text-2xl">Đánh giá</h2>
-      <div
-        ref={ref}
-        className="rounded-xl bg-cream/50 p-3.5 md:rounded-2xl md:p-5"
-      >
-        {isGuest ? <GuestPrompt /> : <MyReviewBox my={my} />}
-      </div>
-      <ReviewList bookId={bookId} />
+      {viewer !== "staff" && (
+        <div
+          ref={ref}
+          className="rounded-xl bg-cream/50 p-3.5 md:rounded-2xl md:p-5"
+        >
+          {viewer === "guest" ? <GuestPrompt /> : <MyReviewBox my={my} />}
+        </div>
+      )}
+      {pinnedReviewId && (
+        <PinnedReviewBox
+          key={pinnedReviewId}
+          bookId={bookId}
+          bookTitle={bookTitle}
+          reviewId={pinnedReviewId}
+          onDeleted={onPinnedDeleted}
+        />
+      )}
+      <ReviewList bookId={bookId} bookTitle={bookTitle} hiddenId={hiddenId} />
     </section>
+  );
+}
+
+const NOT_FOUND_STATUS = 404;
+
+/**
+ * Đánh giá được ghim: tải riêng, khung xanh, cuộn tới khi tải xong. Không còn → toast,
+ * ẩn khung. KDV (vào từ khiếu nại / chi tiết độc giả) xóa được ngay tại đây.
+ */
+function PinnedReviewBox({
+  bookId,
+  bookTitle,
+  reviewId,
+  onDeleted,
+}: {
+  bookId: string;
+  bookTitle: string;
+  reviewId: string;
+  onDeleted: () => void;
+}) {
+  const [review, setReview] = useState<PinnedReview | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  // Chỉ KDV xóa đánh giá (BE cũng chặn role khác)
+  const canDelete = getRole() === "moderator";
+  const boxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    fetchBookReview(bookId, reviewId)
+      .then((result) => {
+        if (isCurrent) setReview(result);
+      })
+      .catch((error: unknown) => {
+        if (
+          isCurrent &&
+          error instanceof ApiError &&
+          error.status === NOT_FOUND_STATUS
+        ) {
+          toast.error("Đánh giá này không còn");
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [bookId, reviewId]);
+
+  useEffect(() => {
+    if (review) {
+      boxRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [review]);
+
+  if (!review) {
+    return null;
+  }
+
+  return (
+    <div
+      ref={boxRef}
+      className="mt-2 rounded-xl border-[1.5px] border-primary/50 bg-primary/8 px-3.5 pt-3 md:rounded-2xl md:px-5 md:pt-4"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[15px] font-bold text-primary md:text-base">
+          Đánh giá bạn đang xem
+        </p>
+        {canDelete && (
+          <Button
+            type="button"
+            onClick={() => setIsDeleting(true)}
+            className={cn(actionButton("dangerOutline"), "h-10 px-4.5")}
+          >
+            <Trash2 />
+            Xóa
+          </Button>
+        )}
+      </div>
+      <ReviewItem
+        review={review}
+        bookTitle={bookTitle}
+        className="border-b-0"
+      />
+
+      {canDelete && (
+        <NoteConfirmDialog
+          open={isDeleting}
+          onOpenChange={setIsDeleting}
+          title={`Xóa đánh giá của ${review.user.name} cho “${bookTitle}”?`}
+          description="Xóa cả số sao lẫn lời bình; điểm sách sẽ được tính lại. Người viết sẽ nhận email kèm lý do bên dưới."
+          placeholder="VD: Lời lẽ xúc phạm"
+          confirmLabel="Xóa đánh giá"
+          kind="danger"
+          submit={(note) =>
+            api(`/admin/reviews/${review.id}`, {
+              method: "DELETE",
+              auth: true,
+              silent: true,
+              body: { note },
+            })
+          }
+          onDone={() => {
+            toast.success("Đã xóa đánh giá");
+            setReview(null);
+            onDeleted();
+          }}
+          onGone={() => {
+            toast.error("Đánh giá này không còn");
+            setReview(null);
+            onDeleted();
+          }}
+        />
+      )}
+    </div>
   );
 }
 
@@ -543,7 +692,16 @@ function MyReviewBox({ my }: { my: MyReviewState }) {
  * Danh sách đánh giá có lời bình (BE đã lọc), 10 cái mỗi lần + "Xem thêm". Đổi sắp xếp
  * hoặc lọc sao thì tải lại từ đầu. Bỏ đánh giá của chính mình (đã có ô riêng).
  */
-function ReviewList({ bookId }: { bookId: string }) {
+function ReviewList({
+  bookId,
+  bookTitle,
+  hiddenId,
+}: {
+  bookId: string;
+  bookTitle: string;
+  // Đánh giá đang ghim phía trên: không hiện lặp trong danh sách
+  hiddenId?: string;
+}) {
   const [sort, setSort] = useState<ReviewSort>("newest");
   // 0 = tất cả số sao
   const [ratingFilter, setRatingFilter] = useState(0);
@@ -602,7 +760,9 @@ function ReviewList({ bookId }: { bookId: string }) {
 
   const isLoading = page?.key !== key;
   const reviews =
-    page?.reviews.filter((review) => review.user.id !== myId) ?? [];
+    page?.reviews.filter(
+      (review) => review.user.id !== myId && review.id !== hiddenId,
+    ) ?? [];
 
   return (
     <div className="flex flex-col">
@@ -674,7 +834,7 @@ function ReviewList({ bookId }: { bookId: string }) {
             </p>
           )}
           {reviews.map((review) => (
-            <ReviewItem key={review.id} review={review} />
+            <ReviewItem key={review.id} review={review} bookTitle={bookTitle} />
           ))}
           {page.next && (
             <div className="flex justify-center pt-4">
@@ -694,10 +854,28 @@ function ReviewList({ bookId }: { bookId: string }) {
   );
 }
 
-// Một đánh giá (Figma component "Đánh giá độc giả"); ảnh và tên mở trang cá nhân người viết
-function ReviewItem({ review }: { review: BookReview }) {
+/**
+ * Một đánh giá (Figma component "Đánh giá độc giả"); ảnh và tên mở trang cá nhân người
+ * viết. Cuối đánh giá có nút "Báo cáo" (không hiện với đánh giá của chính mình và staff).
+ */
+function ReviewItem({
+  review,
+  bookTitle,
+  className,
+}: {
+  review: BookReview | PinnedReview;
+  bookTitle: string;
+  className?: string;
+}) {
+  const isMine = review.user.id === getUserId();
+
   return (
-    <article className="flex gap-2.5 border-b border-foreground/10 py-3.5 md:gap-3.5 md:py-4.5">
+    <article
+      className={cn(
+        "flex gap-2.5 border-b border-foreground/10 py-3.5 md:gap-3.5 md:py-4.5",
+        className,
+      )}
+    >
       <Link
         to="/users/$id"
         params={{ id: review.user.id }}
@@ -723,7 +901,16 @@ function ReviewItem({ review }: { review: BookReview }) {
           <ReviewDate review={review} />
         </div>
         <StarText value={review.rating} className="text-sm md:text-base" />
-        <Comment text={review.comment} />
+        {review.comment && <Comment text={review.comment} />}
+        {!isMine && (
+          <ReportButton
+            targetType="book_reviews"
+            targetId={review.id}
+            targetName={`${review.user.name} tại ${bookTitle}`}
+            variant="text"
+            className="mt-1 self-end"
+          />
+        )}
       </div>
     </article>
   );

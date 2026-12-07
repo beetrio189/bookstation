@@ -284,6 +284,59 @@ export class BookReviewsService {
   }
 
   /**
+   * Một đánh giá của sách (công khai), kể cả chỉ có sao: link từ khu quản trị
+   * (/books/<slug>?review=<id>) ghim nó lên đầu trang sách. Sách kiểm tra như list();
+   * đánh giá không có hoặc thuộc sách khác → 404.
+   */
+  async findOne(
+    bookId: string,
+    id: string,
+  ): Promise<BookReviewsPage['reviews'][number]> {
+    await this.assertBookVisible(bookId);
+
+    const row = await this.dataSource.manager
+      .createQueryBuilder(BookReview, 'r')
+      .select('r.id', 'id')
+      .addSelect('r.rating', 'rating')
+      .addSelect('r.comment', 'comment')
+      .addSelect('r.created_at', 'createdAt')
+      .addSelect('r.updated_at', 'updatedAt')
+      .addSelect('u.id', 'userId')
+      .addSelect('u.name', 'userName')
+      .addSelect('u.avatar_public_id', 'userAvatarPublicId')
+      .innerJoin(User, 'u', 'u.id = r.user_id')
+      .where('r.id = :id', { id })
+      .andWhere('r.book_id = :bookId', { bookId })
+      .getRawOne<{
+        id: string;
+        rating: number;
+        comment: string;
+        createdAt: Date;
+        updatedAt: Date;
+        userId: string;
+        userName: string;
+        userAvatarPublicId: string | null;
+      }>();
+
+    if (!row) {
+      throw new AppException(ERRORS.NOT_FOUND);
+    }
+
+    return {
+      id: row.id,
+      rating: row.rating,
+      comment: row.comment,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      user: {
+        id: row.userId,
+        name: row.userName,
+        avatarPublicId: row.userAvatarPublicId,
+      },
+    };
+  }
+
+  /**
    * Đánh giá có lời bình của một sách (công khai), kể cả của tài khoản bị khóa.
    * Xếp theo id (uuidv7 = thời điểm viết), mới hoặc cũ nhất trước; lọc 1 số sao nếu có.
    * Keyset: lấy dư 1 dòng để biết còn trang sau; trang sau đứng sau id của dòng thứ 10.

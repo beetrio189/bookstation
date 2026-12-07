@@ -15,7 +15,6 @@ import {
   type SurveySummary,
 } from "@/lib/reader";
 import { fetchPublishers, type PublisherCard } from "@/lib/publisher-page";
-import { MOCK_GENRES } from "@/lib/reader-mock";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_reader/")({ component: Home });
@@ -121,7 +120,7 @@ function FeaturedPublisherSection({
   );
 }
 
-// Trang chủ độc giả (Figma "Trang chủ (mới)"). Các hàng lấy từ API; riêng thể loại còn là mock trong reader-mock.ts
+// Trang chủ độc giả (Figma "Trang chủ (mới)"). Các hàng lấy từ API
 function Home() {
   // null = đang tải; [] = chưa có sách hoặc lỗi → ẩn hàng
   const [newest, setNewest] = useState<BookSummary[] | null>(null);
@@ -156,21 +155,6 @@ function Home() {
 
   return (
     <div className="mx-auto flex w-full max-w-480 flex-col gap-7 pt-1 md:gap-12 md:pt-2">
-      {/* Bấm thể loại chưa lọc được: trang thể loại chưa có */}
-      <div className={cn(SCROLL_ROW, "items-center gap-2 md:gap-3")}>
-        <span className="mr-1 hidden shrink-0 text-lg font-bold md:inline">
-          Thể loại:
-        </span>
-        {MOCK_GENRES.map((genre) => (
-          <span
-            key={genre.id}
-            className="shrink-0 rounded-full border border-[#dcd9d1] bg-white px-3.5 py-1.5 text-sm font-semibold md:px-4.5 md:py-2 md:text-base"
-          >
-            {genre.name}
-          </span>
-        ))}
-      </div>
-
       {featured && <FeaturedPublisherSection featured={featured} />}
 
       {topRated !== null && topRated.length > 0 && (

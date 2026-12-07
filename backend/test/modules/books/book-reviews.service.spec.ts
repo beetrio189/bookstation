@@ -122,6 +122,57 @@ describe('BookReviewsService', () => {
     });
   });
 
+  describe('findOne', () => {
+    it('returns one review of the book, even a star-only one', async () => {
+      queryBuilder.getRawOne
+        .mockResolvedValueOnce({ status: 'active', publisherStatus: 'active' })
+        .mockResolvedValueOnce({ ...rowOf(1), comment: null });
+
+      await expect(
+        service.findOne(bookId, '00000001-0000-7000-8000-000000000000'),
+      ).resolves.toEqual({
+        id: '00000001-0000-7000-8000-000000000000',
+        rating: 5,
+        comment: null,
+        createdAt,
+        updatedAt: createdAt,
+        user: {
+          id: '00000001-0000-7000-8000-00000000a5e7',
+          name: 'Độc giả 1',
+          avatarPublicId: null,
+        },
+      });
+      expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+        'r.book_id = :bookId',
+        { bookId },
+      );
+      expect(queryBuilder.andWhere).not.toHaveBeenCalledWith(
+        'r.comment IS NOT NULL',
+      );
+    });
+
+    it('returns 404 when the review is gone or belongs to another book', async () => {
+      queryBuilder.getRawOne
+        .mockResolvedValueOnce({ status: 'active', publisherStatus: 'active' })
+        .mockResolvedValueOnce(undefined);
+
+      await expect(
+        service.findOne(bookId, '00000001-0000-7000-8000-000000000000'),
+      ).rejects.toMatchObject({ code: ERRORS.NOT_FOUND.code });
+    });
+
+    it('returns BOOK_HIDDEN for a hidden book', async () => {
+      queryBuilder.getRawOne.mockResolvedValueOnce({
+        status: 'hidden',
+        publisherStatus: 'active',
+      });
+
+      await expect(
+        service.findOne(bookId, '00000001-0000-7000-8000-000000000000'),
+      ).rejects.toMatchObject({ code: ERRORS.BOOK_HIDDEN.code });
+    });
+  });
+
   describe('findMine', () => {
     const userId = '00000000-0000-7000-8000-00000000a5e7';
 

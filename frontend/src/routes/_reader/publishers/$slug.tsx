@@ -3,6 +3,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BookCard } from "@/components/reader/book-card";
 import { PublisherLogo } from "@/components/reader/publisher-logo";
+import { ReportButton } from "@/components/reader/report-button";
 import { SurveyRow } from "@/components/reader/survey-card";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
@@ -179,7 +180,11 @@ function PublisherView({ publisher }: { publisher: PublicPublisher }) {
 
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex gap-7 md:gap-9" role="tablist">
-          <TabLink label="Sách" isActive={tab !== "surveys"} search={{ sort }} />
+          <TabLink
+            label="Sách"
+            isActive={tab !== "surveys"}
+            search={{ sort }}
+          />
           <TabLink
             label="Khảo sát"
             isActive={tab === "surveys"}
@@ -247,7 +252,9 @@ function TabLink({
       aria-selected={isActive}
       className={cn(
         "flex flex-col gap-1.5 text-lg font-bold md:gap-2 md:text-2xl",
-        isActive ? "text-foreground" : "text-foreground/50 hover:text-foreground/75",
+        isActive
+          ? "text-foreground"
+          : "text-foreground/50 hover:text-foreground/75",
       )}
     >
       {label}
@@ -277,7 +284,8 @@ function BannerCarousel({ banners }: { banners: string[] }) {
     return () => window.clearInterval(timer);
   }, [count, isPaused]);
 
-  const go = (step: number) => setIndex((value) => (value + step + count) % count);
+  const go = (step: number) =>
+    setIndex((value) => (value + step + count) % count);
 
   return (
     <section
@@ -329,7 +337,9 @@ function BannerCarousel({ banners }: { banners: string[] }) {
                 onClick={() => setIndex(i)}
                 className={cn(
                   "rounded-full bg-white transition-all",
-                  i === index ? "size-2 md:size-3" : "size-1.5 opacity-55 md:size-2.5",
+                  i === index
+                    ? "size-2 md:size-3"
+                    : "size-1.5 opacity-55 md:size-2.5",
                 )}
               />
             ))}
@@ -413,6 +423,12 @@ function PublisherInfo({ publisher }: { publisher: PublicPublisher }) {
           </div>
         )}
       </div>
+      <ReportButton
+        targetType="publishers"
+        targetId={publisher.id}
+        targetName={publisher.name}
+        className="self-start"
+      />
     </section>
   );
 }
@@ -519,7 +535,10 @@ function BooksTab({ slug, sort }: { slug: string; sort: PublisherBooksSort }) {
     return (
       <div className="grid animate-pulse grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="aspect-[2/3] rounded-[10px] bg-foreground/8" />
+          <div
+            key={i}
+            className="aspect-[2/3] rounded-[10px] bg-foreground/8"
+          />
         ))}
       </div>
     );
@@ -533,7 +552,11 @@ function BooksTab({ slug, sort }: { slug: string; sort: PublisherBooksSort }) {
     <>
       <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 md:gap-x-6 md:gap-y-10 xl:grid-cols-6 xl:gap-x-8">
         {books.map((book) => (
-          <BookCard key={book.id} book={book} className="w-auto md:w-auto xl:w-auto" />
+          <BookCard
+            key={book.id}
+            book={book}
+            className="w-auto md:w-auto xl:w-auto"
+          />
         ))}
       </div>
       {next && <LoadMore isLoading={isLoadingMore} onClick={loadMore} />}

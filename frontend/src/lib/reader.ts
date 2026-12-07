@@ -33,12 +33,6 @@ export interface SurveySummary {
   publisher: PublisherSummary;
 }
 
-export interface Genre {
-  id: string;
-  slug: string;
-  name: string;
-}
-
 export interface SearchResult {
   books: BookSummary[];
   publishers: PublisherSummary[];

@@ -17,6 +17,7 @@ import dataSource from '../libs/typeorm.config';
 import { AdminModule } from './admin/admin.module';
 import { GenresModule } from './genres/genres.module';
 import { BooksModule } from './books/books.module';
+import { ReportsModule } from './reports/reports.module';
 import { AuthModule } from './auth/auth.module';
 import { HealthCheckModule } from './health-check/health-check.module';
 import { PublishersModule } from './publishers/publishers.module';
@@ -57,6 +58,7 @@ import { UsersModule } from './users/users.module';
     SearchModule,
     GenresModule,
     BooksModule,
+    ReportsModule,
     SurveysModule,
   ],
   providers: [

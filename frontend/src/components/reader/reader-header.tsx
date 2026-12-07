@@ -5,7 +5,6 @@ import { Dialog } from "radix-ui";
 import { AccountMenu } from "@/components/account-menu";
 import { Logo } from "@/components/logo";
 import { SearchBox } from "@/components/reader/search-box";
-import { MOCK_GENRES } from "@/lib/reader-mock";
 import { getRole } from "@/lib/session";
 
 const LOGIN_CLASS =
@@ -13,8 +12,8 @@ const LOGIN_CLASS =
 const REGISTER_CLASS =
   "rounded-[10px] border-[1.5px] border-primary bg-primary px-6 py-2.5 text-lg font-bold text-white hover:bg-primary-light";
 
-// Màn hẹp: ☰ mở ngăn trượt gồm thể loại và đăng nhập/đăng ký
-function ReaderMobileNav({ isGuest }: { isGuest: boolean }) {
+// Màn hẹp, chỉ khách: ☰ mở ngăn trượt gồm đăng nhập/đăng ký
+function ReaderMobileNav() {
   const [isOpen, setIsOpen] = useState(false);
 
   const closeOnLink = (event: MouseEvent) => {
@@ -40,27 +39,14 @@ function ReaderMobileNav({ isGuest }: { isGuest: boolean }) {
         >
           <Dialog.Title className="sr-only">Menu</Dialog.Title>
           <Logo textClassName="text-2xl" />
-          {isGuest && (
-            <div className="flex flex-col gap-2.5">
-              <Link to="/login" className={`${LOGIN_CLASS} text-center`}>
-                Đăng nhập
-              </Link>
-              <Link to="/register" className={`${REGISTER_CLASS} text-center`}>
-                Đăng ký
-              </Link>
-            </div>
-          )}
-          <nav className="flex flex-col gap-1">
-            <p className="mb-1 text-sm font-bold text-foreground/50">THỂ LOẠI</p>
-            {MOCK_GENRES.map((genre) => (
-              <span
-                key={genre.id}
-                className="rounded-xl px-3 py-2.5 text-lg font-semibold"
-              >
-                {genre.name}
-              </span>
-            ))}
-          </nav>
+          <div className="flex flex-col gap-2.5">
+            <Link to="/login" className={`${LOGIN_CLASS} text-center`}>
+              Đăng nhập
+            </Link>
+            <Link to="/register" className={`${REGISTER_CLASS} text-center`}>
+              Đăng ký
+            </Link>
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -76,7 +62,7 @@ export function ReaderHeader() {
     // Cùng màu nền với trang (trang NXB đổi --reader-bg)
     <header className="sticky top-0 z-30 bg-[var(--reader-bg,var(--color-cream))]/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-480 items-center gap-2.5 px-4 py-3 md:gap-8 md:px-10 md:py-5 2xl:px-25">
-        <ReaderMobileNav isGuest={isGuest} />
+        {isGuest && <ReaderMobileNav />}
         <Logo
           textClassName="text-xl md:text-[26px]"
           className="gap-2 [&_img]:size-8 md:[&_img]:size-10"
@@ -116,7 +102,7 @@ export function ReaderHeader() {
               </Link>
             </>
           ) : (
-            <AccountMenu />
+            <AccountMenu inReaderArea />
           )}
         </div>
       </div>

@@ -1,15 +1,11 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { MyInfo } from "@/components/my-info";
-import { getRole } from "@/lib/session";
+import { guardReaderOnly } from "@/lib/session";
 
-// Khu độc giả cho cả khách vào, riêng trang này phải đăng nhập
+// Khu độc giả cho cả khách vào, riêng trang này chỉ độc giả (quản trị/NXB có trang /…/me riêng)
 export const Route = createFileRoute("/_reader/me")({
-  beforeLoad: () => {
-    if (getRole() === null) {
-      throw redirect({ to: "/login" });
-    }
-  },
+  beforeLoad: guardReaderOnly,
   head: () => ({ meta: [{ title: "Thông tin của tôi | BookStation" }] }),
   component: MyInfoPage,
 });

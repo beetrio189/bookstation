@@ -38,7 +38,7 @@ export const Route = createFileRoute("/_reader/surveys/$surveyId/")({
  */
 function SurveyPage() {
   const { surveyId } = Route.useParams();
-  // Khu độc giả chỉ có khách và độc giả (role khác bị đưa về khu của mình)
+  // Quản trị/NXB vào khu độc giả chỉ để xem
   const isReader = getRole() === "reader";
   // Mỗi lần tải (đổi khảo sát, bấm Thử lại, gửi gặp khảo sát vừa đổi) có một key
   const [attempt, setAttempt] = useState(0);
@@ -223,7 +223,9 @@ function SurveyForm({
     initialBallot?.isAnonymous ?? false,
   );
   const [isSaving, setIsSaving] = useState(false);
+  // Không phải độc giả: khách (mời đăng nhập) hoặc quản trị/NXB chỉ xem
   const isGuest = !isReader;
+  const isStaff = !isReader && getRole() !== null;
 
   const setAnswer = (questionId: string, value: string) => {
     setAnswers((current) => ({ ...current, [questionId]: value }));
@@ -362,7 +364,11 @@ function SurveyForm({
         />
       ))}
 
-      {isGuest ? (
+      {isStaff ? (
+        <p className="rounded-2xl bg-primary/10 px-4.5 py-4 text-base font-bold md:rounded-[20px] md:px-8 md:py-5.5 md:text-lg">
+          Chỉ độc giả mới trả lời được khảo sát.
+        </p>
+      ) : isGuest ? (
         <div className="flex flex-col gap-3 rounded-2xl bg-primary/10 px-4.5 py-4 md:flex-row md:items-center md:justify-between md:rounded-[20px] md:px-8 md:py-5.5">
           <p className="text-base font-bold md:text-lg">
             Đăng nhập để tham gia khảo sát này.

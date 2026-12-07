@@ -11,7 +11,7 @@ import { AppModule } from './modules/app.module';
 import { validationExceptionFactory } from './utils/errors/validation-exception.factory';
 
 const setMiddleware = (app: NestExpressApplication) => {
-  app.set('trust proxy', 1);
+  if (env.trustProxy) app.set('trust proxy', 1);
 
   app.enableCors({ origin: env.feUrl, credentials: true });
   app.use(helmet());

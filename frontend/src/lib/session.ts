@@ -7,7 +7,7 @@ export type Role = "reader" | "publisher" | "editor" | "admin" | "moderator";
 
 export type Area = "admin" | "publisher" | "reader";
 
-// Mỗi role chỉ ở khu của mình
+// Khu của mỗi role (khu độc giả thì role nào cũng vào xem được, xem guardArea)
 const AREA_OF: Record<Role, Area> = {
   admin: "admin",
   moderator: "admin",
@@ -82,21 +82,36 @@ async function resolveRole(): Promise<Role | null> {
 }
 
 /**
- * Dùng trong `beforeLoad` của layout mỗi khu, chạy trước khi vẽ: sai khu thì về
- * trang chủ khu của mình; khu admin/publisher cần đăng nhập, chưa đăng nhập về /login.
+ * Dùng trong `beforeLoad` của layout mỗi khu, chạy trước khi vẽ. Khu độc giả là trang
+ * công khai: khách và mọi role đều vào được (quản trị/NXB chỉ xem, các trang tự ẩn nút
+ * viết); trang riêng của độc giả dùng guardReaderOnly. Khu admin/publisher: chưa đăng
+ * nhập về /login, sai khu về trang chủ khu của mình.
  */
 export async function guardArea(area: Area) {
   const role = await resolveRole();
 
-  if (!role) {
-    if (area !== "reader") {
-      throw redirect({ to: "/login" });
-    }
-
+  if (area === "reader") {
     return;
   }
 
+  if (!role) {
+    throw redirect({ to: "/login" });
+  }
+
   if (areaOf(role) !== area) {
+    throw redirect({ to: homeOf(role) });
+  }
+}
+
+// Trang riêng của độc giả (Thông tin của tôi…): khách về /login, role khác về khu của mình
+export function guardReaderOnly() {
+  const role = getRole();
+
+  if (role === null) {
+    throw redirect({ to: "/login" });
+  }
+
+  if (role !== "reader") {
     throw redirect({ to: homeOf(role) });
   }
 }

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar";
+import { ReportButton } from "@/components/reader/report-button";
 import { BookCover } from "@/components/reader/book-card";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
@@ -150,6 +151,14 @@ function ReaderProfilePage() {
             </p>
           )}
         </div>
+        {getUserId() !== id && (
+          <ReportButton
+            targetType="users"
+            targetId={id}
+            targetName={profile.name}
+            className="md:self-center"
+          />
+        )}
       </section>
 
       {/* key: đổi người hoặc tải lại thì danh sách bắt đầu từ đầu */}

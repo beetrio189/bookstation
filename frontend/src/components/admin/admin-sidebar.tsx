@@ -1,4 +1,11 @@
-import { Building2, Package, ShieldCheck, Tags } from "lucide-react";
+import {
+  Building2,
+  Flag,
+  Package,
+  ShieldCheck,
+  Tags,
+  Users,
+} from "lucide-react";
 import {
   AreaMobileNav,
   AreaSidebar,
@@ -12,6 +19,8 @@ const NAV: (AreaNavItem & {
 })[] = [
   { to: "/admin/publishers", label: "Nhà xuất bản", icon: Building2 },
   { to: "/admin/moderators", label: "Kiểm duyệt viên", icon: ShieldCheck },
+  { to: "/admin/readers", label: "Độc giả", icon: Users },
+  { to: "/admin/reports", label: "Khiếu nại", icon: Flag },
   {
     to: "/admin/plans",
     label: "Gói hội viên",

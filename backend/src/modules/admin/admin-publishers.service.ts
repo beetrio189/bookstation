@@ -16,7 +16,6 @@ import { ERRORS } from '../../utils/errors/errors';
 import { escapeLike } from '../../utils/escape-like';
 import { nextFreeSlug, slugify } from '../../utils/slug';
 import { RefreshToken } from '../auth/entities/refresh-token.entity';
-import { MailJob, PublisherStatusMailJob } from '../mail/mail-queue.constants';
 import { MailQueueService } from '../mail/mail-queue.service';
 import { Editor } from '../publishers/entities/editor.entity';
 import { Publisher } from '../publishers/entities/publisher.entity';
@@ -399,7 +398,16 @@ export class AdminPublishersService {
       return target;
     });
 
-    await this.enqueueStatusEmail(MailJob.PUBLISHER_LOCKED, target, note);
+    try {
+      await this.mailQueueService.enqueuePublisherLockedEmail(
+        target.userId,
+        target.email,
+        target.publisherName,
+        note,
+      );
+    } catch (error) {
+      this.logger.error(error);
+    }
 
     return {};
   }
@@ -432,7 +440,16 @@ export class AdminPublishersService {
       return target;
     });
 
-    await this.enqueueStatusEmail(MailJob.PUBLISHER_UNLOCKED, target, note);
+    try {
+      await this.mailQueueService.enqueuePublisherUnlockedEmail(
+        target.userId,
+        target.email,
+        target.publisherName,
+        note,
+      );
+    } catch (error) {
+      this.logger.error(error);
+    }
 
     return {};
   }
@@ -469,7 +486,16 @@ export class AdminPublishersService {
       return target;
     });
 
-    await this.enqueueStatusEmail(MailJob.PUBLISHER_SUSPENDED, target, note);
+    try {
+      await this.mailQueueService.enqueuePublisherSuspendedEmail(
+        target.userId,
+        target.email,
+        target.publisherName,
+        note,
+      );
+    } catch (error) {
+      this.logger.error(error);
+    }
 
     return {};
   }
@@ -503,7 +529,16 @@ export class AdminPublishersService {
       return target;
     });
 
-    await this.enqueueStatusEmail(MailJob.PUBLISHER_UNSUSPENDED, target, note);
+    try {
+      await this.mailQueueService.enqueuePublisherUnsuspendedEmail(
+        target.userId,
+        target.email,
+        target.publisherName,
+        note,
+      );
+    } catch (error) {
+      this.logger.error(error);
+    }
 
     return {};
   }
@@ -650,23 +685,6 @@ export class AdminPublishersService {
         email,
         'publisher',
       );
-    } catch (error) {
-      this.logger.error(error);
-    }
-  }
-
-  private async enqueueStatusEmail(
-    job: PublisherStatusMailJob,
-    { userId, email, publisherName }: LockedPublisher,
-    reason: string,
-  ): Promise<void> {
-    try {
-      await this.mailQueueService.enqueuePublisherStatusEmail(job, {
-        userId,
-        email,
-        publisherName,
-        reason,
-      });
     } catch (error) {
       this.logger.error(error);
     }

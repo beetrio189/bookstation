@@ -16,9 +16,7 @@ export class SearchPrefixIndex1795320000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      `DROP INDEX "publishers_search_text_pattern_idx"`,
-    );
+    await queryRunner.query(`DROP INDEX "publishers_search_text_pattern_idx"`);
     await queryRunner.query(`DROP INDEX "books_search_text_pattern_idx"`);
   }
 }

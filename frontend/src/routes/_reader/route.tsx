@@ -3,7 +3,7 @@ import { Logo } from "@/components/logo";
 import { ReaderHeader } from "@/components/reader/reader-header";
 import { guardArea } from "@/lib/session";
 
-// Khu độc giả: khách cũng vào được; role khác về khu của mình
+// Khu độc giả (trang công khai): khách và mọi role vào được; quản trị/NXB chỉ xem
 export const Route = createFileRoute("/_reader")({
   beforeLoad: () => guardArea("reader"),
   component: ReaderLayout,

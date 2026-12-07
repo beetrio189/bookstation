@@ -210,6 +210,16 @@ export const ERRORS = {
     message: 'Đường dẫn nhà xuất bản vừa bị trùng, hãy thử lưu lại',
   },
 
+  READER_ALREADY_LOCKED: {
+    code: 3016,
+    status: HttpStatus.CONFLICT,
+    message: 'Tài khoản độc giả này đang bị khóa',
+  },
+  READER_NOT_LOCKED: {
+    code: 3017,
+    status: HttpStatus.CONFLICT,
+    message: 'Tài khoản độc giả này không bị khóa',
+  },
   // startsAt trễ hơn 5 phút so với giờ server (trễ ít hơn thì tính là bắt đầu ngay)
   SUBSCRIPTION_START_IN_PAST: {
     code: 4000,
@@ -351,5 +361,22 @@ export const ERRORS = {
     code: 6008,
     status: HttpStatus.CONFLICT,
     message: 'Khảo sát vừa được cập nhật, hãy kiểm tra lại câu trả lời',
+  },
+  // Báo cáo chính mình hoặc đánh giá của mình
+  REPORT_SELF: {
+    code: 7000,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Bạn không thể báo cáo chính mình',
+  },
+  // Đủ 20 khiếu nại trong 24 giờ qua
+  REPORT_DAILY_LIMIT: {
+    code: 7001,
+    status: HttpStatus.CONFLICT,
+    message: 'Bạn đã gửi 20 báo cáo trong 24 giờ qua, hãy thử lại sau',
+  },
+  REPORT_ALREADY_CLOSED: {
+    code: 7002,
+    status: HttpStatus.CONFLICT,
+    message: 'Khiếu nại này đã được đóng',
   },
 } as const satisfies Record<string, ErrorDefinition>;

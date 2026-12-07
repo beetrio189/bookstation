@@ -17,6 +17,8 @@ const envSchema = z
     GOOGLE_CLIENT_SECRET: z.string().min(1),
     GOOGLE_REDIRECT_URI: z.url().optional(),
     PWNED_PASSWORD_THRESHOLD: z.coerce.number().int().min(0).default(10),
+    // Chỉ bật khi API đứng sau reverse proxy, không thì client tự ghi X-Forwarded-For để giả IP
+    TRUST_PROXY: z.stringbool().default(false),
     CLOUDINARY_CLOUD_NAME: z.string().min(1),
     CLOUDINARY_API_KEY: z.string().min(1),
     CLOUDINARY_API_SECRET: z.string().min(1),
@@ -69,6 +71,7 @@ export const env = {
   googleClientId: parsed.data.GOOGLE_CLIENT_ID,
   googleClientSecret: parsed.data.GOOGLE_CLIENT_SECRET,
   pwnedPasswordThreshold: parsed.data.PWNED_PASSWORD_THRESHOLD,
+  trustProxy: parsed.data.TRUST_PROXY,
   cloudinaryCloudName: parsed.data.CLOUDINARY_CLOUD_NAME,
   cloudinaryApiKey: parsed.data.CLOUDINARY_API_KEY,
   cloudinaryApiSecret: parsed.data.CLOUDINARY_API_SECRET,

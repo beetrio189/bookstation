@@ -27,7 +27,13 @@ const NAV: (AreaNavItem & {
   },
   { to: "/publisher/editors", label: "Biên tập viên", icon: Users },
   { to: "/publisher/surveys", label: "Khảo sát", icon: ClipboardList },
-  { to: "/publisher/complaints", label: "Khiếu nại", icon: Flag },
+  // Chỉ biên tập viên xử lý khiếu nại sách
+  {
+    to: "/publisher/reports",
+    label: "Khiếu nại",
+    icon: Flag,
+    editorOnly: true,
+  },
   {
     to: "/publisher/subscription",
     label: "Gói hội viên",

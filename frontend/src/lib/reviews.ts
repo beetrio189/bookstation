@@ -62,6 +62,14 @@ export async function fetchBookReviews(
   return { reviews: reviews ?? [], next };
 }
 
+// Một đánh giá ghim lên đầu trang sách (link ?review= từ khu quản trị), kể cả đánh
+// giá chỉ có sao. Không còn hoặc thuộc sách khác → ApiError 404
+export const fetchBookReview = (bookId: string, id: string) =>
+  api<PinnedReview>(`/books/${bookId}/reviews/${encodeURIComponent(id)}`);
+
+// Một đánh giá bất kỳ (ghim): có thể chỉ có sao
+export type PinnedReview = Omit<BookReview, "comment"> & { comment?: string };
+
 // Đánh giá của độc giả đang đăng nhập; chưa đánh giá thì BE trả {} → null
 export async function fetchMyReview(bookId: string): Promise<MyReview | null> {
   const review = await api<Partial<MyReview>>(`/books/${bookId}/reviews/me`, {

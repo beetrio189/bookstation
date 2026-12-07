@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BookCover, RatingLine } from "@/components/reader/book-card";
+import { ReportButton } from "@/components/reader/report-button";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import {
@@ -11,9 +12,24 @@ import {
 } from "@/lib/books";
 import { type BookDetail, fetchBookDetail } from "@/lib/reader";
 import { getRole } from "@/lib/session";
-import { ReviewSection, StarPicker, useMyReview } from "./-book-reviews";
+import {
+  type BookViewer,
+  ReviewSection,
+  StarPicker,
+  useMyReview,
+} from "./-book-reviews";
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const Route = createFileRoute("/_reader/books/$slug")({
+  // review: id đánh giá cần ghim lên đầu (link từ khu quản trị); sai dạng thì bỏ
+  validateSearch: (search: Record<string, unknown>): { review?: string } => ({
+    review:
+      typeof search.review === "string" && UUID_PATTERN.test(search.review)
+        ? search.review
+        : undefined,
+  }),
   component: BookDetailPage,
 });
 
@@ -131,9 +147,13 @@ function BookDetailView({ book }: { book: BookDetail }) {
   });
   const reviewBoxRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  // Khu độc giả chỉ có khách và độc giả (role khác bị đưa về khu của mình)
-  const isGuest = getRole() === null;
-  const my = useMyReview(book.id, !isGuest, setRating);
+  const { review: pinnedReviewId } = Route.useSearch();
+  // Quản trị viên, KDV, NXB, BTV vào khu độc giả chỉ để xem: không chấm điểm, không viết
+  const role = getRole();
+  const viewer: BookViewer =
+    role === null ? "guest" : role === "reader" ? "reader" : "staff";
+  const isGuest = viewer === "guest";
+  const my = useMyReview(book.id, viewer === "reader", setRating);
 
   // Sao dưới bìa: khách thì đi đăng nhập; độc giả thì gửi luôn (hoặc chọn sao trong ô
   // đang soạn dở rồi cuộn tới ô)
@@ -167,23 +187,33 @@ function BookDetailView({ book }: { book: BookDetail }) {
         {/* Cột trái: trôi theo khi cuộn (desktop), dưới header */}
         <aside className="flex flex-col items-center gap-3.5 md:sticky md:top-30 md:w-75 md:shrink-0 md:gap-7">
           <BookCover book={book} className="w-50 md:w-75" />
-          <div className="flex flex-col items-center gap-1 md:gap-2">
-            <StarPicker
-              value={my.coverRating}
-              onChange={rateFromCover}
-              disabled={my.isSaving}
-              className="size-8 md:size-9.5"
-            />
-            <p className="text-[15px] font-medium text-foreground/80 md:text-lg">
-              Chấm điểm sách này
-            </p>
-          </div>
+          {viewer !== "staff" && (
+            <div className="flex flex-col items-center gap-1 md:gap-2">
+              <StarPicker
+                value={my.coverRating}
+                onChange={rateFromCover}
+                disabled={my.isSaving}
+                className="size-8 md:size-9.5"
+              />
+              <p className="text-[15px] font-medium text-foreground/80 md:text-lg">
+                Chấm điểm sách này
+              </p>
+            </div>
+          )}
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col gap-2.5 md:gap-4">
-          <h1 className="text-[26px] leading-tight font-bold wrap-anywhere md:text-5xl">
-            {book.title}
-          </h1>
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="min-w-0 text-[26px] leading-tight font-bold wrap-anywhere md:text-5xl">
+              {book.title}
+            </h1>
+            <ReportButton
+              targetType="books"
+              targetId={book.id}
+              targetName={book.title}
+              className="mt-0.5 md:mt-2"
+            />
+          </div>
           <ContributorLine book={book} />
           <RatingLine
             ratingAvg={rating.ratingAvg}
@@ -230,8 +260,27 @@ function BookDetailView({ book }: { book: BookDetail }) {
           <ReviewSection
             ref={reviewBoxRef}
             bookId={book.id}
-            isGuest={isGuest}
+            bookTitle={book.title}
+            viewer={viewer}
             my={my}
+            pinnedReviewId={pinnedReviewId}
+            onPinnedDeleted={() => {
+              // Bỏ ?review= (tải lại trang không báo "không còn") và lấy điểm sách mới
+              void navigate({
+                to: "/books/$slug",
+                params: { slug: book.slug },
+                replace: true,
+              });
+              fetchBookDetail(book.slug)
+                .then((fresh) =>
+                  setRating({
+                    ratingAvg: fresh.ratingAvg,
+                    ratingCount: fresh.ratingCount,
+                    ratingScore: fresh.ratingScore,
+                  }),
+                )
+                .catch(() => undefined);
+            }}
           />
         </div>
       </div>

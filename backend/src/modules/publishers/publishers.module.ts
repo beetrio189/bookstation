@@ -9,6 +9,8 @@ import { PublisherEditorsController } from './publisher-editors.controller';
 import { PublisherEditorsService } from './publisher-editors.service';
 import { PublisherProfileController } from './publisher-profile.controller';
 import { PublisherProfileService } from './publisher-profile.service';
+import { PublisherReportsController } from './publisher-reports.controller';
+import { PublisherReportsService } from './publisher-reports.service';
 import { PublisherSubscriptionController } from './publisher-subscription.controller';
 import { PublisherSubscriptionService } from './publisher-subscription.service';
 import { PublisherSurveysController } from './publisher-surveys.controller';
@@ -27,6 +29,7 @@ import { PublishersService } from './publishers.service';
     PublisherBooksController,
     PublisherSurveysController,
     PublisherProfileController,
+    PublisherReportsController,
   ],
   providers: [
     PublisherFeaturedService,
@@ -36,6 +39,7 @@ import { PublishersService } from './publishers.service';
     PublisherSurveysService,
     PublisherProfileService,
     PublishersService,
+    PublisherReportsService,
   ],
 })
 export class PublishersModule {}
