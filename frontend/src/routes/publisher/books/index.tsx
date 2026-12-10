@@ -10,7 +10,8 @@ export interface BooksSearch {
   genres?: string;
 }
 
-const GENRE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const GENRE_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Giữ id hợp lệ, không trùng, tối đa 10; "none" chỉ đứng một mình
 const readGenres = (value: unknown) => {
@@ -31,7 +32,7 @@ const readGenres = (value: unknown) => {
   return valid.length > 0 ? valid.join(",") : undefined;
 };
 
-// Chỉ biên tập viên; trang, từ khóa, thể loại nằm trên URL
+// Biên tập viên quản lý, chủ NXB chỉ xem; trang, từ khóa, thể loại nằm trên URL
 export const Route = createFileRoute("/publisher/books/")({
   validateSearch: (search: Record<string, unknown>): BooksSearch => {
     const page = Number(search.page);

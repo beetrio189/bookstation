@@ -29,14 +29,27 @@ export class JwtAuthGuard implements CanActivate {
       context.getClass(),
     ]);
 
-    if (isPublic) {
-      return true;
-    }
-
     const request = context
       .switchToHttp()
       .getRequest<Request & { user?: AuthUser }>();
     const token = extractBearerToken(request);
+
+    if (isPublic) {
+      if (token) {
+        try {
+          const payload = await this.jwtService.verifyAsync<JwtPayload>(token);
+          const status = await this.usersService.findStatus(payload.sub);
+
+          if (status && status !== UserStatus.LOCKED) {
+            request.user = { id: payload.sub, role: payload.role };
+          }
+        } catch {
+
+        }
+      }
+
+      return true;
+    }
 
     if (!token) {
       throw new AppException(ERRORS.UNAUTHENTICATED);

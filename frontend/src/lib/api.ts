@@ -29,8 +29,9 @@ export class ApiError extends Error {
 interface ApiOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
-  // Gắn access token đang có; gặp 401 thì refresh một lần rồi gọi lại
-  auth?: boolean;
+  // true: gắn access token đang có; gặp 401 thì refresh một lần rồi gọi lại.
+  // "optional": route công khai, chỉ gắn token nếu đang có (BE nhận ra người xem), không refresh
+  auth?: boolean | "optional";
   // Không hiện toast lỗi hệ thống (gọi ngầm, người dùng không bấm gì)
   silent?: boolean;
 }
@@ -143,7 +144,7 @@ export async function api<T = Record<string, never>>(
   path: string,
   options: ApiOptions = {},
 ): Promise<T> {
-  if (options.auth && !getAccessToken()) {
+  if (options.auth === true && !getAccessToken()) {
     await refreshSession();
   }
 
@@ -151,7 +152,7 @@ export async function api<T = Record<string, never>>(
     return await request<T>(path, options);
   } catch (error) {
     const isExpired =
-      options.auth &&
+      options.auth === true &&
       error instanceof ApiError &&
       error.code === UNAUTHENTICATED_CODE;
 

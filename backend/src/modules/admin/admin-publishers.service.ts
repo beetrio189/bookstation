@@ -7,6 +7,7 @@ import {
   violatedConstraint,
 } from '../../utils/database-errors';
 import { IdentityProvider } from '../../utils/enums/identity-provider.enum';
+import { PageViewTargetType } from '../../utils/enums/page-view-target-type.enum';
 import { RoleCode } from '../../utils/enums/role-code.enum';
 import { PublisherStatus } from '../../utils/enums/publisher-status.enum';
 import { SystemActionType } from '../../utils/enums/system-action-type.enum';
@@ -26,6 +27,7 @@ import {
 } from '../subscriptions/entities/plan.entity';
 import { durationMonthsSql } from '../subscriptions/plan-query';
 import { ACTIVE_PERIOD } from '../subscriptions/plan-subscribers';
+import { PageView } from '../page-views/entities/page-view.entity';
 import { Provider } from '../users/entities/provider.entity';
 import { User } from '../users/entities/user.entity';
 import { CreatePublisherDto } from './dto/create-publisher.dto';
@@ -547,6 +549,8 @@ export class AdminPublishersService {
    * Xóa hẳn NXB: xóa user của NXB và mọi biên tập viên, khóa ngoại CASCADE xóa
    * tiếp hồ sơ NXB, biên tập viên, sách (kèm thể loại, đánh giá), khảo sát
    * (kèm câu trả lời), lịch sử gói, đăng nhập, refresh token. Chỉ admin.
+   * Lượt xem (page_views, không khóa ngoại) của NXB và sách của NXB xóa trước khi
+   * xóa user, lúc còn lấy được danh sách sách.
    */
   async remove(
     actorId: string,
@@ -563,6 +567,21 @@ export class AdminPublishersService {
         targetName: target.publisherName,
         note,
       });
+      await manager.delete(PageView, {
+        targetType: PageViewTargetType.PUBLISHERS,
+        targetId: id,
+      });
+      await manager
+        .createQueryBuilder()
+        .delete()
+        .from(PageView)
+        .where('target_type = :type', { type: PageViewTargetType.BOOKS })
+        .andWhere(
+          'target_id IN (SELECT b.id FROM books b WHERE b.publisher_id = :id)',
+          { id },
+        )
+        .execute();
+
       await manager.delete(User, { id: In(userIds) });
     });
 

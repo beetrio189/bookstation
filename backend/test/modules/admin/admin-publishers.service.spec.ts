@@ -4,12 +4,14 @@ import { In, QueryFailedError, Repository } from 'typeorm';
 import { AdminPublishersService } from '../../../src/modules/admin/admin-publishers.service';
 import { RefreshToken } from '../../../src/modules/auth/entities/refresh-token.entity';
 import { MailQueueService } from '../../../src/modules/mail/mail-queue.service';
+import { PageView } from '../../../src/modules/page-views/entities/page-view.entity';
 import { Publisher } from '../../../src/modules/publishers/entities/publisher.entity';
 import { SystemLog } from '../../../src/modules/system-logs/entities/system-log.entity';
 import { Plan } from '../../../src/modules/subscriptions/entities/plan.entity';
 import { Provider } from '../../../src/modules/users/entities/provider.entity';
 import { User } from '../../../src/modules/users/entities/user.entity';
 import { IdentityProvider } from '../../../src/utils/enums/identity-provider.enum';
+import { PageViewTargetType } from '../../../src/utils/enums/page-view-target-type.enum';
 import { RoleCode } from '../../../src/utils/enums/role-code.enum';
 import { PublisherStatus } from '../../../src/utils/enums/publisher-status.enum';
 import { SystemActionType } from '../../../src/utils/enums/system-action-type.enum';
@@ -43,6 +45,7 @@ describe('AdminPublishersService', () => {
     getRawOne: jest.fn(),
     getRawMany: jest.fn(),
     getCount: jest.fn(),
+    execute: jest.fn(),
   } as Record<string, jest.Mock>;
   for (const method of [
     'leftJoin',
@@ -56,6 +59,9 @@ describe('AdminPublishersService', () => {
     'limit',
     'setLock',
     'clone',
+    'delete',
+    'from',
+    'andWhere',
   ]) {
     queryBuilder[method] = jest.fn(() => queryBuilder);
   }
@@ -594,6 +600,33 @@ describe('AdminPublishersService', () => {
       });
       expect(manager.insert.mock.invocationCallOrder[0]).toBeLessThan(
         manager.delete.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('deletes the page views of the publisher and its books before the accounts', async () => {
+      manager.find.mockResolvedValue([]);
+
+      await service.remove(ACTOR_ID, 'publisher-1', 'x');
+
+      expect(manager.delete).toHaveBeenCalledWith(PageView, {
+        targetType: PageViewTargetType.PUBLISHERS,
+        targetId: 'publisher-1',
+      });
+      expect(queryBuilder.from).toHaveBeenCalledWith(PageView);
+      expect(queryBuilder.where).toHaveBeenCalledWith('target_type = :type', {
+        type: PageViewTargetType.BOOKS,
+      });
+      expect(queryBuilder.andWhere).toHaveBeenCalledWith(
+        'target_id IN (SELECT b.id FROM books b WHERE b.publisher_id = :id)',
+        { id: 'publisher-1' },
+      );
+
+      const deleteUsersCall = manager.delete.mock.calls.findIndex(
+        ([entity]) => entity === User,
+      );
+
+      expect(queryBuilder.execute.mock.invocationCallOrder[0]).toBeLessThan(
+        manager.delete.mock.invocationCallOrder[deleteUsersCall],
       );
     });
 

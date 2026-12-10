@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Building2,
+  ChartLine,
   ClipboardList,
   Flag,
   Package,
@@ -19,12 +20,8 @@ const NAV: (AreaNavItem & {
   // Chỉ biên tập viên thấy (chủ NXB không quản lý sách)
   editorOnly?: boolean;
 })[] = [
-  {
-    to: "/publisher/books",
-    label: "Sách",
-    icon: BookOpen,
-    editorOnly: true,
-  },
+  // Chủ NXB chỉ xem danh sách để vào thống kê từng sách
+  { to: "/publisher/books", label: "Sách", icon: BookOpen },
   { to: "/publisher/editors", label: "Biên tập viên", icon: Users },
   { to: "/publisher/surveys", label: "Khảo sát", icon: ClipboardList },
   // Chỉ biên tập viên xử lý khiếu nại sách
@@ -38,6 +35,12 @@ const NAV: (AreaNavItem & {
     to: "/publisher/subscription",
     label: "Gói hội viên",
     icon: Package,
+    ownerOnly: true,
+  },
+  {
+    to: "/publisher/stats",
+    label: "Thống kê",
+    icon: ChartLine,
     ownerOnly: true,
   },
   // Chỉ biên tập viên sửa trang NXB; chủ NXB xem ở trang công khai
@@ -55,9 +58,7 @@ function navProps() {
   return {
     home: "/publisher" as const,
     label: "NHÀ XUẤT BẢN",
-    items: NAV.filter((item) =>
-      isOwner ? !item.editorOnly : !item.ownerOnly,
-    ),
+    items: NAV.filter((item) => (isOwner ? !item.editorOnly : !item.ownerOnly)),
   };
 }
 

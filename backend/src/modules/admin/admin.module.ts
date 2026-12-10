@@ -23,6 +23,8 @@ import { AdminPublishersService } from './admin-publishers.service';
 import { AdminReadersController } from './admin-readers.controller';
 import { AdminReadersService } from './admin-readers.service';
 import { AdminReportsController } from './admin-reports.controller';
+import { AdminStatsController } from './admin-stats.controller';
+import { AdminStatsService } from './admin-stats.service';
 import { AdminReportsService } from './admin-reports.service';
 import { AdminReviewsController } from './admin-reviews.controller';
 import { AdminReviewsService } from './admin-reviews.service';
@@ -55,6 +57,7 @@ import { AdminSubscriptionsService } from './admin-subscriptions.service';
     AdminReadersController,
     AdminReviewsController,
     AdminReportsController,
+    AdminStatsController,
   ],
   providers: [
     AdminModeratorsService,
@@ -65,6 +68,7 @@ import { AdminSubscriptionsService } from './admin-subscriptions.service';
     AdminReadersService,
     AdminReviewsService,
     AdminReportsService,
+    AdminStatsService,
   ],
 })
 export class AdminModule {}

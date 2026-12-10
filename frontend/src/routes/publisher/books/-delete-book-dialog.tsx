@@ -10,7 +10,10 @@ export function DeleteBookDialog({
   onDone,
   onGone,
 }: {
-  book: Pick<PublisherBookItem, "id" | "title" | "coverPublicId" | "ratingCount">;
+  book: Pick<
+    PublisherBookItem,
+    "id" | "title" | "coverPublicId" | "ratingCount"
+  >;
   onClose: () => void;
   onDone: () => void;
   onGone: () => void;

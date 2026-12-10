@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { isUniqueViolation } from '../../utils/database-errors';
 import { BookStatus } from '../../utils/enums/book-status.enum';
+import { RoleCode } from '../../utils/enums/role-code.enum';
+import { PageViewTargetType } from '../../utils/enums/page-view-target-type.enum';
 import { SystemActionType } from '../../utils/enums/system-action-type.enum';
 import { AppException } from '../../utils/errors/app.exception';
 import { ERRORS } from '../../utils/errors/errors';
@@ -21,6 +23,7 @@ import { CoverQueueService } from '../cover/cover-queue.service';
 import { Book, type Contributor } from '../books/entities/book.entity';
 import { Genre } from '../genres/entities/genre.entity';
 import { REDIS_CLIENT } from '../redis/redis.module';
+import { PageView } from '../page-views/entities/page-view.entity';
 import { currentLimits } from '../subscriptions/current-limits';
 import { BookDto } from './dto/book.dto';
 import {
@@ -96,7 +99,14 @@ export class PublisherBooksService {
       );
     }
 
-    const query = this.selectBooks(await this.publisherIdOf(user));
+    // Chủ NXB cũng xem danh sách (vào thống kê từng sách), còn lại chỉ biên tập viên
+    const query = this.selectBooks(
+      await findPublisherId(
+        this.dataSource.manager,
+        user.id,
+        user.role === RoleCode.PUBLISHER,
+      ),
+    );
 
     if (params.genres[0] === UNCATEGORIZED) {
       query.andWhere(
@@ -327,6 +337,10 @@ export class PublisherBooksService {
       const book = await this.lockBook(manager, id, publisherId);
 
       await manager.delete(Book, { id });
+      await manager.delete(PageView, {
+        targetType: PageViewTargetType.BOOKS,
+        targetId: id,
+      });
 
       if (book.ratingCount > 0) {
         await manager.update(

@@ -19,7 +19,12 @@ function EditBookPage() {
       .then(setBook)
       .catch((cause: unknown) => {
         // 404, hoặc 400 khi id không phải uuid
-        if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500 && cause.status !== 429) {
+        if (
+          cause instanceof ApiError &&
+          cause.status >= 400 &&
+          cause.status < 500 &&
+          cause.status !== 429
+        ) {
           setBook(null);
         }
       });

@@ -1,5 +1,6 @@
 import {
   Building2,
+  ChartLine,
   Flag,
   Package,
   ShieldCheck,
@@ -16,6 +17,8 @@ import { getRole } from "@/lib/session";
 const NAV: (AreaNavItem & {
   // Chỉ KDV thấy (admin chỉ quản lý tài khoản)
   moderatorOnly?: boolean;
+  // Chỉ admin thấy
+  adminOnly?: boolean;
 })[] = [
   { to: "/admin/publishers", label: "Nhà xuất bản", icon: Building2 },
   { to: "/admin/moderators", label: "Kiểm duyệt viên", icon: ShieldCheck },
@@ -28,6 +31,7 @@ const NAV: (AreaNavItem & {
     moderatorOnly: true,
   },
   { to: "/admin/genres", label: "Thể loại", icon: Tags, moderatorOnly: true },
+  { to: "/admin/stats", label: "Thống kê", icon: ChartLine, adminOnly: true },
 ];
 
 function navProps() {
@@ -36,7 +40,9 @@ function navProps() {
   return {
     home: "/admin" as const,
     label: "QUẢN TRỊ",
-    items: NAV.filter((item) => isModerator || !item.moderatorOnly),
+    items: NAV.filter((item) =>
+      isModerator ? !item.adminOnly : !item.moderatorOnly,
+    ),
   };
 }
 

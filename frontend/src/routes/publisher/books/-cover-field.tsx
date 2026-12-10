@@ -118,7 +118,10 @@ export function CoverField({
               type="button"
               disabled={isUploading}
               onClick={() => inputRef.current?.click()}
-              className={cn(SMALL_BUTTON, "border-foreground hover:bg-foreground/5")}
+              className={cn(
+                SMALL_BUTTON,
+                "border-foreground hover:bg-foreground/5",
+              )}
             >
               Đổi ảnh
             </button>
@@ -139,7 +142,10 @@ export function CoverField({
             type="button"
             disabled={isUploading}
             onClick={() => inputRef.current?.click()}
-            className={cn(SMALL_BUTTON, "border-foreground hover:bg-foreground/5")}
+            className={cn(
+              SMALL_BUTTON,
+              "border-foreground hover:bg-foreground/5",
+            )}
           >
             <Upload className="size-4.5" strokeWidth={2.5} />
             Tải ảnh lên

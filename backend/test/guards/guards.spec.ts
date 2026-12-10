@@ -106,8 +106,41 @@ describe('JwtAuthGuard + RolesGuard', () => {
       .expect({ data: { loggedIn: false } });
   });
 
-  it('skips token checks on a @Public() route even with a bad token', async () => {
-    await get('/test/public', 'garbage').expect(200);
+  it('treats a bad token on a @Public() route as a guest', async () => {
+    await get('/test/public', 'garbage')
+      .expect(200)
+      .expect({ data: { loggedIn: false } });
+  });
+
+  it('attaches the user on a @Public() route when the token is valid', async () => {
+    await get('/test/public', jwt.sign(READER))
+      .expect(200)
+      .expect({ data: { loggedIn: true } });
+  });
+
+  it.each([
+    ['locked', UserStatus.LOCKED],
+    ['missing', null],
+  ])(
+    'treats a %s account on a @Public() route as a guest',
+    async (_case, status) => {
+      usersService.findStatus.mockResolvedValue(status);
+
+      await get('/test/public', jwt.sign(READER))
+        .expect(200)
+        .expect({ data: { loggedIn: false } });
+    },
+  );
+
+  it('treats an expired token on a @Public() route as a guest', async () => {
+    const expired = jwt.sign({
+      ...READER,
+      exp: Math.floor(Date.now() / 1000) - 10,
+    });
+
+    await get('/test/public', expired)
+      .expect(200)
+      .expect({ data: { loggedIn: false } });
   });
 
   it.each([

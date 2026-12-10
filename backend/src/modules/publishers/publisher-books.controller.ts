@@ -26,7 +26,9 @@ import { PublisherBooksService } from './publisher-books.service';
 export class PublisherBooksController {
   constructor(private readonly publisherBooksService: PublisherBooksService) {}
 
+  // Chủ NXB cũng xem danh sách (bấm sách mở thống kê); các API khác chỉ biên tập viên
   @Get()
+  @Roles(RoleCode.EDITOR, RoleCode.PUBLISHER)
   @Header('Cache-Control', 'no-store')
   list(@CurrentUser() user: AuthUser, @Query() query: ListPublisherBooksQuery) {
     return this.publisherBooksService.list(user, query);

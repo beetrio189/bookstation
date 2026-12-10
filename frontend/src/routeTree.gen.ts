@@ -46,12 +46,14 @@ import { Route as AdminPlansIndexRouteImport } from './routes/admin/plans/index'
 import { Route as AdminPublishersIndexRouteImport } from './routes/admin/publishers/index'
 import { Route as AdminReadersIndexRouteImport } from './routes/admin/readers/index'
 import { Route as AdminReportsIndexRouteImport } from './routes/admin/reports/index'
+import { Route as AdminStatsIndexRouteImport } from './routes/admin/stats/index'
 import { Route as PublisherBooksIndexRouteImport } from './routes/publisher/books/index'
 import { Route as PublisherBooksNewRouteImport } from './routes/publisher/books/new'
 import { Route as PublisherEditorsIndexRouteImport } from './routes/publisher/editors/index'
 import { Route as PublisherEditorsEditorIdRouteImport } from './routes/publisher/editors/$editorId'
 import { Route as PublisherProfileIndexRouteImport } from './routes/publisher/profile/index'
 import { Route as PublisherReportsIndexRouteImport } from './routes/publisher/reports/index'
+import { Route as PublisherStatsIndexRouteImport } from './routes/publisher/stats/index'
 import { Route as PublisherSubscriptionIndexRouteImport } from './routes/publisher/subscription/index'
 import { Route as PublisherSurveysIndexRouteImport } from './routes/publisher/surveys/index'
 import { Route as PublisherSurveysNewRouteImport } from './routes/publisher/surveys/new'
@@ -63,6 +65,7 @@ import { Route as AdminReportsIdIndexRouteImport } from './routes/admin/reports/
 import { Route as OauthGoogleCallbackIndexRouteImport } from './routes/oauth/google/callback/index'
 import { Route as PublisherBooksBookIdEditRouteImport } from './routes/publisher/books/$bookId/edit'
 import { Route as PublisherReportsIdIndexRouteImport } from './routes/publisher/reports/$id/index'
+import { Route as PublisherStatsBooksBookIdRouteImport } from './routes/publisher/stats/books/$bookId'
 import { Route as PublisherSurveysSurveyIdIndexRouteImport } from './routes/publisher/surveys/$surveyId/index'
 import { Route as PublisherSurveysSurveyIdEditRouteImport } from './routes/publisher/surveys/$surveyId/edit'
 import { Route as AdminPublishersIdEditorsIndexRouteImport } from './routes/admin/publishers/$id/editors/index'
@@ -252,6 +255,11 @@ const AdminReportsIndexRoute = AdminReportsIndexRouteImport.update({
   path: '/reports/',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminStatsIndexRoute = AdminStatsIndexRouteImport.update({
+  id: '/stats/',
+  path: '/stats/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const PublisherBooksIndexRoute = PublisherBooksIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -282,6 +290,11 @@ const PublisherReportsIndexRoute = PublisherReportsIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => PublisherReportsRouteRoute,
+} as any)
+const PublisherStatsIndexRoute = PublisherStatsIndexRouteImport.update({
+  id: '/stats/',
+  path: '/stats/',
+  getParentRoute: () => PublisherRouteRoute,
 } as any)
 const PublisherSubscriptionIndexRoute =
   PublisherSubscriptionIndexRouteImport.update({
@@ -343,6 +356,12 @@ const PublisherReportsIdIndexRoute = PublisherReportsIdIndexRouteImport.update({
   path: '/$id/',
   getParentRoute: () => PublisherReportsRouteRoute,
 } as any)
+const PublisherStatsBooksBookIdRoute =
+  PublisherStatsBooksBookIdRouteImport.update({
+    id: '/stats/books/$bookId',
+    path: '/stats/books/$bookId',
+    getParentRoute: () => PublisherRouteRoute,
+  } as any)
 const PublisherSurveysSurveyIdIndexRoute =
   PublisherSurveysSurveyIdIndexRouteImport.update({
     id: '/surveys/$surveyId/',
@@ -408,14 +427,17 @@ export interface FileRoutesByFullPath {
   '/admin/publishers/': typeof AdminPublishersIndexRoute
   '/admin/readers/': typeof AdminReadersIndexRoute
   '/admin/reports/': typeof AdminReportsIndexRoute
+  '/admin/stats/': typeof AdminStatsIndexRoute
   '/publisher/books/': typeof PublisherBooksIndexRoute
   '/publisher/editors/': typeof PublisherEditorsIndexRoute
   '/publisher/profile/': typeof PublisherProfileIndexRoute
   '/publisher/reports/': typeof PublisherReportsIndexRoute
+  '/publisher/stats/': typeof PublisherStatsIndexRoute
   '/publisher/subscription/': typeof PublisherSubscriptionIndexRoute
   '/publisher/surveys/': typeof PublisherSurveysIndexRoute
   '/surveys/$surveyId/sent': typeof ReaderSurveysSurveyIdSentRoute
   '/publisher/books/$bookId/edit': typeof PublisherBooksBookIdEditRoute
+  '/publisher/stats/books/$bookId': typeof PublisherStatsBooksBookIdRoute
   '/publisher/surveys/$surveyId/edit': typeof PublisherSurveysSurveyIdEditRoute
   '/surveys/$surveyId/': typeof ReaderSurveysSurveyIdIndexRoute
   '/admin/publishers/$id/': typeof AdminPublishersIdIndexRoute
@@ -462,14 +484,17 @@ export interface FileRoutesByTo {
   '/admin/publishers': typeof AdminPublishersIndexRoute
   '/admin/readers': typeof AdminReadersIndexRoute
   '/admin/reports': typeof AdminReportsIndexRoute
+  '/admin/stats': typeof AdminStatsIndexRoute
   '/publisher/books': typeof PublisherBooksIndexRoute
   '/publisher/editors': typeof PublisherEditorsIndexRoute
   '/publisher/profile': typeof PublisherProfileIndexRoute
   '/publisher/reports': typeof PublisherReportsIndexRoute
+  '/publisher/stats': typeof PublisherStatsIndexRoute
   '/publisher/subscription': typeof PublisherSubscriptionIndexRoute
   '/publisher/surveys': typeof PublisherSurveysIndexRoute
   '/surveys/$surveyId/sent': typeof ReaderSurveysSurveyIdSentRoute
   '/publisher/books/$bookId/edit': typeof PublisherBooksBookIdEditRoute
+  '/publisher/stats/books/$bookId': typeof PublisherStatsBooksBookIdRoute
   '/publisher/surveys/$surveyId/edit': typeof PublisherSurveysSurveyIdEditRoute
   '/surveys/$surveyId': typeof ReaderSurveysSurveyIdIndexRoute
   '/admin/publishers/$id': typeof AdminPublishersIdIndexRoute
@@ -523,14 +548,17 @@ export interface FileRoutesById {
   '/admin/publishers/': typeof AdminPublishersIndexRoute
   '/admin/readers/': typeof AdminReadersIndexRoute
   '/admin/reports/': typeof AdminReportsIndexRoute
+  '/admin/stats/': typeof AdminStatsIndexRoute
   '/publisher/books/': typeof PublisherBooksIndexRoute
   '/publisher/editors/': typeof PublisherEditorsIndexRoute
   '/publisher/profile/': typeof PublisherProfileIndexRoute
   '/publisher/reports/': typeof PublisherReportsIndexRoute
+  '/publisher/stats/': typeof PublisherStatsIndexRoute
   '/publisher/subscription/': typeof PublisherSubscriptionIndexRoute
   '/publisher/surveys/': typeof PublisherSurveysIndexRoute
   '/_reader/surveys/$surveyId/sent': typeof ReaderSurveysSurveyIdSentRoute
   '/publisher/books/$bookId/edit': typeof PublisherBooksBookIdEditRoute
+  '/publisher/stats/books/$bookId': typeof PublisherStatsBooksBookIdRoute
   '/publisher/surveys/$surveyId/edit': typeof PublisherSurveysSurveyIdEditRoute
   '/_reader/surveys/$surveyId/': typeof ReaderSurveysSurveyIdIndexRoute
   '/admin/publishers/$id/': typeof AdminPublishersIdIndexRoute
@@ -584,14 +612,17 @@ export interface FileRouteTypes {
     | '/admin/publishers/'
     | '/admin/readers/'
     | '/admin/reports/'
+    | '/admin/stats/'
     | '/publisher/books/'
     | '/publisher/editors/'
     | '/publisher/profile/'
     | '/publisher/reports/'
+    | '/publisher/stats/'
     | '/publisher/subscription/'
     | '/publisher/surveys/'
     | '/surveys/$surveyId/sent'
     | '/publisher/books/$bookId/edit'
+    | '/publisher/stats/books/$bookId'
     | '/publisher/surveys/$surveyId/edit'
     | '/surveys/$surveyId/'
     | '/admin/publishers/$id/'
@@ -638,14 +669,17 @@ export interface FileRouteTypes {
     | '/admin/publishers'
     | '/admin/readers'
     | '/admin/reports'
+    | '/admin/stats'
     | '/publisher/books'
     | '/publisher/editors'
     | '/publisher/profile'
     | '/publisher/reports'
+    | '/publisher/stats'
     | '/publisher/subscription'
     | '/publisher/surveys'
     | '/surveys/$surveyId/sent'
     | '/publisher/books/$bookId/edit'
+    | '/publisher/stats/books/$bookId'
     | '/publisher/surveys/$surveyId/edit'
     | '/surveys/$surveyId'
     | '/admin/publishers/$id'
@@ -698,14 +732,17 @@ export interface FileRouteTypes {
     | '/admin/publishers/'
     | '/admin/readers/'
     | '/admin/reports/'
+    | '/admin/stats/'
     | '/publisher/books/'
     | '/publisher/editors/'
     | '/publisher/profile/'
     | '/publisher/reports/'
+    | '/publisher/stats/'
     | '/publisher/subscription/'
     | '/publisher/surveys/'
     | '/_reader/surveys/$surveyId/sent'
     | '/publisher/books/$bookId/edit'
+    | '/publisher/stats/books/$bookId'
     | '/publisher/surveys/$surveyId/edit'
     | '/_reader/surveys/$surveyId/'
     | '/admin/publishers/$id/'
@@ -995,6 +1032,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminReportsIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/stats/': {
+      id: '/admin/stats/'
+      path: '/stats'
+      fullPath: '/admin/stats/'
+      preLoaderRoute: typeof AdminStatsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/publisher/books/': {
       id: '/publisher/books/'
       path: '/'
@@ -1036,6 +1080,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/publisher/reports/'
       preLoaderRoute: typeof PublisherReportsIndexRouteImport
       parentRoute: typeof PublisherReportsRouteRoute
+    }
+    '/publisher/stats/': {
+      id: '/publisher/stats/'
+      path: '/stats'
+      fullPath: '/publisher/stats/'
+      preLoaderRoute: typeof PublisherStatsIndexRouteImport
+      parentRoute: typeof PublisherRouteRoute
     }
     '/publisher/subscription/': {
       id: '/publisher/subscription/'
@@ -1114,6 +1165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublisherReportsIdIndexRouteImport
       parentRoute: typeof PublisherReportsRouteRoute
     }
+    '/publisher/stats/books/$bookId': {
+      id: '/publisher/stats/books/$bookId'
+      path: '/stats/books/$bookId'
+      fullPath: '/publisher/stats/books/$bookId'
+      preLoaderRoute: typeof PublisherStatsBooksBookIdRouteImport
+      parentRoute: typeof PublisherRouteRoute
+    }
     '/publisher/surveys/$surveyId/': {
       id: '/publisher/surveys/$surveyId/'
       path: '/surveys/$surveyId'
@@ -1191,6 +1249,7 @@ interface AdminRouteRouteChildren {
   AdminPublishersIndexRoute: typeof AdminPublishersIndexRoute
   AdminReadersIndexRoute: typeof AdminReadersIndexRoute
   AdminReportsIndexRoute: typeof AdminReportsIndexRoute
+  AdminStatsIndexRoute: typeof AdminStatsIndexRoute
   AdminPublishersIdIndexRoute: typeof AdminPublishersIdIndexRoute
   AdminReadersIdIndexRoute: typeof AdminReadersIdIndexRoute
   AdminReportsIdIndexRoute: typeof AdminReportsIdIndexRoute
@@ -1208,6 +1267,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminPublishersIndexRoute: AdminPublishersIndexRoute,
   AdminReadersIndexRoute: AdminReadersIndexRoute,
   AdminReportsIndexRoute: AdminReportsIndexRoute,
+  AdminStatsIndexRoute: AdminStatsIndexRoute,
   AdminPublishersIdIndexRoute: AdminPublishersIdIndexRoute,
   AdminReadersIdIndexRoute: AdminReadersIdIndexRoute,
   AdminReportsIdIndexRoute: AdminReportsIdIndexRoute,
@@ -1271,8 +1331,10 @@ interface PublisherRouteRouteChildren {
   PublisherEditorsEditorIdRoute: typeof PublisherEditorsEditorIdRoute
   PublisherSurveysNewRoute: typeof PublisherSurveysNewRoute
   PublisherEditorsIndexRoute: typeof PublisherEditorsIndexRoute
+  PublisherStatsIndexRoute: typeof PublisherStatsIndexRoute
   PublisherSubscriptionIndexRoute: typeof PublisherSubscriptionIndexRoute
   PublisherSurveysIndexRoute: typeof PublisherSurveysIndexRoute
+  PublisherStatsBooksBookIdRoute: typeof PublisherStatsBooksBookIdRoute
   PublisherSurveysSurveyIdEditRoute: typeof PublisherSurveysSurveyIdEditRoute
   PublisherSurveysSurveyIdIndexRoute: typeof PublisherSurveysSurveyIdIndexRoute
 }
@@ -1286,8 +1348,10 @@ const PublisherRouteRouteChildren: PublisherRouteRouteChildren = {
   PublisherEditorsEditorIdRoute: PublisherEditorsEditorIdRoute,
   PublisherSurveysNewRoute: PublisherSurveysNewRoute,
   PublisherEditorsIndexRoute: PublisherEditorsIndexRoute,
+  PublisherStatsIndexRoute: PublisherStatsIndexRoute,
   PublisherSubscriptionIndexRoute: PublisherSubscriptionIndexRoute,
   PublisherSurveysIndexRoute: PublisherSurveysIndexRoute,
+  PublisherStatsBooksBookIdRoute: PublisherStatsBooksBookIdRoute,
   PublisherSurveysSurveyIdEditRoute: PublisherSurveysSurveyIdEditRoute,
   PublisherSurveysSurveyIdIndexRoute: PublisherSurveysSurveyIdIndexRoute,
 }

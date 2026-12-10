@@ -1,4 +1,4 @@
-import { Plus, Search, Star } from "lucide-react";
+import { ChevronRight, Plus, Search, Star } from "lucide-react";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -19,6 +19,7 @@ import {
   formatNumber,
   type CurrentSubscription,
 } from "@/lib/plans";
+import { getRole } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { BookVisibilityDialog } from "./-book-visibility-dialog";
 import { DeleteBookDialog } from "./-delete-book-dialog";
@@ -30,6 +31,9 @@ const SEARCH_DELAY_MS = 300;
 // Từ xl là bảng theo Figma; hẹp hơn thì mỗi dòng thành một thẻ
 const COLUMNS =
   "xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_110px_290px] xl:gap-x-5";
+// Chủ NXB: không có cột nút, chỉ mũi tên mở thống kê sách
+const OWNER_COLUMNS =
+  "xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_110px_24px] xl:gap-x-5";
 const SMALL_BUTTON =
   "rounded-[10px] border-2 px-5 py-1.5 text-base font-bold transition-colors";
 
@@ -66,8 +70,12 @@ function Rating({ book }: { book: PublisherBookItem }) {
   );
 }
 
-// Theo Figma "NXB / Sách / Danh sách"
+/**
+ * Theo Figma "NXB / Sách / Danh sách". Chủ NXB (Figma "NXB / Sách (chủ NXB xem)") chỉ
+ * xem: không thêm/sửa/ẩn/xóa, bấm sách mở thống kê của sách đó.
+ */
 export function BooksList() {
+  const isOwner = getRole() === "publisher";
   const { page = 1, q = "", genres = "" } = route.useSearch();
   const navigate = route.useNavigate();
   const [input, setInput] = useState(q);
@@ -106,7 +114,10 @@ export function BooksList() {
   }, []);
 
   useEffect(load, [load]);
-  useEffect(loadUsage, [loadUsage]);
+  // Chủ NXB không thêm sách nên không cần mức dùng gói
+  useEffect(() => {
+    if (!isOwner) loadUsage();
+  }, [isOwner, loadUsage]);
 
   // Gõ xong 300ms mới tìm, tìm lại từ trang 1
   useEffect(() => {
@@ -193,40 +204,42 @@ export function BooksList() {
             }
           />
         </div>
-        <div className="flex items-center justify-between gap-6 xl:justify-end">
-          {usage && (
-            <span className="text-base font-medium text-foreground/70">
-              Đã dùng {formatNumber(usage.books)} /{" "}
-              {formatNumber(usage.bookLimit)} sách
-            </span>
-          )}
-          {isFull ? (
-            <span
-              aria-disabled
-              className={cn(
-                actionButton("primary"),
-                "inline-flex shrink-0 cursor-not-allowed items-center bg-primary/45 text-white",
-              )}
-            >
-              <Plus strokeWidth={2.5} />
-              Thêm sách
-            </span>
-          ) : (
-            <Link
-              to="/publisher/books/new"
-              className={cn(
-                actionButton("primary"),
-                "inline-flex shrink-0 items-center bg-primary text-white hover:bg-primary/85",
-              )}
-            >
-              <Plus strokeWidth={2.5} />
-              Thêm sách
-            </Link>
-          )}
-        </div>
+        {!isOwner && (
+          <div className="flex items-center justify-between gap-6 xl:justify-end">
+            {usage && (
+              <span className="text-base font-medium text-foreground/70">
+                Đã dùng {formatNumber(usage.books)} /{" "}
+                {formatNumber(usage.bookLimit)} sách
+              </span>
+            )}
+            {isFull ? (
+              <span
+                aria-disabled
+                className={cn(
+                  actionButton("primary"),
+                  "inline-flex shrink-0 cursor-not-allowed items-center bg-primary/45 text-white",
+                )}
+              >
+                <Plus strokeWidth={2.5} />
+                Thêm sách
+              </span>
+            ) : (
+              <Link
+                to="/publisher/books/new"
+                className={cn(
+                  actionButton("primary"),
+                  "inline-flex shrink-0 items-center bg-primary text-white hover:bg-primary/85",
+                )}
+              >
+                <Plus strokeWidth={2.5} />
+                Thêm sách
+              </Link>
+            )}
+          </div>
+        )}
       </div>
 
-      {isFull && usage && (
+      {!isOwner && isFull && usage && (
         <div className="mt-6">
           <WarningBox>
             Đã đạt giới hạn {formatNumber(usage.bookLimit)} sách của gói hiện
@@ -244,14 +257,14 @@ export function BooksList() {
         <div
           className={cn(
             "hidden h-14 items-center bg-foreground/4 px-7 text-base font-bold text-foreground/60 xl:grid",
-            COLUMNS,
+            isOwner ? OWNER_COLUMNS : COLUMNS,
           )}
         >
           <span>Sách</span>
           <span>Thể loại</span>
           <span>Đánh giá</span>
           <span>Ngày thêm</span>
-          <span className="sr-only">Thao tác</span>
+          <span className="sr-only">{isOwner ? "Thống kê" : "Thao tác"}</span>
         </div>
 
         {!data && (
@@ -270,14 +283,8 @@ export function BooksList() {
         {data?.items.map((book) => {
           const genreNames = book.genres.map((genre) => genre.name).join(", ");
 
-          return (
-            <div
-              key={book.id}
-              className={cn(
-                "flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-foreground/8 px-5 py-4 xl:grid xl:min-h-19 xl:px-7 xl:py-2",
-                COLUMNS,
-              )}
-            >
+          const cells = (
+            <>
               <span className="flex min-w-0 flex-1 basis-full items-center gap-4 sm:basis-0">
                 <CoverThumb book={book} />
                 <span className="flex min-w-0 flex-col gap-0.5">
@@ -323,6 +330,36 @@ export function BooksList() {
               <span className="hidden text-lg font-medium xl:block">
                 {formatDate(book.createdAt)}
               </span>
+            </>
+          );
+
+          if (isOwner) {
+            return (
+              <Link
+                key={book.id}
+                to="/publisher/stats/books/$bookId"
+                params={{ bookId: book.id }}
+                className={cn(
+                  "flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-foreground/8 px-5 py-4 xl:grid xl:min-h-19 xl:px-7 xl:py-2",
+                  "flex-nowrap hover:bg-foreground/3",
+                  OWNER_COLUMNS,
+                )}
+              >
+                {cells}
+                <ChevronRight className="size-5.5 shrink-0 text-foreground/50" />
+              </Link>
+            );
+          }
+
+          return (
+            <div
+              key={book.id}
+              className={cn(
+                "flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-foreground/8 px-5 py-4 xl:grid xl:min-h-19 xl:px-7 xl:py-2",
+                COLUMNS,
+              )}
+            >
+              {cells}
               <span className="flex justify-end gap-2.5">
                 <Link
                   to="/publisher/books/$bookId/edit"

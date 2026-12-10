@@ -2,10 +2,14 @@ import Redis from 'ioredis';
 import { DataSource } from 'typeorm';
 import { Book } from '../../../src/modules/books/entities/book.entity';
 import { CoverQueueService } from '../../../src/modules/cover/cover-queue.service';
+import { PageView } from '../../../src/modules/page-views/entities/page-view.entity';
 import { findPublisherId } from '../../../src/modules/publishers/find-publisher-id';
 import { Publisher } from '../../../src/modules/publishers/entities/publisher.entity';
+import { ListPublisherBooksQuery } from '../../../src/modules/publishers/dto/list-publisher-books.query';
 import { PublisherBooksService } from '../../../src/modules/publishers/publisher-books.service';
 import { writeSystemLog } from '../../../src/modules/admin/write-system-log';
+import { PageViewTargetType } from '../../../src/utils/enums/page-view-target-type.enum';
+import { RoleCode } from '../../../src/utils/enums/role-code.enum';
 import { SystemActionType } from '../../../src/utils/enums/system-action-type.enum';
 import { ERRORS } from '../../../src/utils/errors/errors';
 import type { AuthUser } from '../../../src/utils/types/auth-user';
@@ -124,6 +128,10 @@ describe('PublisherBooksService remove', () => {
 
     await expect(service.remove(user, 'book-1', '')).resolves.toEqual({});
     expect(manager.delete).toHaveBeenCalledWith(Book, { id: 'book-1' });
+    expect(manager.delete).toHaveBeenCalledWith(PageView, {
+      targetType: PageViewTargetType.BOOKS,
+      targetId: 'book-1',
+    });
     const [entity, where, values] = manager.update.mock.calls[0] as [
       unknown,
       object,
@@ -145,5 +153,84 @@ describe('PublisherBooksService remove', () => {
     await service.remove(user, 'book-1', '');
 
     expect(manager.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('PublisherBooksService list', () => {
+  const queryBuilder = {
+    select: jest.fn(),
+    addSelect: jest.fn(),
+    where: jest.fn(),
+    andWhere: jest.fn(),
+    orderBy: jest.fn(),
+    addOrderBy: jest.fn(),
+    offset: jest.fn(),
+    limit: jest.fn(),
+    clone: jest.fn(),
+    getCount: jest.fn(),
+    getRawMany: jest.fn(),
+  };
+  const manager = { createQueryBuilder: jest.fn(() => queryBuilder) };
+  const service = new PublisherBooksService(
+    { manager } as unknown as DataSource,
+    {} as Redis,
+    {} as CoverQueueService,
+  );
+  const params = {
+    page: 1,
+    limit: 20,
+    q: '',
+    genres: [],
+  } as unknown as ListPublisherBooksQuery;
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    manager.createQueryBuilder.mockReturnValue(queryBuilder);
+    for (const key of [
+      'select',
+      'addSelect',
+      'where',
+      'andWhere',
+      'orderBy',
+      'addOrderBy',
+      'offset',
+      'limit',
+      'clone',
+    ] as const) {
+      queryBuilder[key].mockReturnValue(queryBuilder);
+    }
+    queryBuilder.getCount.mockResolvedValue(0);
+    queryBuilder.getRawMany.mockResolvedValue([]);
+    jest.mocked(findPublisherId).mockResolvedValue('publisher-1');
+  });
+
+  it('finds the publisher of an editor', async () => {
+    await service.list(
+      { id: 'editor-user', role: RoleCode.EDITOR } as AuthUser,
+      params,
+    );
+
+    expect(findPublisherId).toHaveBeenCalledWith(manager, 'editor-user', false);
+  });
+
+  it('lets the publisher owner list their own books', async () => {
+    await expect(
+      service.list(
+        { id: 'owner-user', role: RoleCode.PUBLISHER } as AuthUser,
+        params,
+      ),
+    ).resolves.toEqual({
+      items: [],
+      page: 1,
+      limit: 20,
+      total: 0,
+      totalPages: 0,
+    });
+
+    expect(findPublisherId).toHaveBeenCalledWith(manager, 'owner-user', true);
+    expect(queryBuilder.where).toHaveBeenCalledWith(
+      'book.publisher_id = :publisherId',
+      { publisherId: 'publisher-1' },
+    );
   });
 });

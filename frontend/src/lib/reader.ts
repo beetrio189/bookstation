@@ -283,7 +283,7 @@ export async function fetchBookDetail(slug: string): Promise<BookDetail> {
       // BE trả cả logo nhưng trang chi tiết không hiện logo
       publisher: { name: string; slug: string; logoPublicId?: string };
     }
-  >(`/books/${encodeURIComponent(slug)}`);
+  >(`/books/${encodeURIComponent(slug)}`, { auth: "optional" });
 
   return {
     ...book,

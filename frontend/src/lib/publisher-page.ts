@@ -50,16 +50,20 @@ export interface PublicPublisher {
 
 /** Trang NXB cho độc giả. Không có hoặc NXB bị đình chỉ → ApiError 404 */
 export const fetchPublicPublisher = (slug: string) =>
-  api<PublicPublisher>(`/publishers/${encodeURIComponent(slug)}`);
+  api<PublicPublisher>(`/publishers/${encodeURIComponent(slug)}`, {
+    auth: "optional",
+  });
 
 export type PublisherBooksSort = "newest" | "oldest" | "top-rated";
 
-export const PUBLISHER_BOOKS_SORTS: { value: PublisherBooksSort; label: string }[] =
-  [
-    { value: "newest", label: "Mới nhất" },
-    { value: "oldest", label: "Cũ nhất" },
-    { value: "top-rated", label: "Đánh giá cao" },
-  ];
+export const PUBLISHER_BOOKS_SORTS: {
+  value: PublisherBooksSort;
+  label: string;
+}[] = [
+  { value: "newest", label: "Mới nhất" },
+  { value: "oldest", label: "Cũ nhất" },
+  { value: "top-rated", label: "Đánh giá cao" },
+];
 
 // Vị trí cuốn cuối trang trước; BE trả ở `next`, FE gửi lại nguyên như vậy
 export type PublisherBooksPosition =

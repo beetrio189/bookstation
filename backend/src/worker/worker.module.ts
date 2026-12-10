@@ -9,6 +9,10 @@ import { RefreshTokenService } from '../modules/auth/refresh-token.service';
 import { CoverQueueModule } from '../modules/cover/cover-queue.module';
 import { MailQueueModule } from '../modules/mail/mail-queue.module';
 import { MailModule } from '../modules/mail/mail.module';
+import { RatingStatsRefreshService } from '../modules/stats/rating-stats-refresh.service';
+import { StatsQueueModule } from '../modules/stats/stats-queue.module';
+import { PageViewsFlushService } from '../modules/page-views/page-views-flush.service';
+import { PageViewsQueueModule } from '../modules/page-views/page-views-queue.module';
 import { MaintenanceQueueModule } from '../modules/maintenance/maintenance-queue.module';
 import { RatingQueueModule } from '../modules/rating/rating-queue.module';
 import { RatingScoresService } from '../modules/rating/rating-scores.service';
@@ -19,7 +23,9 @@ import { UsersService } from '../modules/users/users.service';
 import { CoverProcessor } from './cover.processor';
 import { MailProcessor } from './mail.processor';
 import { MaintenanceProcessor } from './maintenance.processor';
+import { PageViewsProcessor } from './page-views.processor';
 import { RatingProcessor } from './rating.processor';
+import { StatsProcessor } from './stats.processor';
 import { NewPasswordMailService } from '../modules/auth/new-password-mail.service';
 import { PlanNoticeService } from '../modules/subscriptions/plan-notice.service';
 import { SubscriptionSyncService } from '../modules/subscriptions/subscription-sync.service';
@@ -36,6 +42,8 @@ import { TokenMailService } from '../modules/auth/token-mail.service';
     MaintenanceQueueModule,
     CoverQueueModule,
     RatingQueueModule,
+    PageViewsQueueModule,
+    StatsQueueModule,
   ],
   providers: [
     MailProcessor,
@@ -50,6 +58,10 @@ import { TokenMailService } from '../modules/auth/token-mail.service';
     RatingProcessor,
     RatingScoresService,
     SubscriptionSyncService,
+    PageViewsProcessor,
+    PageViewsFlushService,
+    StatsProcessor,
+    RatingStatsRefreshService,
   ],
 })
 export class WorkerModule {}
