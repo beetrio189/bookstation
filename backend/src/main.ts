@@ -11,6 +11,9 @@ import { AppModule } from './modules/app.module';
 import { validationExceptionFactory } from './utils/errors/validation-exception.factory';
 
 const setMiddleware = (app: NestExpressApplication) => {
+  // 2.000 từ cấm × 50 ký tự tiếng Việt vượt mặc định 100kb
+  app.useBodyParser('json', { limit: '500kb' });
+
   if (env.trustProxy) app.set('trust proxy', 1);
 
   app.enableCors({ origin: env.feUrl, credentials: true });

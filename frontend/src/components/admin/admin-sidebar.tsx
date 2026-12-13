@@ -1,4 +1,5 @@
 import {
+  Ban,
   Building2,
   ChartLine,
   Flag,
@@ -31,6 +32,12 @@ const NAV: (AreaNavItem & {
     moderatorOnly: true,
   },
   { to: "/admin/genres", label: "Thể loại", icon: Tags, moderatorOnly: true },
+  {
+    to: "/admin/banned-words",
+    label: "Từ ngữ cấm",
+    icon: Ban,
+    moderatorOnly: true,
+  },
   { to: "/admin/stats", label: "Thống kê", icon: ChartLine, adminOnly: true },
 ];
 

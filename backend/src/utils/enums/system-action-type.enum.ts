@@ -42,4 +42,6 @@ export enum SystemActionType {
   PUBLISHER_PAGE_UPDATE = 'publisher_page_update',
   REPORT_RESOLUTION = 'report_resolution',
   REPORT_DISMISSAL = 'report_dismissal',
+  BANNED_WORD_CREATION = 'banned_word_creation',
+  BANNED_WORD_DELETION = 'banned_word_deletion',
 }

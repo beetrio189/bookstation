@@ -21,6 +21,7 @@ import {
   type MyReview,
   type PinnedReview,
   REVIEW_ALREADY_EXISTS_CODE,
+  REVIEW_COMMENT_BLOCKED_CODE,
   REVIEW_COMMENT_MAX_LENGTH,
   type ReviewInput,
   type ReviewSort,
@@ -196,6 +197,8 @@ export function useMyReview(
   const [isEditing, setIsEditing] = useState(false);
   const [draftRating, setDraftRating] = useState(0);
   const [draftComment, setDraftComment] = useState("");
+  // Lời bình có từ cấm: hiện dưới ô nhập, gõ lại thì mất
+  const [commentError, setCommentError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   // Số sao vừa bấm dưới bìa, hiện ngay trong lúc chờ PUT
   const [pendingRating, setPendingRating] = useState<number | null>(null);
@@ -252,6 +255,12 @@ export function useMyReview(
         toast.error("Đánh giá của bạn không còn nữa, hãy viết lại");
         setReview(null);
         setIsEditing(false);
+      } else if (
+        error instanceof ApiError &&
+        error.code === REVIEW_COMMENT_BLOCKED_CODE &&
+        (isCreate || isEditing)
+      ) {
+        setCommentError(error.message);
       } else {
         toastError(error);
       }
@@ -273,6 +282,7 @@ export function useMyReview(
     });
 
     if (isSaved) {
+      setCommentError("");
       setIsEditing(false);
       setDraftRating(0);
       setDraftComment("");
@@ -304,6 +314,7 @@ export function useMyReview(
     if (!review) return;
     setDraftRating(review.rating);
     setDraftComment(review.comment ?? "");
+    setCommentError("");
     setIsEditing(true);
   };
 
@@ -336,11 +347,15 @@ export function useMyReview(
     isSaving,
     draftRating,
     draftComment,
+    commentError,
     // Số sao hiện dưới bìa
     coverRating:
       pendingRating ?? (isEditing || !review ? draftRating : review.rating),
     setDraftRating,
-    setDraftComment,
+    setDraftComment: (value: string) => {
+      setDraftComment(value);
+      setCommentError("");
+    },
     startEditing,
     cancelEditing: () => setIsEditing(false),
     submit,
@@ -654,8 +669,21 @@ function MyReviewBox({ my }: { my: MyReviewState }) {
         maxLength={REVIEW_COMMENT_MAX_LENGTH}
         placeholder="Viết cảm nhận của bạn (không bắt buộc)…"
         rows={4}
-        className="w-full resize-y rounded-[10px] border border-foreground/15 bg-white px-3 py-3 text-sm font-medium wrap-anywhere outline-none placeholder:text-foreground/45 focus-visible:border-primary md:px-4 md:py-3.5 md:text-base"
+        aria-invalid={my.commentError !== ""}
+        className={cn(
+          "w-full resize-y rounded-[10px] border border-foreground/15 bg-white px-3 py-3 text-sm font-medium wrap-anywhere outline-none placeholder:text-foreground/45 focus-visible:border-primary md:px-4 md:py-3.5 md:text-base",
+          my.commentError &&
+            "border-destructive focus-visible:border-destructive",
+        )}
       />
+      {my.commentError && (
+        <p
+          role="alert"
+          className="text-[13px] font-semibold text-destructive md:text-[15px]"
+        >
+          {my.commentError}
+        </p>
+      )}
       <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
         <p className="text-[13px] font-medium text-foreground/55 md:text-[15px]">
           {my.draftComment.length.toLocaleString("vi-VN")}/

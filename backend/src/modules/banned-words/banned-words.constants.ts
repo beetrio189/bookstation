@@ -1,0 +1,3 @@
+export const BANNED_WORDS_MAX = 2000;
+export const BANNED_WORD_MAX_LENGTH = 50;
+export const BANNED_WORDS_FILE_MAX_BYTES = 1024 * 1024;

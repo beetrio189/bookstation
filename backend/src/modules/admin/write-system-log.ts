@@ -11,20 +11,26 @@ export type SystemLogEntry = Pick<
  * Ghi log hành động quản trị trong transaction đang mở. actor_name là tên
  * admin/KDV lúc làm. Người làm vừa qua JWT guard nên chắc chắn còn tồn tại:
  * không thấy thì là lỗi hệ thống (findOneOrFail ném lỗi, transaction rollback).
+ * Truyền mảng thì ghi nhiều dòng bằng một câu INSERT.
  */
 export const writeSystemLog = async (
   manager: EntityManager,
   actorId: string,
-  entry: SystemLogEntry,
+  entry: SystemLogEntry | SystemLogEntry[],
 ): Promise<void> => {
   const actor = await manager.findOneOrFail(User, {
     select: { name: true },
     where: { id: actorId },
   });
 
-  await manager.insert(SystemLog, {
+  const toLog = (item: SystemLogEntry) => ({
     actorId,
     actorName: actor.name,
-    ...entry,
+    ...item,
   });
+
+  await manager.insert(
+    SystemLog,
+    Array.isArray(entry) ? entry.map(toLog) : toLog(entry),
+  );
 };

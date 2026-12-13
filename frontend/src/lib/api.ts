@@ -28,6 +28,7 @@ export class ApiError extends Error {
 
 interface ApiOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  // FormData (tải file lên) gửi nguyên, còn lại gửi JSON
   body?: unknown;
   // true: gắn access token đang có; gặp 401 thì refresh một lần rồi gọi lại.
   // "optional": route công khai, chỉ gắn token nếu đang có (BE nhận ra người xem), không refresh
@@ -72,6 +73,7 @@ async function request<T>(
   { method = "GET", body, auth = false, silent = false }: ApiOptions,
 ): Promise<T> {
   const accessToken = auth ? getAccessToken() : null;
+  const isForm = body instanceof FormData;
   let response: Response;
 
   try {
@@ -80,10 +82,11 @@ async function request<T>(
       // Gửi kèm cookie refresh token (httpOnly) cho các route /auth
       credentials: "include",
       headers: {
-        ...(body !== undefined && { "Content-Type": "application/json" }),
+        ...(body !== undefined &&
+          !isForm && { "Content-Type": "application/json" }),
         ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isForm ? body : JSON.stringify(body),
     });
   } catch {
     return fail(

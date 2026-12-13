@@ -8,6 +8,7 @@ describe('BookReviewsService', () => {
   const queryBuilder = {
     getRawMany: jest.fn(),
     getRawOne: jest.fn(),
+    getExists: jest.fn(),
   } as Record<string, jest.Mock>;
   for (const method of [
     'select',
@@ -55,6 +56,7 @@ describe('BookReviewsService', () => {
       status: 'active',
       publisherStatus: 'active',
     });
+    queryBuilder.getExists.mockResolvedValue(false);
   });
 
   it('returns 10 newest commented reviews and the id of the 10th when there are more', async () => {
@@ -421,6 +423,28 @@ describe('BookReviewsService', () => {
       expect(manager.save).not.toHaveBeenCalled();
     });
   });
+
+  describe.each(['create', 'update'] as const)(
+    'banned words on %s',
+    (method) => {
+      const userId = '00000000-0000-7000-8000-00000000a5e7';
+
+      it('rejects the comment before touching the book rating', async () => {
+        queryBuilder.getExists.mockResolvedValue(true);
+
+        await expect(
+          service[method](userId, bookId, { rating: 1, comment: 'ĐỒ-NGU!!' }),
+        ).rejects.toMatchObject({ code: ERRORS.REVIEW_COMMENT_BLOCKED.code });
+
+        expect(queryBuilder.where).toHaveBeenCalledWith(
+          "strpos(:text, ' ' || banned.word || ' ') > 0",
+          { text: ' đồ ngu ' },
+        );
+        expect(manager.query).not.toHaveBeenCalled();
+        expect(manager.save).not.toHaveBeenCalled();
+      });
+    },
+  );
 
   describe('remove', () => {
     const userId = '00000000-0000-7000-8000-00000000a5e7';

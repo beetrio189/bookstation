@@ -36,7 +36,7 @@ export class BookReviewsController {
   @ThrottleByKey({
     name: 'book-review-create',
     ttl: minutes(1),
-    limit: 1,
+    limit: 5,
     getKey: (request: Request & { user?: AuthUser }) => request.user?.id,
   })
   @Post()
@@ -53,7 +53,7 @@ export class BookReviewsController {
   @ThrottleByKey({
     name: 'book-review-update',
     ttl: minutes(1),
-    limit: 1,
+    limit: 5,
     getKey: (request: Request & { user?: AuthUser }) => request.user?.id,
   })
   @Put('me')

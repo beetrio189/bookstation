@@ -11,6 +11,9 @@ import { Plan } from '../subscriptions/entities/plan.entity';
 import { SystemLog } from '../system-logs/entities/system-log.entity';
 import { Provider } from '../users/entities/provider.entity';
 import { User } from '../users/entities/user.entity';
+import { BannedWordsService } from '../banned-words/banned-words.service';
+import { BannedWord } from '../banned-words/entities/banned-word.entity';
+import { AdminBannedWordsController } from './admin-banned-words.controller';
 import { AdminEditorsController } from './admin-editors.controller';
 import { AdminEditorsService } from './admin-editors.service';
 import { AdminGenresController } from './admin-genres.controller';
@@ -43,6 +46,7 @@ import { AdminSubscriptionsService } from './admin-subscriptions.service';
       Plan,
       BookReview,
       ViolationReport,
+      BannedWord,
     ]),
     MailQueueModule,
     GenresModule,
@@ -58,6 +62,7 @@ import { AdminSubscriptionsService } from './admin-subscriptions.service';
     AdminReviewsController,
     AdminReportsController,
     AdminStatsController,
+    AdminBannedWordsController,
   ],
   providers: [
     AdminModeratorsService,
@@ -69,6 +74,7 @@ import { AdminSubscriptionsService } from './admin-subscriptions.service';
     AdminReviewsService,
     AdminReportsService,
     AdminStatsService,
+    BannedWordsService,
   ],
 })
 export class AdminModule {}

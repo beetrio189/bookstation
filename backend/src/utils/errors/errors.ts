@@ -315,6 +315,12 @@ export const ERRORS = {
     status: HttpStatus.CONFLICT,
     message: 'Sách này không bị ẩn',
   },
+  // Lời bình có từ trong banned_words (không nói từ nào)
+  REVIEW_COMMENT_BLOCKED: {
+    code: 5008,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Lời bình chứa từ ngữ không phù hợp',
+  },
   SURVEY_START_IN_PAST: {
     code: 6000,
     status: HttpStatus.BAD_REQUEST,
@@ -378,5 +384,25 @@ export const ERRORS = {
     code: 7002,
     status: HttpStatus.CONFLICT,
     message: 'Khiếu nại này đã được đóng',
+  },
+  BANNED_WORDS_FILE_INVALID: {
+    code: 8000,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Không đọc được file, hãy chọn file Excel .xlsx',
+  },
+  BANNED_WORDS_FILE_EMPTY: {
+    code: 8001,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Cột A của file không có từ nào',
+  },
+  BANNED_WORDS_TOO_MANY: {
+    code: 8002,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'File có quá 2.000 từ, hãy tách thành nhiều file',
+  },
+  BANNED_WORDS_FILE_WRONG_TEMPLATE: {
+    code: 8004,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Ô A1 phải là "Từ cấm", hãy điền theo file mẫu',
   },
 } as const satisfies Record<string, ErrorDefinition>;

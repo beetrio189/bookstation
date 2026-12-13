@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 
 // Mã lỗi backend (backend/src/utils/errors/errors.ts)
 export const REVIEW_ALREADY_EXISTS_CODE = 5004;
+export const REVIEW_COMMENT_BLOCKED_CODE = 5008;
 
 export const REVIEW_COMMENT_MAX_LENGTH = 5000;
 

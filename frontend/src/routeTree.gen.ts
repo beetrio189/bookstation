@@ -39,6 +39,7 @@ import { Route as ReaderPublishersSlugRouteImport } from './routes/_reader/publi
 import { Route as ReaderSearchIndexRouteImport } from './routes/_reader/search/index'
 import { Route as ReaderSurveysIndexRouteImport } from './routes/_reader/surveys/index'
 import { Route as ReaderUsersIdRouteImport } from './routes/_reader/users/$id'
+import { Route as AdminBannedWordsIndexRouteImport } from './routes/admin/banned-words/index'
 import { Route as AdminGenresIndexRouteImport } from './routes/admin/genres/index'
 import { Route as AdminModeratorsIndexRouteImport } from './routes/admin/moderators/index'
 import { Route as AdminModeratorsIdRouteImport } from './routes/admin/moderators/$id'
@@ -219,6 +220,11 @@ const ReaderUsersIdRoute = ReaderUsersIdRouteImport.update({
   id: '/users/$id',
   path: '/users/$id',
   getParentRoute: () => ReaderRouteRoute,
+} as any)
+const AdminBannedWordsIndexRoute = AdminBannedWordsIndexRouteImport.update({
+  id: '/banned-words/',
+  path: '/banned-words/',
+  getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminGenresIndexRoute = AdminGenresIndexRouteImport.update({
   id: '/genres/',
@@ -421,6 +427,7 @@ export interface FileRoutesByFullPath {
   '/publishers/': typeof ReaderPublishersIndexRoute
   '/search/': typeof ReaderSearchIndexRoute
   '/surveys/': typeof ReaderSurveysIndexRoute
+  '/admin/banned-words/': typeof AdminBannedWordsIndexRoute
   '/admin/genres/': typeof AdminGenresIndexRoute
   '/admin/moderators/': typeof AdminModeratorsIndexRoute
   '/admin/plans/': typeof AdminPlansIndexRoute
@@ -478,6 +485,7 @@ export interface FileRoutesByTo {
   '/publishers': typeof ReaderPublishersIndexRoute
   '/search': typeof ReaderSearchIndexRoute
   '/surveys': typeof ReaderSurveysIndexRoute
+  '/admin/banned-words': typeof AdminBannedWordsIndexRoute
   '/admin/genres': typeof AdminGenresIndexRoute
   '/admin/moderators': typeof AdminModeratorsIndexRoute
   '/admin/plans': typeof AdminPlansIndexRoute
@@ -542,6 +550,7 @@ export interface FileRoutesById {
   '/_reader/publishers/': typeof ReaderPublishersIndexRoute
   '/_reader/search/': typeof ReaderSearchIndexRoute
   '/_reader/surveys/': typeof ReaderSurveysIndexRoute
+  '/admin/banned-words/': typeof AdminBannedWordsIndexRoute
   '/admin/genres/': typeof AdminGenresIndexRoute
   '/admin/moderators/': typeof AdminModeratorsIndexRoute
   '/admin/plans/': typeof AdminPlansIndexRoute
@@ -606,6 +615,7 @@ export interface FileRouteTypes {
     | '/publishers/'
     | '/search/'
     | '/surveys/'
+    | '/admin/banned-words/'
     | '/admin/genres/'
     | '/admin/moderators/'
     | '/admin/plans/'
@@ -663,6 +673,7 @@ export interface FileRouteTypes {
     | '/publishers'
     | '/search'
     | '/surveys'
+    | '/admin/banned-words'
     | '/admin/genres'
     | '/admin/moderators'
     | '/admin/plans'
@@ -726,6 +737,7 @@ export interface FileRouteTypes {
     | '/_reader/publishers/'
     | '/_reader/search/'
     | '/_reader/surveys/'
+    | '/admin/banned-words/'
     | '/admin/genres/'
     | '/admin/moderators/'
     | '/admin/plans/'
@@ -982,6 +994,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/users/$id'
       preLoaderRoute: typeof ReaderUsersIdRouteImport
       parentRoute: typeof ReaderRouteRoute
+    }
+    '/admin/banned-words/': {
+      id: '/admin/banned-words/'
+      path: '/banned-words'
+      fullPath: '/admin/banned-words/'
+      preLoaderRoute: typeof AdminBannedWordsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/admin/genres/': {
       id: '/admin/genres/'
@@ -1243,6 +1262,7 @@ interface AdminRouteRouteChildren {
   AdminMeRoute: typeof AdminMeRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminModeratorsIdRoute: typeof AdminModeratorsIdRoute
+  AdminBannedWordsIndexRoute: typeof AdminBannedWordsIndexRoute
   AdminGenresIndexRoute: typeof AdminGenresIndexRoute
   AdminModeratorsIndexRoute: typeof AdminModeratorsIndexRoute
   AdminPlansIndexRoute: typeof AdminPlansIndexRoute
@@ -1261,6 +1281,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminMeRoute: AdminMeRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminModeratorsIdRoute: AdminModeratorsIdRoute,
+  AdminBannedWordsIndexRoute: AdminBannedWordsIndexRoute,
   AdminGenresIndexRoute: AdminGenresIndexRoute,
   AdminModeratorsIndexRoute: AdminModeratorsIndexRoute,
   AdminPlansIndexRoute: AdminPlansIndexRoute,

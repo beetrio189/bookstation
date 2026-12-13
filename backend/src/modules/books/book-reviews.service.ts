@@ -5,6 +5,8 @@ import { BookStatus } from '../../utils/enums/book-status.enum';
 import { PublisherStatus } from '../../utils/enums/publisher-status.enum';
 import { AppException } from '../../utils/errors/app.exception';
 import { ERRORS } from '../../utils/errors/errors';
+import { cleanText } from '../banned-words/clean-text';
+import { BannedWord } from '../banned-words/entities/banned-word.entity';
 import { Publisher } from '../publishers/entities/publisher.entity';
 import { User } from '../users/entities/user.entity';
 import { BookReviewDto } from './dto/book-review.dto';
@@ -131,6 +133,26 @@ export class BookReviewsService {
     }
   }
 
+  /** Khớp nguyên từ hoặc nguyên cụm: thêm dấu cách hai đầu để "cu" không dính "cuốn" */
+  private async assertCommentAllowed(comment?: string): Promise<void> {
+    const text = cleanText(comment ?? '');
+
+    if (!text) {
+      return;
+    }
+
+    const isBlocked = await this.dataSource.manager
+      .createQueryBuilder(BannedWord, 'banned')
+      .where("strpos(:text, ' ' || banned.word || ' ') > 0", {
+        text: ` ${text} `,
+      })
+      .getExists();
+
+    if (isBlocked) {
+      throw new AppException(ERRORS.REVIEW_COMMENT_BLOCKED);
+    }
+  }
+
   /**
    * Viết đánh giá: cập nhật điểm sách trước (khóa dòng sách, không có sách thì 404)
    * rồi thêm đánh giá; đã đánh giá sách này (unique (user_id, book_id)) thì 409 và
@@ -143,6 +165,7 @@ export class BookReviewsService {
     dto: BookReviewDto,
   ): Promise<SavedBookReview> {
     await this.assertBookVisible(bookId);
+    await this.assertCommentAllowed(dto.comment);
 
     try {
       return await this.dataSource.transaction(async (manager) => {
@@ -192,6 +215,7 @@ export class BookReviewsService {
     dto: BookReviewDto,
   ): Promise<SavedBookReview> {
     await this.assertBookVisible(bookId);
+    await this.assertCommentAllowed(dto.comment);
 
     return this.dataSource.transaction(async (manager) => {
       const review = await manager.findOne(BookReview, {
