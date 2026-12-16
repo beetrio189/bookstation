@@ -332,7 +332,7 @@ export class AdminSubscriptionsService {
   }
 
   /**
-   * KDV cấp gói cho NXB. Mọi thao tác ghi lên subscriptions của một NXB đều khóa
+   * Nhân viên kinh doanh cấp gói cho NXB. Mọi thao tác ghi lên subscriptions của một NXB đều khóa
    * dòng publishers trước, nên các lần cấp / sửa / xóa cùng NXB chạy lần lượt.
    * - Kỳ mới [startsAt, startsAt + thời hạn) cộng tháng theo giờ Việt Nam.
    * - NXB đã có gói hẹn (scheduled): 409, kể cả khi gói mới chạy ngay.

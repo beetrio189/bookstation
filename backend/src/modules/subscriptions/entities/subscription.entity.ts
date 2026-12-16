@@ -8,7 +8,7 @@ import {
 import { SubscriptionStatus } from '../../../utils/enums/subscription-status.enum';
 
 /**
- * Một lần KDV cấp gói cho NXB (thanh toán làm ngoài hệ thống). Gói hiện tại của NXB
+ * Một lần nhân viên kinh doanh cấp gói cho NXB (thanh toán làm ngoài hệ thống). Gói hiện tại của NXB
  * là dòng active còn hạn (period_ends_at > now()); không có thì là gói Free.
  */
 @Entity('subscriptions')

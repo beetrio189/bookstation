@@ -15,6 +15,7 @@ import { REDIS_CLIENT } from '../redis/redis.module';
 import { Provider } from '../users/entities/provider.entity';
 import { User } from '../users/entities/user.entity';
 import { PasswordResetQuota } from './password-reset-quota';
+import { SettingsService } from '../settings/settings.service';
 import { writeSystemLog } from './write-system-log';
 
 export interface EditorDetail {
@@ -54,6 +55,7 @@ export class AdminEditorsService {
     private readonly editorsRepository: Repository<Editor>,
     private readonly mailQueueService: MailQueueService,
     @Inject(REDIS_CLIENT) redis: Redis,
+    private readonly settingsService: SettingsService,
   ) {
     this.resetQuota = new PasswordResetQuota(redis);
   }
@@ -123,7 +125,10 @@ export class AdminEditorsService {
     id: string,
     note: string,
   ): Promise<Record<string, never>> {
-    await this.resetQuota.take(`editor:${id}`);
+    await this.resetQuota.take(
+      `editor:${id}`,
+      await this.settingsService.get('passwordResetDailyLimit'),
+    );
 
     let editor: LockedEditor;
 

@@ -13,29 +13,29 @@ import { Roles } from '../../decorators/roles.decorator';
 import { RoleCode } from '../../utils/enums/role-code.enum';
 import type { AuthUser } from '../../utils/types/auth-user';
 import { ActionNoteDto } from './dto/action-note.dto';
-import { CreateModeratorDto } from './dto/create-moderator.dto';
-import { AdminModeratorsService } from './admin-moderators.service';
+import { AdminStaffService } from './admin-staff.service';
+import { CreateStaffDto } from './dto/create-staff.dto';
 
-@Controller('admin/moderators')
-export class AdminModeratorsController {
-  constructor(private readonly moderatorsService: AdminModeratorsService) {}
+@Controller('admin/staff')
+export class AdminStaffController {
+  constructor(private readonly staffService: AdminStaffService) {}
 
   @Roles(RoleCode.ADMIN)
   @Post()
-  create(@CurrentUser() user: AuthUser, @Body() dto: CreateModeratorDto) {
-    return this.moderatorsService.create(user.id, dto);
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreateStaffDto) {
+    return this.staffService.create(user.id, dto);
   }
 
-  @Roles(RoleCode.ADMIN, RoleCode.MODERATOR)
+  @Roles(RoleCode.ADMIN, RoleCode.MODERATOR, RoleCode.SALES)
   @Get()
   list(@CurrentUser() user: AuthUser) {
-    return this.moderatorsService.list(user.role);
+    return this.staffService.list(user.role);
   }
 
   @Roles(RoleCode.ADMIN)
   @Get(':id')
   findOne(@IdParam() id: string) {
-    return this.moderatorsService.findOne(id);
+    return this.staffService.findOne(id);
   }
 
   @Roles(RoleCode.ADMIN)
@@ -45,7 +45,7 @@ export class AdminModeratorsController {
     @IdParam() id: string,
     @Body() dto: ActionNoteDto,
   ) {
-    return this.moderatorsService.remove(user.id, id, dto.note);
+    return this.staffService.remove(user.id, id, dto.note);
   }
 
   @Roles(RoleCode.ADMIN)
@@ -56,6 +56,6 @@ export class AdminModeratorsController {
     @IdParam() id: string,
     @Body() dto: ActionNoteDto,
   ) {
-    return this.moderatorsService.resetPassword(user.id, id, dto.note);
+    return this.staffService.resetPassword(user.id, id, dto.note);
   }
 }

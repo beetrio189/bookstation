@@ -1,3 +1,8 @@
+import {
+  SETTING_DEFAULTS,
+  type SettingName,
+} from '../../../src/modules/settings/settings.constants';
+import { SettingsService } from '../../../src/modules/settings/settings.service';
 import { Logger } from '@nestjs/common';
 import Redis from 'ioredis';
 import { In, QueryFailedError, Repository } from 'typeorm';
@@ -91,10 +96,16 @@ describe('AdminPublishersService', () => {
     enqueuePublisherUnsuspendedEmail: jest.fn(),
   };
   const redis = { incr: jest.fn(), expire: jest.fn(), decr: jest.fn() };
+  const settingsService = {
+    get: jest.fn((name: SettingName) =>
+      Promise.resolve(SETTING_DEFAULTS[name]),
+    ),
+  };
   const service = new AdminPublishersService(
     { manager } as unknown as Repository<Publisher>,
     mailQueueService as unknown as MailQueueService,
     redis as unknown as Redis,
+    settingsService as unknown as SettingsService,
   );
 
   beforeEach(() => {

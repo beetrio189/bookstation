@@ -3,7 +3,8 @@ import { api, refreshSession } from "@/lib/api";
 import { getAccessToken, setAccessToken } from "@/lib/auth-token";
 
 // Khớp RoleCode của backend
-export type Role = "reader" | "publisher" | "editor" | "admin" | "moderator";
+export type Role =
+  "reader" | "publisher" | "editor" | "admin" | "moderator" | "sales";
 
 export type Area = "admin" | "publisher" | "reader";
 
@@ -11,6 +12,7 @@ export type Area = "admin" | "publisher" | "reader";
 const AREA_OF: Record<Role, Area> = {
   admin: "admin",
   moderator: "admin",
+  sales: "admin",
   publisher: "publisher",
   editor: "publisher",
   reader: "reader",

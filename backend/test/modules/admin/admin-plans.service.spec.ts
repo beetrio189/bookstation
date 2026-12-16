@@ -1,3 +1,9 @@
+import { ERRORS } from '../../../src/utils/errors/errors';
+import {
+  SETTING_DEFAULTS,
+  type SettingName,
+} from '../../../src/modules/settings/settings.constants';
+import { SettingsService } from '../../../src/modules/settings/settings.service';
 import { Logger } from '@nestjs/common';
 import { QueryFailedError, Repository } from 'typeorm';
 import { AdminPlansService } from '../../../src/modules/admin/admin-plans.service';
@@ -76,12 +82,18 @@ describe('AdminPlansService', () => {
     enqueuePlanUpdated: jest.fn(),
     enqueuePlanDeletedNotices: jest.fn(),
   };
+  const settingsService = {
+    get: jest.fn((name: SettingName) =>
+      Promise.resolve(SETTING_DEFAULTS[name]),
+    ),
+  };
   const service = new AdminPlansService(
     {
       manager,
       createQueryBuilder: jest.fn(() => queryBuilder),
     } as unknown as Repository<Plan>,
     mailQueueService as unknown as MailQueueService,
+    settingsService as unknown as SettingsService,
   );
 
   // save() trả lại entity kèm cột DB sinh ra
@@ -176,6 +188,16 @@ describe('AdminPlansService', () => {
     await expect(service.create(ADMIN_ID, DTO)).rejects.toMatchObject({
       code: 3004,
     });
+  });
+
+  it('refuses a duration that sales removed from the allowed list', async () => {
+    settingsService.get.mockResolvedValueOnce([6, 12]);
+
+    await expect(
+      service.create(ADMIN_ID, { ...DTO, durationMonths: 24 }),
+    ).rejects.toMatchObject({ code: ERRORS.PLAN_DURATION_NOT_ALLOWED.code });
+    expect(settingsService.get).toHaveBeenCalledWith('planDurationMonths');
+    expect(manager.save).not.toHaveBeenCalled();
   });
 
   it('rethrows other database errors', async () => {

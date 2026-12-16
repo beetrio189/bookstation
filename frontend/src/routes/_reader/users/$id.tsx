@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { coverUrl } from "@/lib/books";
 import { imageUrl } from "@/lib/cloudinary";
-import { formatDateTime } from "@/lib/moderators";
+import { formatDateTime } from "@/lib/staff";
 import { daysLeft } from "@/lib/reader";
 import {
   type AnsweredSurvey,

@@ -10,7 +10,7 @@ describe('PasswordResetQuota', () => {
   it('starts a 24 hour window on the first reset', async () => {
     redis.incr.mockResolvedValue(1);
 
-    await quota.take('publisher:p-1');
+    await quota.take('publisher:p-1', 3);
 
     expect(redis.incr).toHaveBeenCalledWith(
       'admin:password-reset-quota:publisher:p-1',
@@ -24,14 +24,14 @@ describe('PasswordResetQuota', () => {
   it('allows the third reset without restarting the window', async () => {
     redis.incr.mockResolvedValue(3);
 
-    await expect(quota.take('publisher:p-1')).resolves.toBeUndefined();
+    await expect(quota.take('publisher:p-1', 3)).resolves.toBeUndefined();
     expect(redis.expire).not.toHaveBeenCalled();
   });
 
   it('refuses the fourth reset with 429 3003', async () => {
     redis.incr.mockResolvedValue(4);
 
-    const error = (await quota.take('publisher:p-1').catch((e) => e)) as {
+    const error = (await quota.take('publisher:p-1', 3).catch((e) => e)) as {
       code: number;
       getStatus: () => number;
     };

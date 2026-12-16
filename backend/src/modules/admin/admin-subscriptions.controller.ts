@@ -19,7 +19,7 @@ import { RequiredNoteDto } from './dto/required-note.dto';
 import { UpdateSubscriptionDto } from './dto/update-subscription.dto';
 import { AdminSubscriptionsService } from './admin-subscriptions.service';
 
-@Roles(RoleCode.MODERATOR)
+@Roles(RoleCode.SALES)
 @Controller('admin')
 export class AdminSubscriptionsController {
   constructor(

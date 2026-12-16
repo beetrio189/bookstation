@@ -11,11 +11,11 @@ import { BookReview } from '../books/entities/book-review.entity';
 import { Book } from '../books/entities/book.entity';
 import { MailQueueService } from '../mail/mail-queue.service';
 import { Publisher } from '../publishers/entities/publisher.entity';
+import { SettingsService } from '../settings/settings.service';
 import { User } from '../users/entities/user.entity';
 import { CreateReportDto } from './dto/create-report.dto';
 import { ViolationReport } from './entities/violation-report.entity';
 
-const DAILY_REPORT_LIMIT = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
@@ -26,6 +26,7 @@ export class ReportsService {
     @InjectRepository(ViolationReport)
     private readonly reportsRepository: Repository<ViolationReport>,
     private readonly mailQueueService: MailQueueService,
+    private readonly settingsService: SettingsService,
   ) {}
 
   private get manager(): EntityManager {
@@ -49,7 +50,7 @@ export class ReportsService {
       },
     });
 
-    if (sent >= DAILY_REPORT_LIMIT) {
+    if (sent >= (await this.settingsService.get('dailyReportLimit'))) {
       throw new AppException(ERRORS.REPORT_DAILY_LIMIT);
     }
 

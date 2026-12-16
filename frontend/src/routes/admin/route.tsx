@@ -1,14 +1,28 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { AccountMenu } from "@/components/account-menu";
 import {
+  ADMIN_NAV,
   AdminMobileNav,
   AdminSidebar,
+  canOpenAdminItem,
 } from "@/components/admin/admin-sidebar";
-import { guardArea } from "@/lib/session";
+import { getRole, guardArea } from "@/lib/session";
 
-// Khu quản trị cho admin và kiểm duyệt viên (Figma "Khung quản trị")
+// Khu quản trị cho admin, kiểm duyệt viên và nhân viên kinh doanh (Figma "Khung quản trị").
+// Mở thẳng URL của mục không thuộc role mình thì về trang đầu khu quản trị.
 export const Route = createFileRoute("/admin")({
-  beforeLoad: () => guardArea("admin"),
+  beforeLoad: async ({ location }) => {
+    await guardArea("admin");
+
+    const item = ADMIN_NAV.find(
+      ({ to }) =>
+        location.pathname === to || location.pathname.startsWith(`${to}/`),
+    );
+
+    if (item && !canOpenAdminItem(item, getRole())) {
+      throw redirect({ to: "/admin" });
+    }
+  },
   component: AdminLayout,
 });
 

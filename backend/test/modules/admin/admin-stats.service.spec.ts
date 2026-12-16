@@ -49,6 +49,7 @@ describe('AdminStatsService', () => {
         reader: { active: 98, locked: 2 },
         editor: { active: 0, locked: 5 },
         moderator: { active: 0, locked: 0 },
+        sales: { active: 0, locked: 0 },
         admin: { active: 0, locked: 0 },
       },
       publishers: { active: 55, locked: 2, suspended: 3 },

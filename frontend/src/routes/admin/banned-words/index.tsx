@@ -1,6 +1,5 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { searchString } from "@/lib/search";
-import { getRole } from "@/lib/session";
 import { BannedWordsList } from "./-banned-words-list";
 
 export interface BannedWordsSearch {
@@ -10,11 +9,6 @@ export interface BannedWordsSearch {
 
 // Chỉ KDV quản lý từ ngữ cấm; trang và từ khóa nằm trên URL
 export const Route = createFileRoute("/admin/banned-words/")({
-  beforeLoad: () => {
-    if (getRole() === "admin") {
-      throw redirect({ to: "/admin" });
-    }
-  },
   validateSearch: (search: Record<string, unknown>): BannedWordsSearch => {
     const page = Number(search.page);
 

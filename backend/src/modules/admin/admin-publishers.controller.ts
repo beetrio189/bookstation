@@ -29,13 +29,13 @@ export class AdminPublishersController {
   }
 
   @Get()
-  @Roles(RoleCode.ADMIN, RoleCode.MODERATOR)
+  @Roles(RoleCode.ADMIN, RoleCode.MODERATOR, RoleCode.SALES)
   list(@Query() query: SearchPageQuery) {
     return this.publishersService.list(query);
   }
 
   @Get(':id')
-  @Roles(RoleCode.ADMIN, RoleCode.MODERATOR)
+  @Roles(RoleCode.ADMIN, RoleCode.MODERATOR, RoleCode.SALES)
   findOne(@IdParam() id: string) {
     return this.publishersService.findOne(id);
   }

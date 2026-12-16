@@ -1,26 +1,30 @@
 import type { Role } from "@/lib/session";
 
-// Khớp response /api/admin/moderators (backend bỏ trường null)
-export interface ModeratorListItem {
+// Khớp response /api/admin/staff (backend bỏ trường null)
+export interface StaffListItem {
   id: string;
   email: string;
   name: string;
-  role: Extract<Role, "admin" | "moderator">;
+  role: Extract<Role, "admin" | "moderator" | "sales">;
   // Chỉ có khi admin gọi
   hasPassword?: boolean;
 }
 
-export interface ModeratorDetail extends Required<ModeratorListItem> {
+export interface StaffDetail extends Required<StaffListItem> {
   avatarPublicId?: string;
   bio?: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export const ROLE_LABELS: Record<ModeratorListItem["role"], string> = {
+export const ROLE_LABELS: Record<StaffListItem["role"], string> = {
   admin: "Quản trị viên",
   moderator: "Kiểm duyệt viên",
+  sales: "Nhân viên kinh doanh",
 };
+
+// Admin tạo được 2 role này, không tạo admin
+export type StaffRole = Exclude<StaffListItem["role"], "admin">;
 
 // Bỏ dấu để lọc "binh" vẫn ra "Bình"
 export const normalizeName = (value: string) =>

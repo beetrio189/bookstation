@@ -363,4 +363,86 @@ describe('MailService', () => {
       expect(html).toContain('đến hết kỳ (ngày 1/5/2027)');
     });
   });
+
+  describe('subscription expiry emails', () => {
+    const USAGE = {
+      freeBookLimit: 10,
+      freeEditorLimit: 1,
+      bookCount: 3,
+      editorCount: 1,
+    };
+    const sent = () =>
+      (send.mock.calls[0] as [{ subject: string; html: string }])[0];
+
+    beforeEach(() => {
+      env.resendApiKey = 're_test';
+      send.mockResolvedValue({ data: { id: '1' }, error: null });
+    });
+
+    it('warns the owner how many days are left, in Vietnam time', async () => {
+      await new MailService().sendSubscriptionExpiringEmail('nxb@example.com', {
+        ...USAGE,
+        planName: 'Basic <x>',
+        periodEndsAt: new Date('2027-01-15T03:05:00Z'),
+        daysLeft: 14,
+      });
+
+      const { subject, html } = sent();
+
+      expect(subject).toBe('Gói hội viên BookStation còn 14 ngày');
+      expect(html).toContain('Gói <b>Basic &lt;x&gt;</b>');
+      expect(html).toContain('10:05 15/01/2027 (còn 14 ngày)');
+      expect(html).toContain(
+        'Gói Free cho tối đa 10 cuốn sách và 1 biên tập viên',
+      );
+      expect(html).toContain('đang có 3 cuốn sách và 1 biên tập viên');
+      expect(html).not.toContain('không thêm được');
+      expect(html).toContain('bookstationadmin@gmail.com');
+    });
+
+    it('explains what happens when the publisher is over the Free limits', async () => {
+      await new MailService().sendSubscriptionExpiringEmail('nxb@example.com', {
+        ...USAGE,
+        bookCount: 1200,
+        planName: 'Basic',
+        periodEndsAt: new Date('2027-01-15T03:05:00Z'),
+        daysLeft: 7,
+      });
+
+      expect(sent().html).toContain('đang có 1.200 cuốn sách');
+      expect(sent().html).toContain(
+        'không thêm được sách hoặc biên tập viên mới cho tới khi gia hạn gói',
+      );
+    });
+
+    it('tells the owner the plan has ended, and when the next one starts', async () => {
+      await new MailService().sendSubscriptionExpiredEmail('nxb@example.com', {
+        ...USAGE,
+        planName: 'Basic',
+        endedAt: new Date('2027-01-15T03:05:00Z'),
+        next: {
+          planName: 'Advanced',
+          startsAt: new Date('2027-01-20T00:00:00Z'),
+        },
+      });
+
+      const { subject, html } = sent();
+
+      expect(subject).toBe('Gói hội viên BookStation đã hết hạn');
+      expect(html).toContain('đã hết hạn lúc 10:05 15/01/2027');
+      expect(html).toContain(
+        'Gói <b>Advanced</b> đã đăng ký sẽ bắt đầu lúc 07:00 20/01/2027',
+      );
+    });
+
+    it('does not mention a next plan when there is none', async () => {
+      await new MailService().sendSubscriptionExpiredEmail('nxb@example.com', {
+        ...USAGE,
+        planName: 'Basic',
+        endedAt: new Date('2027-01-15T03:05:00Z'),
+      });
+
+      expect(sent().html).not.toContain('đã đăng ký');
+    });
+  });
 });

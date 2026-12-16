@@ -21,7 +21,7 @@ import { Avatar } from "@/components/avatar";
 import { actionButton } from "@/components/app-dialog";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
-import { formatDateTime } from "@/lib/moderators";
+import { formatDateTime } from "@/lib/staff";
 import { type PublisherDetail as Detail } from "@/lib/publishers";
 import { getRole } from "@/lib/session";
 import { SubscriptionHistory } from "./-subscription-history";
@@ -43,14 +43,15 @@ const accountsPhrase = (editorCount: number) =>
 /**
  * Theo Figma "NXB / Chi tiết (đang hoạt động | bị khóa | bị đình chỉ, KDV xem | admin xem)"
  * và các hộp thoại xác nhận. Admin quản lý tài khoản (đặt lại mật khẩu, khóa, xóa, biên tập
- * viên); KDV đình chỉ và quản lý gói.
+ * viên); KDV đình chỉ; nhân viên kinh doanh cấp gói.
  */
 export function PublisherDetail() {
   const { id } = route.useParams();
   const navigate = route.useNavigate();
   const isAdmin = getRole() === "admin";
-  // Đình chỉ và lịch sử gói chỉ KDV thao tác
+  // Đình chỉ chỉ KDV; lịch sử gói chỉ nhân viên kinh doanh
   const isModerator = getRole() === "moderator";
+  const isSales = getRole() === "sales";
   const [detail, setDetail] = useState<Detail | null>(null);
   const [isNotFound, setIsNotFound] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
@@ -248,7 +249,7 @@ export function PublisherDetail() {
         </div>
       </section>
 
-      {isModerator && (
+      {isSales && (
         <SubscriptionHistory
           publisherId={id}
           publisherName={detail.publisherName}

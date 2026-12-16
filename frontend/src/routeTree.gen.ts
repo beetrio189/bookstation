@@ -41,12 +41,13 @@ import { Route as ReaderSurveysIndexRouteImport } from './routes/_reader/surveys
 import { Route as ReaderUsersIdRouteImport } from './routes/_reader/users/$id'
 import { Route as AdminBannedWordsIndexRouteImport } from './routes/admin/banned-words/index'
 import { Route as AdminGenresIndexRouteImport } from './routes/admin/genres/index'
-import { Route as AdminModeratorsIndexRouteImport } from './routes/admin/moderators/index'
-import { Route as AdminModeratorsIdRouteImport } from './routes/admin/moderators/$id'
 import { Route as AdminPlansIndexRouteImport } from './routes/admin/plans/index'
 import { Route as AdminPublishersIndexRouteImport } from './routes/admin/publishers/index'
 import { Route as AdminReadersIndexRouteImport } from './routes/admin/readers/index'
 import { Route as AdminReportsIndexRouteImport } from './routes/admin/reports/index'
+import { Route as AdminSettingsIndexRouteImport } from './routes/admin/settings/index'
+import { Route as AdminStaffIndexRouteImport } from './routes/admin/staff/index'
+import { Route as AdminStaffIdRouteImport } from './routes/admin/staff/$id'
 import { Route as AdminStatsIndexRouteImport } from './routes/admin/stats/index'
 import { Route as PublisherBooksIndexRouteImport } from './routes/publisher/books/index'
 import { Route as PublisherBooksNewRouteImport } from './routes/publisher/books/new'
@@ -231,16 +232,6 @@ const AdminGenresIndexRoute = AdminGenresIndexRouteImport.update({
   path: '/genres/',
   getParentRoute: () => AdminRouteRoute,
 } as any)
-const AdminModeratorsIndexRoute = AdminModeratorsIndexRouteImport.update({
-  id: '/moderators/',
-  path: '/moderators/',
-  getParentRoute: () => AdminRouteRoute,
-} as any)
-const AdminModeratorsIdRoute = AdminModeratorsIdRouteImport.update({
-  id: '/moderators/$id',
-  path: '/moderators/$id',
-  getParentRoute: () => AdminRouteRoute,
-} as any)
 const AdminPlansIndexRoute = AdminPlansIndexRouteImport.update({
   id: '/plans/',
   path: '/plans/',
@@ -259,6 +250,21 @@ const AdminReadersIndexRoute = AdminReadersIndexRouteImport.update({
 const AdminReportsIndexRoute = AdminReportsIndexRouteImport.update({
   id: '/reports/',
   path: '/reports/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminSettingsIndexRoute = AdminSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminStaffIndexRoute = AdminStaffIndexRouteImport.update({
+  id: '/staff/',
+  path: '/staff/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminStaffIdRoute = AdminStaffIdRouteImport.update({
+  id: '/staff/$id',
+  path: '/staff/$id',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminStatsIndexRoute = AdminStatsIndexRouteImport.update({
@@ -419,7 +425,7 @@ export interface FileRoutesByFullPath {
   '/books/top-rated': typeof ReaderBooksTopRatedRoute
   '/publishers/$slug': typeof ReaderPublishersSlugRoute
   '/users/$id': typeof ReaderUsersIdRoute
-  '/admin/moderators/$id': typeof AdminModeratorsIdRoute
+  '/admin/staff/$id': typeof AdminStaffIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
   '/publisher/surveys/new': typeof PublisherSurveysNewRoute
@@ -429,11 +435,12 @@ export interface FileRoutesByFullPath {
   '/surveys/': typeof ReaderSurveysIndexRoute
   '/admin/banned-words/': typeof AdminBannedWordsIndexRoute
   '/admin/genres/': typeof AdminGenresIndexRoute
-  '/admin/moderators/': typeof AdminModeratorsIndexRoute
   '/admin/plans/': typeof AdminPlansIndexRoute
   '/admin/publishers/': typeof AdminPublishersIndexRoute
   '/admin/readers/': typeof AdminReadersIndexRoute
   '/admin/reports/': typeof AdminReportsIndexRoute
+  '/admin/settings/': typeof AdminSettingsIndexRoute
+  '/admin/staff/': typeof AdminStaffIndexRoute
   '/admin/stats/': typeof AdminStatsIndexRoute
   '/publisher/books/': typeof PublisherBooksIndexRoute
   '/publisher/editors/': typeof PublisherEditorsIndexRoute
@@ -477,7 +484,7 @@ export interface FileRoutesByTo {
   '/books/top-rated': typeof ReaderBooksTopRatedRoute
   '/publishers/$slug': typeof ReaderPublishersSlugRoute
   '/users/$id': typeof ReaderUsersIdRoute
-  '/admin/moderators/$id': typeof AdminModeratorsIdRoute
+  '/admin/staff/$id': typeof AdminStaffIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
   '/publisher/surveys/new': typeof PublisherSurveysNewRoute
@@ -487,11 +494,12 @@ export interface FileRoutesByTo {
   '/surveys': typeof ReaderSurveysIndexRoute
   '/admin/banned-words': typeof AdminBannedWordsIndexRoute
   '/admin/genres': typeof AdminGenresIndexRoute
-  '/admin/moderators': typeof AdminModeratorsIndexRoute
   '/admin/plans': typeof AdminPlansIndexRoute
   '/admin/publishers': typeof AdminPublishersIndexRoute
   '/admin/readers': typeof AdminReadersIndexRoute
   '/admin/reports': typeof AdminReportsIndexRoute
+  '/admin/settings': typeof AdminSettingsIndexRoute
+  '/admin/staff': typeof AdminStaffIndexRoute
   '/admin/stats': typeof AdminStatsIndexRoute
   '/publisher/books': typeof PublisherBooksIndexRoute
   '/publisher/editors': typeof PublisherEditorsIndexRoute
@@ -542,7 +550,7 @@ export interface FileRoutesById {
   '/_reader/books/top-rated': typeof ReaderBooksTopRatedRoute
   '/_reader/publishers/$slug': typeof ReaderPublishersSlugRoute
   '/_reader/users/$id': typeof ReaderUsersIdRoute
-  '/admin/moderators/$id': typeof AdminModeratorsIdRoute
+  '/admin/staff/$id': typeof AdminStaffIdRoute
   '/publisher/books/new': typeof PublisherBooksNewRoute
   '/publisher/editors/$editorId': typeof PublisherEditorsEditorIdRoute
   '/publisher/surveys/new': typeof PublisherSurveysNewRoute
@@ -552,11 +560,12 @@ export interface FileRoutesById {
   '/_reader/surveys/': typeof ReaderSurveysIndexRoute
   '/admin/banned-words/': typeof AdminBannedWordsIndexRoute
   '/admin/genres/': typeof AdminGenresIndexRoute
-  '/admin/moderators/': typeof AdminModeratorsIndexRoute
   '/admin/plans/': typeof AdminPlansIndexRoute
   '/admin/publishers/': typeof AdminPublishersIndexRoute
   '/admin/readers/': typeof AdminReadersIndexRoute
   '/admin/reports/': typeof AdminReportsIndexRoute
+  '/admin/settings/': typeof AdminSettingsIndexRoute
+  '/admin/staff/': typeof AdminStaffIndexRoute
   '/admin/stats/': typeof AdminStatsIndexRoute
   '/publisher/books/': typeof PublisherBooksIndexRoute
   '/publisher/editors/': typeof PublisherEditorsIndexRoute
@@ -607,7 +616,7 @@ export interface FileRouteTypes {
     | '/books/top-rated'
     | '/publishers/$slug'
     | '/users/$id'
-    | '/admin/moderators/$id'
+    | '/admin/staff/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
     | '/publisher/surveys/new'
@@ -617,11 +626,12 @@ export interface FileRouteTypes {
     | '/surveys/'
     | '/admin/banned-words/'
     | '/admin/genres/'
-    | '/admin/moderators/'
     | '/admin/plans/'
     | '/admin/publishers/'
     | '/admin/readers/'
     | '/admin/reports/'
+    | '/admin/settings/'
+    | '/admin/staff/'
     | '/admin/stats/'
     | '/publisher/books/'
     | '/publisher/editors/'
@@ -665,7 +675,7 @@ export interface FileRouteTypes {
     | '/books/top-rated'
     | '/publishers/$slug'
     | '/users/$id'
-    | '/admin/moderators/$id'
+    | '/admin/staff/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
     | '/publisher/surveys/new'
@@ -675,11 +685,12 @@ export interface FileRouteTypes {
     | '/surveys'
     | '/admin/banned-words'
     | '/admin/genres'
-    | '/admin/moderators'
     | '/admin/plans'
     | '/admin/publishers'
     | '/admin/readers'
     | '/admin/reports'
+    | '/admin/settings'
+    | '/admin/staff'
     | '/admin/stats'
     | '/publisher/books'
     | '/publisher/editors'
@@ -729,7 +740,7 @@ export interface FileRouteTypes {
     | '/_reader/books/top-rated'
     | '/_reader/publishers/$slug'
     | '/_reader/users/$id'
-    | '/admin/moderators/$id'
+    | '/admin/staff/$id'
     | '/publisher/books/new'
     | '/publisher/editors/$editorId'
     | '/publisher/surveys/new'
@@ -739,11 +750,12 @@ export interface FileRouteTypes {
     | '/_reader/surveys/'
     | '/admin/banned-words/'
     | '/admin/genres/'
-    | '/admin/moderators/'
     | '/admin/plans/'
     | '/admin/publishers/'
     | '/admin/readers/'
     | '/admin/reports/'
+    | '/admin/settings/'
+    | '/admin/staff/'
     | '/admin/stats/'
     | '/publisher/books/'
     | '/publisher/editors/'
@@ -1009,20 +1021,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminGenresIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
-    '/admin/moderators/': {
-      id: '/admin/moderators/'
-      path: '/moderators'
-      fullPath: '/admin/moderators/'
-      preLoaderRoute: typeof AdminModeratorsIndexRouteImport
-      parentRoute: typeof AdminRouteRoute
-    }
-    '/admin/moderators/$id': {
-      id: '/admin/moderators/$id'
-      path: '/moderators/$id'
-      fullPath: '/admin/moderators/$id'
-      preLoaderRoute: typeof AdminModeratorsIdRouteImport
-      parentRoute: typeof AdminRouteRoute
-    }
     '/admin/plans/': {
       id: '/admin/plans/'
       path: '/plans'
@@ -1049,6 +1047,27 @@ declare module '@tanstack/react-router' {
       path: '/reports'
       fullPath: '/admin/reports/'
       preLoaderRoute: typeof AdminReportsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/settings/': {
+      id: '/admin/settings/'
+      path: '/settings'
+      fullPath: '/admin/settings/'
+      preLoaderRoute: typeof AdminSettingsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/staff/': {
+      id: '/admin/staff/'
+      path: '/staff'
+      fullPath: '/admin/staff/'
+      preLoaderRoute: typeof AdminStaffIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/staff/$id': {
+      id: '/admin/staff/$id'
+      path: '/staff/$id'
+      fullPath: '/admin/staff/$id'
+      preLoaderRoute: typeof AdminStaffIdRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/stats/': {
@@ -1261,14 +1280,15 @@ const ReaderRouteRouteWithChildren = ReaderRouteRoute._addFileChildren(
 interface AdminRouteRouteChildren {
   AdminMeRoute: typeof AdminMeRoute
   AdminIndexRoute: typeof AdminIndexRoute
-  AdminModeratorsIdRoute: typeof AdminModeratorsIdRoute
+  AdminStaffIdRoute: typeof AdminStaffIdRoute
   AdminBannedWordsIndexRoute: typeof AdminBannedWordsIndexRoute
   AdminGenresIndexRoute: typeof AdminGenresIndexRoute
-  AdminModeratorsIndexRoute: typeof AdminModeratorsIndexRoute
   AdminPlansIndexRoute: typeof AdminPlansIndexRoute
   AdminPublishersIndexRoute: typeof AdminPublishersIndexRoute
   AdminReadersIndexRoute: typeof AdminReadersIndexRoute
   AdminReportsIndexRoute: typeof AdminReportsIndexRoute
+  AdminSettingsIndexRoute: typeof AdminSettingsIndexRoute
+  AdminStaffIndexRoute: typeof AdminStaffIndexRoute
   AdminStatsIndexRoute: typeof AdminStatsIndexRoute
   AdminPublishersIdIndexRoute: typeof AdminPublishersIdIndexRoute
   AdminReadersIdIndexRoute: typeof AdminReadersIdIndexRoute
@@ -1280,14 +1300,15 @@ interface AdminRouteRouteChildren {
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminMeRoute: AdminMeRoute,
   AdminIndexRoute: AdminIndexRoute,
-  AdminModeratorsIdRoute: AdminModeratorsIdRoute,
+  AdminStaffIdRoute: AdminStaffIdRoute,
   AdminBannedWordsIndexRoute: AdminBannedWordsIndexRoute,
   AdminGenresIndexRoute: AdminGenresIndexRoute,
-  AdminModeratorsIndexRoute: AdminModeratorsIndexRoute,
   AdminPlansIndexRoute: AdminPlansIndexRoute,
   AdminPublishersIndexRoute: AdminPublishersIndexRoute,
   AdminReadersIndexRoute: AdminReadersIndexRoute,
   AdminReportsIndexRoute: AdminReportsIndexRoute,
+  AdminSettingsIndexRoute: AdminSettingsIndexRoute,
+  AdminStaffIndexRoute: AdminStaffIndexRoute,
   AdminStatsIndexRoute: AdminStatsIndexRoute,
   AdminPublishersIdIndexRoute: AdminPublishersIdIndexRoute,
   AdminReadersIdIndexRoute: AdminReadersIdIndexRoute,

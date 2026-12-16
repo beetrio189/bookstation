@@ -7,6 +7,7 @@ import {
   AccountType,
   PlanSnapshot,
   RatingRecalculateProgress,
+  FreePlanUsage,
 } from './mail-queue.constants';
 
 const buildLink = (path: string, userId: string, token: string) =>
@@ -16,6 +17,7 @@ const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   publisher: 'nhà xuất bản',
   editor: 'biên tập viên',
   moderator: 'kiểm duyệt viên',
+  sales: 'nhân viên kinh doanh',
 };
 
 // targetName đã là "<người viết> tại <tên sách>" với đánh giá
@@ -33,6 +35,28 @@ const formatNumber = (value: number) => value.toLocaleString('vi-VN');
 
 const formatDate = (value: Date) =>
   value.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+
+const formatDateTime = (value: Date) =>
+  value.toLocaleString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    hour: '2-digit',
+    minute: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+
+const describeFreeUsage = (usage: FreePlanUsage) => {
+  const over =
+    usage.bookCount > usage.freeBookLimit ||
+    usage.editorCount > usage.freeEditorLimit;
+
+  return `<p>Gói Free cho tối đa ${formatNumber(usage.freeBookLimit)} cuốn sách và ${formatNumber(usage.freeEditorLimit)} biên tập viên. Nhà xuất bản của bạn đang có ${formatNumber(usage.bookCount)} cuốn sách và ${formatNumber(usage.editorCount)} biên tập viên.</p>${
+    over
+      ? '<p>Sách và biên tập viên hiện có vẫn được giữ nguyên, nhưng bạn sẽ không thêm được sách hoặc biên tập viên mới cho tới khi gia hạn gói.</p>'
+      : ''
+  }`;
+};
 
 const describePlan = ({ name, price, bookLimit, editorLimit }: PlanSnapshot) =>
   `<b>${escapeHtml(name)}</b>: tối đa ${formatNumber(bookLimit)} cuốn sách, ` +
@@ -399,6 +423,55 @@ export class MailService {
         <p>Nếu có thắc mắc, hãy liên hệ bookstationadmin@gmail.com.</p>
       `,
       devNote: `gói ${planName} đã ngừng cung cấp`,
+    });
+  }
+
+  /** Gói trả phí còn daysLeft ngày (mốc nhân viên kinh doanh cài) */
+  async sendSubscriptionExpiringEmail(
+    to: string,
+    notice: FreePlanUsage & {
+      planName: string;
+      periodEndsAt: Date;
+      daysLeft: number;
+    },
+  ): Promise<void> {
+    await this.send({
+      to,
+      subject: `Gói hội viên BookStation còn ${notice.daysLeft} ngày`,
+      html: `
+        <p>Chào bạn,</p>
+        <p>Gói <b>${escapeHtml(notice.planName)}</b> của nhà xuất bản bạn sẽ hết hạn lúc ${formatDateTime(notice.periodEndsAt)} (còn ${notice.daysLeft} ngày). Sau đó nhà xuất bản sẽ dùng gói Free.</p>
+        ${describeFreeUsage(notice)}
+        <p>Để gia hạn, hãy liên hệ bookstationadmin@gmail.com.</p>
+      `,
+      devNote: `gói ${notice.planName} còn ${notice.daysLeft} ngày`,
+    });
+  }
+
+  /** Gói trả phí vừa hết hạn, NXB về Free (có gói hẹn bắt đầu muộn hơn thì báo luôn) */
+  async sendSubscriptionExpiredEmail(
+    to: string,
+    notice: FreePlanUsage & {
+      planName: string;
+      endedAt: Date;
+      next?: { planName: string; startsAt: Date };
+    },
+  ): Promise<void> {
+    await this.send({
+      to,
+      subject: 'Gói hội viên BookStation đã hết hạn',
+      html: `
+        <p>Chào bạn,</p>
+        <p>Gói <b>${escapeHtml(notice.planName)}</b> của nhà xuất bản bạn đã hết hạn lúc ${formatDateTime(notice.endedAt)}. Từ giờ nhà xuất bản dùng gói Free.</p>
+        ${
+          notice.next
+            ? `<p>Gói <b>${escapeHtml(notice.next.planName)}</b> đã đăng ký sẽ bắt đầu lúc ${formatDateTime(notice.next.startsAt)}.</p>`
+            : ''
+        }
+        ${describeFreeUsage(notice)}
+        <p>Để gia hạn, hãy liên hệ bookstationadmin@gmail.com.</p>
+      `,
+      devNote: `gói ${notice.planName} đã hết hạn`,
     });
   }
 

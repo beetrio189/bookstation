@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ApiError, isSystemError } from "@/lib/api";
-import { formatDateTime } from "@/lib/moderators";
+import { formatDateTime } from "@/lib/staff";
 import { formatNumber } from "@/lib/plans";
 import {
   fetchMyBallot,

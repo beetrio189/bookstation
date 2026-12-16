@@ -24,7 +24,7 @@ type Dialog =
   | { kind: "cancel"; item: SubscriptionItem };
 
 /**
- * Khung "Lịch sử gói" dưới thông tin NXB, chỉ KDV thấy
+ * Khung "Lịch sử gói" dưới thông tin NXB, chỉ nhân viên kinh doanh thấy
  * (Figma "NXB / Chi tiết (KDV xem, lịch sử gói)" và các hộp thoại cấp / sửa / hủy).
  * Gói đã hẹn: Sửa thời gian + Hủy; gói đang chạy: Sửa thời gian; còn lại không có nút.
  */

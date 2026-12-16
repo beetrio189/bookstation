@@ -1,3 +1,8 @@
+import {
+  SETTING_DEFAULTS,
+  type SettingName,
+} from '../../../src/modules/settings/settings.constants';
+import { SettingsService } from '../../../src/modules/settings/settings.service';
 import Redis from 'ioredis';
 import { DataSource } from 'typeorm';
 import { Publisher } from '../../../src/modules/publishers/entities/publisher.entity';
@@ -8,9 +13,15 @@ describe('PublisherFeaturedService', () => {
   const find = jest.fn();
   const findOne = jest.fn();
   const redis = { get: jest.fn(), set: jest.fn(), del: jest.fn() };
+  const settingsService = {
+    get: jest.fn((name: SettingName) =>
+      Promise.resolve(SETTING_DEFAULTS[name]),
+    ),
+  };
   const service = new PublisherFeaturedService(
     { query, manager: { find, findOne } } as unknown as DataSource,
     redis as unknown as Redis,
+    settingsService as unknown as SettingsService,
   );
 
   // Kim Đồng 5, Trẻ 3, Nhã Nam 2, Alpha 1 → cộng dồn 5, 8, 10, 11
@@ -43,6 +54,9 @@ describe('PublisherFeaturedService', () => {
     redis.set.mockResolvedValue('OK');
     redis.del.mockResolvedValue(1);
     find.mockResolvedValue([]);
+    settingsService.get.mockImplementation((name: SettingName) =>
+      Promise.resolve(SETTING_DEFAULTS[name]),
+    );
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -69,6 +83,25 @@ describe('PublisherFeaturedService', () => {
       winner,
       'EX',
       3600,
+    );
+  });
+
+  it('keeps the picked publisher for the minutes set by moderators', async () => {
+    settingsService.get.mockResolvedValue(15);
+    redis.get.mockResolvedValue(null);
+    query.mockResolvedValueOnce([{ id: 'tre', weight: 1 }]);
+    findOne.mockResolvedValueOnce(publisherOf('tre'));
+
+    await service.get();
+
+    expect(settingsService.get).toHaveBeenCalledWith(
+      'featuredPublisherCacheMinutes',
+    );
+    expect(redis.set).toHaveBeenCalledWith(
+      'home:featured-publisher',
+      'tre',
+      'EX',
+      900,
     );
   });
 

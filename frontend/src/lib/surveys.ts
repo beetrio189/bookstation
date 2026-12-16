@@ -1,4 +1,4 @@
-import { formatDateTime } from "@/lib/moderators";
+import { formatDateTime } from "@/lib/staff";
 
 export type SurveyState = "upcoming" | "running" | "ended";
 export type SurveyStatus = "active" | "hidden";

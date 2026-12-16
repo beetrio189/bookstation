@@ -7,7 +7,7 @@ export const Route = createFileRoute("/admin/publishers/$id/editors/$editorId")(
     head: () => ({ meta: [{ title: "Biên tập viên | BookStation" }] }),
     // Biên tập viên chỉ admin xem; KDV về trang chi tiết NXB
     beforeLoad: ({ params }) => {
-      if (getRole() === "moderator") {
+      if (getRole() !== "admin") {
         throw redirect({
           to: "/admin/publishers/$id",
           params: { id: params.id },

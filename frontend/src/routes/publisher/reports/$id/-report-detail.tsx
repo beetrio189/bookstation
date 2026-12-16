@@ -12,7 +12,7 @@ import {
   ReportStatusBadge,
 } from "@/components/admin/report-parts";
 import { api, ApiError } from "@/lib/api";
-import { formatDateTime } from "@/lib/moderators";
+import { formatDateTime } from "@/lib/staff";
 import type { PublisherReportDetail } from "@/lib/reports";
 import { BACK_LINK_CLASS } from "../../../admin/publishers/$id/-publisher-detail";
 

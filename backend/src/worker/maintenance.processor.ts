@@ -6,6 +6,7 @@ import {
   MAINTENANCE_QUEUE,
   MaintenanceJob,
 } from '../modules/maintenance/maintenance-queue.constants';
+import { SubscriptionExpiryReminderService } from '../modules/subscriptions/subscription-expiry-reminder.service';
 import { SubscriptionSyncService } from '../modules/subscriptions/subscription-sync.service';
 
 @Processor(MAINTENANCE_QUEUE)
@@ -15,6 +16,7 @@ export class MaintenanceProcessor extends WorkerHost {
   constructor(
     private readonly refreshTokenService: RefreshTokenService,
     private readonly subscriptionSyncService: SubscriptionSyncService,
+    private readonly subscriptionExpiryReminderService: SubscriptionExpiryReminderService,
   ) {
     super();
   }
@@ -25,6 +27,9 @@ export class MaintenanceProcessor extends WorkerHost {
         return this.deleteExpiredRefreshTokens();
       case MaintenanceJob.SYNC_SUBSCRIPTIONS:
         await this.subscriptionSyncService.sync();
+        return;
+      case MaintenanceJob.REMIND_EXPIRING_SUBSCRIPTIONS:
+        await this.subscriptionExpiryReminderService.remind();
         return;
       default:
         throw new Error(`Không có xử lý cho job ${job.name}`);

@@ -14,8 +14,6 @@ import {
 
 const MAX_INT = 2_000_000_000;
 
-export const PLAN_DURATION_MONTHS = [6, 12, 24];
-
 /**
  * Tên gói (cũng là tên hiển thị): chữ cái không dấu hoa/thường, chữ số, dấu cách.
  * Cắt khoảng trắng hai đầu và gộp nhiều dấu cách liền nhau thành một.

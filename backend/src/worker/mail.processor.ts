@@ -15,6 +15,8 @@ import {
   RatingRecalculateAlertJobData,
   ReaderStatusJobData,
   ReportClosedJobData,
+  SubscriptionExpiredJobData,
+  SubscriptionExpiringJobData,
   ReportReceivedJobData,
   ReviewDeletedJobData,
 } from '../modules/mail/mail-queue.constants';
@@ -188,6 +190,31 @@ export class MailProcessor extends WorkerHost {
           targetName,
           job.name === MailJob.REPORT_RESOLVED,
         );
+      }
+      case MailJob.SUBSCRIPTION_EXPIRING: {
+        const { email, periodEndsAt, ...notice } =
+          job.data as SubscriptionExpiringJobData;
+
+        return this.mailService.sendSubscriptionExpiringEmail(email, {
+          ...notice,
+          periodEndsAt: new Date(periodEndsAt),
+        });
+      }
+      case MailJob.SUBSCRIPTION_EXPIRED: {
+        const { email, endedAt, nextPlanName, nextStartsAt, ...notice } =
+          job.data as SubscriptionExpiredJobData;
+
+        return this.mailService.sendSubscriptionExpiredEmail(email, {
+          ...notice,
+          endedAt: new Date(endedAt),
+          ...(nextPlanName &&
+            nextStartsAt && {
+              next: {
+                planName: nextPlanName,
+                startsAt: new Date(nextStartsAt),
+              },
+            }),
+        });
       }
       default:
         throw new Error(`Không có xử lý cho job ${job.name}`);

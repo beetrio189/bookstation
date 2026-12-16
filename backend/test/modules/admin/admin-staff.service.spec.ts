@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
-import { EntityNotFoundError, QueryFailedError, Repository } from 'typeorm';
-import { AdminModeratorsService } from '../../../src/modules/admin/admin-moderators.service';
+import { EntityNotFoundError, In, QueryFailedError, Repository } from 'typeorm';
+import { AdminStaffService } from '../../../src/modules/admin/admin-staff.service';
 import { RefreshToken } from '../../../src/modules/auth/entities/refresh-token.entity';
 import { MailQueueService } from '../../../src/modules/mail/mail-queue.service';
 import { SystemLog } from '../../../src/modules/system-logs/entities/system-log.entity';
@@ -12,13 +12,14 @@ import { SystemActionType } from '../../../src/utils/enums/system-action-type.en
 
 const ADMIN_ID = 'admin-1';
 const DTO = {
+  role: RoleCode.MODERATOR as const,
   email: 'kdv@bookstation.vn',
   name: 'Kiểm duyệt viên A',
   note: 'Tuyển thêm người',
 };
 const CREATED_AT = new Date('2026-11-16T03:00:00.000Z');
 
-describe('AdminModeratorsService', () => {
+describe('AdminStaffService', () => {
   // Query builder giả: mọi hàm nối chuỗi trả lại chính nó
   const queryBuilder = {
     getRawOne: jest.fn(),
@@ -60,7 +61,7 @@ describe('AdminModeratorsService', () => {
     enqueueAccountPasswordResetEmail: jest.fn(),
     enqueueAccountDeletedEmail: jest.fn(),
   };
-  const service = new AdminModeratorsService(
+  const service = new AdminStaffService(
     usersRepository as unknown as Repository<User>,
     mailQueueService as unknown as MailQueueService,
   );
@@ -122,6 +123,22 @@ describe('AdminModeratorsService', () => {
     expect(
       mailQueueService.enqueueAccountCredentialsEmail,
     ).toHaveBeenCalledWith('moderator-1', DTO.email, 'moderator');
+  });
+
+  it('creates a sales account with its own log type and email', async () => {
+    await service.create(ADMIN_ID, { ...DTO, role: RoleCode.SALES });
+
+    expect(manager.create).toHaveBeenCalledWith(
+      User,
+      expect.objectContaining({ role: RoleCode.SALES }),
+    );
+    expect(manager.insert).toHaveBeenCalledWith(
+      SystemLog,
+      expect.objectContaining({ actionType: SystemActionType.SALES_CREATION }),
+    );
+    expect(
+      mailQueueService.enqueueAccountCredentialsEmail,
+    ).toHaveBeenCalledWith('moderator-1', DTO.email, 'sales');
   });
 
   it('rejects an email that already has a password login', async () => {
@@ -216,7 +233,7 @@ describe('AdminModeratorsService', () => {
 
       expect(queryBuilder.where).toHaveBeenCalledWith(
         'user.role IN (:...roles)',
-        { roles: [RoleCode.ADMIN, RoleCode.MODERATOR] },
+        { roles: [RoleCode.ADMIN, RoleCode.MODERATOR, RoleCode.SALES] },
       );
       expect(queryBuilder.orderBy).toHaveBeenCalledWith(
         'user.created_at',
@@ -242,7 +259,10 @@ describe('AdminModeratorsService', () => {
       await expect(service.findOne('moderator-1')).resolves.toBe(detail);
       expect(queryBuilder.where).toHaveBeenCalledWith(
         'user.id = :id AND user.role IN (:...roles)',
-        { id: 'moderator-1', roles: [RoleCode.ADMIN, RoleCode.MODERATOR] },
+        {
+          id: 'moderator-1',
+          roles: [RoleCode.ADMIN, RoleCode.MODERATOR, RoleCode.SALES],
+        },
       );
       expect(queryBuilder.addSelect).toHaveBeenCalledWith('user.role', 'role');
       expect(queryBuilder.setLock).not.toHaveBeenCalled();
@@ -262,6 +282,7 @@ describe('AdminModeratorsService', () => {
       manager.findOne.mockResolvedValueOnce({
         id: 'moderator-1',
         name: 'KDV A',
+        role: RoleCode.MODERATOR,
         notificationEmail: 'kdv@example.com',
       });
 
@@ -270,8 +291,11 @@ describe('AdminModeratorsService', () => {
       ).resolves.toEqual({});
 
       expect(manager.findOne).toHaveBeenNthCalledWith(1, User, {
-        select: { id: true, name: true, notificationEmail: true },
-        where: { id: 'moderator-1', role: RoleCode.MODERATOR },
+        select: { id: true, name: true, role: true, notificationEmail: true },
+        where: {
+          id: 'moderator-1',
+          role: In([RoleCode.MODERATOR, RoleCode.SALES]),
+        },
         lock: { mode: 'pessimistic_write' },
       });
       expect(manager.delete).toHaveBeenCalledWith(User, { id: 'moderator-1' });
@@ -290,11 +314,35 @@ describe('AdminModeratorsService', () => {
       );
     });
 
+    it('deletes a sales account with the sales log type', async () => {
+      manager.findOne.mockResolvedValueOnce({
+        id: 'sales-1',
+        name: 'NVKD A',
+        role: RoleCode.SALES,
+        notificationEmail: 'sales@example.com',
+      });
+
+      await service.remove(ADMIN_ID, 'sales-1', 'Nghỉ việc');
+
+      expect(manager.insert).toHaveBeenCalledWith(
+        SystemLog,
+        expect.objectContaining({
+          actionType: SystemActionType.SALES_DELETION,
+        }),
+      );
+      expect(mailQueueService.enqueueAccountDeletedEmail).toHaveBeenCalledWith(
+        'sales-1',
+        'sales@example.com',
+        'sales',
+      );
+    });
+
     it('still succeeds when the email job cannot be queued', async () => {
       jest.spyOn(Logger.prototype, 'error').mockImplementation();
       manager.findOne.mockResolvedValueOnce({
         id: 'moderator-1',
         name: 'KDV A',
+        role: RoleCode.MODERATOR,
         notificationEmail: 'kdv@example.com',
       });
       mailQueueService.enqueueAccountDeletedEmail.mockRejectedValueOnce(
@@ -326,6 +374,7 @@ describe('AdminModeratorsService', () => {
         id: 'moderator-1',
         email: 'kdv@bookstation.vn',
         name: 'KDV A',
+        role: RoleCode.MODERATOR,
       });
     });
 
@@ -334,10 +383,10 @@ describe('AdminModeratorsService', () => {
         service.resetPassword(ADMIN_ID, 'moderator-1', ''),
       ).resolves.toEqual({});
 
-      // Chỉ reset KDV, không reset admin
+      // Chỉ reset KDV và nhân viên kinh doanh, không reset admin
       expect(queryBuilder.where).toHaveBeenCalledWith(
         'user.id = :id AND user.role IN (:...roles)',
-        { id: 'moderator-1', roles: [RoleCode.MODERATOR] },
+        { id: 'moderator-1', roles: [RoleCode.MODERATOR, RoleCode.SALES] },
       );
       expect(queryBuilder.setLock).toHaveBeenCalledWith('pessimistic_write');
       expect(manager.update).toHaveBeenCalledWith(
@@ -359,6 +408,27 @@ describe('AdminModeratorsService', () => {
       expect(
         mailQueueService.enqueueAccountPasswordResetEmail,
       ).toHaveBeenCalledWith('moderator-1', 'kdv@bookstation.vn', 'moderator');
+    });
+
+    it('resets a sales account with the sales log type', async () => {
+      queryBuilder.getRawOne.mockResolvedValue({
+        id: 'sales-1',
+        email: 'sales@bookstation.vn',
+        name: 'NVKD A',
+        role: RoleCode.SALES,
+      });
+
+      await service.resetPassword(ADMIN_ID, 'sales-1', '');
+
+      expect(manager.insert).toHaveBeenCalledWith(
+        SystemLog,
+        expect.objectContaining({
+          actionType: SystemActionType.SALES_PASSWORD_RESET,
+        }),
+      );
+      expect(
+        mailQueueService.enqueueAccountPasswordResetEmail,
+      ).toHaveBeenCalledWith('sales-1', 'sales@bookstation.vn', 'sales');
     });
 
     it('returns 404 when there is no such moderator', async () => {

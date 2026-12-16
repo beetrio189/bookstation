@@ -1,3 +1,8 @@
+import {
+  SETTING_DEFAULTS,
+  type SettingName,
+} from '../../../src/modules/settings/settings.constants';
+import { SettingsService } from '../../../src/modules/settings/settings.service';
 import { Repository } from 'typeorm';
 import { MailQueueService } from '../../../src/modules/mail/mail-queue.service';
 import { Publisher } from '../../../src/modules/publishers/entities/publisher.entity';
@@ -37,9 +42,15 @@ describe('ReportsService', () => {
     createQueryBuilder: jest.fn(() => queryBuilder),
   };
   const mailQueueService = { enqueueReportReceivedEmail: jest.fn() };
+  const settingsService = {
+    get: jest.fn((name: SettingName) =>
+      Promise.resolve(SETTING_DEFAULTS[name]),
+    ),
+  };
   const service = new ReportsService(
     { manager } as unknown as Repository<ViolationReport>,
     mailQueueService as unknown as MailQueueService,
+    settingsService as unknown as SettingsService,
   );
 
   const report = (targetType: ReportTargetType, targetId = TARGET_ID) =>

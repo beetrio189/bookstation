@@ -5,7 +5,7 @@ import { NoteConfirmDialog } from "@/components/admin/note-confirm-dialog";
 import { actionButton } from "@/components/app-dialog";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import { formatDateTime } from "@/lib/moderators";
+import { formatDateTime } from "@/lib/staff";
 import {
   REPORT_STATUS_LABELS,
   type ReportClosing,

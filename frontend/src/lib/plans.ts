@@ -35,8 +35,7 @@ export interface CurrentSubscription {
   usage: { books: number; editors: number };
 }
 
-// Khớp backend/src/modules/admin/dto/plan-fields.ts
-export const PLAN_DURATION_MONTHS = [6, 12, 24] as const;
+// Khớp backend/src/modules/admin/dto/plan-fields.ts (thời hạn gói nằm ở trang Cài đặt)
 export const PLAN_NAME_MAX_LENGTH = 50;
 export const PLAN_DESCRIPTION_MAX_LENGTH = 1000;
 export const PLAN_NUMBER_MAX = 2_000_000_000;

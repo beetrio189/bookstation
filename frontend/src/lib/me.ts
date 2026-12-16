@@ -25,6 +25,7 @@ export const ROLE_NAMES: Record<Role, string> = {
   editor: "Biên tập viên",
   admin: "Quản trị viên",
   moderator: "Kiểm duyệt viên",
+  sales: "Nhân viên kinh doanh",
 };
 
 export const fetchMe = (options?: { silent?: boolean }) =>

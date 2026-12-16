@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
 import { imageUrl } from "@/lib/cloudinary";
 import type { EditorDetail as Detail } from "@/lib/editors";
-import { formatDateTime } from "@/lib/moderators";
+import { formatDateTime } from "@/lib/staff";
 
 const LIST_PATH = "/publisher/editors" as const;
 

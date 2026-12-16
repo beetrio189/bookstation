@@ -2,6 +2,7 @@ import { PublisherFeaturedController } from './publisher-featured.controller';
 import { PublisherFeaturedService } from './publisher-featured.service';
 import { Module } from '@nestjs/common';
 import { CoverQueueModule } from '../cover/cover-queue.module';
+import { SettingsModule } from '../settings/settings.module';
 import { MailQueueModule } from '../mail/mail-queue.module';
 import { PageViewsModule } from '../page-views/page-views.module';
 import { PublisherBooksController } from './publisher-books.controller';
@@ -23,7 +24,7 @@ import { PublishersService } from './publishers.service';
 
 // Khu /publisher/* (NXB và biên tập viên) + trang công khai /publishers
 @Module({
-  imports: [MailQueueModule, CoverQueueModule, PageViewsModule],
+  imports: [MailQueueModule, CoverQueueModule, PageViewsModule, SettingsModule],
   controllers: [
     PublisherFeaturedController,
     PublishersController,

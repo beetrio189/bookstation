@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
 import { coverUrl } from "@/lib/books";
 import { imageUrl } from "@/lib/cloudinary";
-import { formatDateTime } from "@/lib/moderators";
+import { formatDateTime } from "@/lib/staff";
 import { formatNumber } from "@/lib/plans";
 import { LOGIN_METHOD_LABELS, type ReaderDetail } from "@/lib/readers";
 import { getRole } from "@/lib/session";

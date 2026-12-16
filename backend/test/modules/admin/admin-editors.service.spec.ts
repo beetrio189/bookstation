@@ -1,3 +1,8 @@
+import {
+  SETTING_DEFAULTS,
+  type SettingName,
+} from '../../../src/modules/settings/settings.constants';
+import { SettingsService } from '../../../src/modules/settings/settings.service';
 import Redis from 'ioredis';
 import { Repository } from 'typeorm';
 import { AdminEditorsService } from '../../../src/modules/admin/admin-editors.service';
@@ -46,10 +51,16 @@ describe('AdminEditorsService', () => {
   );
   const mailQueueService = { enqueueAccountPasswordResetEmail: jest.fn() };
   const redis = { incr: jest.fn(), expire: jest.fn(), decr: jest.fn() };
+  const settingsService = {
+    get: jest.fn((name: SettingName) =>
+      Promise.resolve(SETTING_DEFAULTS[name]),
+    ),
+  };
   const service = new AdminEditorsService(
     { manager } as unknown as Repository<Editor>,
     mailQueueService as unknown as MailQueueService,
     redis as unknown as Redis,
+    settingsService as unknown as SettingsService,
   );
 
   beforeEach(() => {

@@ -24,9 +24,11 @@ export enum MailJob {
   REPORT_RECEIVED = 'report-received',
   REPORT_RESOLVED = 'report-resolved',
   REPORT_DISMISSED = 'report-dismissed',
+  SUBSCRIPTION_EXPIRING = 'subscription-expiring',
+  SUBSCRIPTION_EXPIRED = 'subscription-expired',
 }
 
-export type AccountType = 'publisher' | 'editor' | 'moderator';
+export type AccountType = 'publisher' | 'editor' | 'moderator' | 'sales';
 
 export interface MailJobData {
   userId: string;
@@ -56,7 +58,6 @@ export interface ReviewDeletedJobData extends MailJobData {
   reason: string;
 }
 
-// Mail cho người gửi khiếu nại: targetName là tên đích lúc gửi
 export interface ReportClosedJobData extends MailJobData {
   targetType: ReportTargetType;
   targetName: string;
@@ -91,6 +92,27 @@ export interface PlanUpdatedNoticeJobData extends MailJobData {
 export interface PlanDeletedNoticeJobData extends MailJobData {
   planName: string;
   periodEndsAt: string;
+}
+
+export interface FreePlanUsage {
+  freeBookLimit: number;
+  freeEditorLimit: number;
+  bookCount: number;
+  editorCount: number;
+}
+
+export interface SubscriptionExpiringJobData
+  extends MailJobData, FreePlanUsage {
+  planName: string;
+  periodEndsAt: string;
+  daysLeft: number;
+}
+
+export interface SubscriptionExpiredJobData extends MailJobData, FreePlanUsage {
+  planName: string;
+  endedAt: string;
+  nextPlanName?: string;
+  nextStartsAt?: string;
 }
 
 export interface RatingRecalculateProgress {

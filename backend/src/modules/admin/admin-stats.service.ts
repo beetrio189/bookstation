@@ -60,6 +60,7 @@ export class AdminStatsService {
       [RoleCode.READER]: { active: 0, locked: 0 },
       [RoleCode.EDITOR]: { active: 0, locked: 0 },
       [RoleCode.MODERATOR]: { active: 0, locked: 0 },
+      [RoleCode.SALES]: { active: 0, locked: 0 },
       [RoleCode.ADMIN]: { active: 0, locked: 0 },
     };
 

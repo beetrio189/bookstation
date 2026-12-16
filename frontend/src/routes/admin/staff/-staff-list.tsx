@@ -1,4 +1,4 @@
-import { ChevronRight, Plus, Search } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Search } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { PasswordBadge } from "@/components/admin/account-badges";
@@ -6,31 +6,29 @@ import { Avatar } from "@/components/avatar";
 import { actionButton } from "@/components/app-dialog";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import {
-  normalizeName,
-  ROLE_LABELS,
-  type ModeratorListItem,
-} from "@/lib/moderators";
+import { normalizeName, ROLE_LABELS, type StaffListItem } from "@/lib/staff";
 import { getRole } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import { CreateModeratorDialog } from "./-create-moderator-dialog";
+import { CreateStaffDialog } from "./-create-staff-dialog";
 
 // Từ xl là bảng theo Figma; hẹp hơn thì mỗi dòng thành một thẻ.
-// Admin: thêm cột Mật khẩu và mũi tên mở chi tiết; KDV chỉ xem
+// Admin: thêm cột Mật khẩu và mũi tên mở chi tiết; KDV, nhân viên kinh doanh chỉ xem
 const COLUMNS = {
   admin:
     "xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.2fr)_220px_180px_40px] xl:gap-x-4",
-  moderator: "xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_260px] xl:gap-x-4",
+  viewer: "xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_260px] xl:gap-x-4",
 };
 
-export function ModeratorsList() {
+// Đội ngũ quản trị: admin, KDV, nhân viên kinh doanh (theo Figma "Kiểm duyệt viên / Danh sách")
+export function StaffList() {
   const isAdmin = getRole() === "admin";
-  const [items, setItems] = useState<ModeratorListItem[] | null>(null);
+  const [items, setItems] = useState<StaffListItem[] | null>(null);
   const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<StaffListItem["role"] | "">("");
   const [isCreating, setIsCreating] = useState(false);
 
   const load = useCallback(() => {
-    api<{ items: ModeratorListItem[] }>("/admin/moderators", { auth: true })
+    api<{ items: StaffListItem[] }>("/admin/staff", { auth: true })
       .then(({ items }) => setItems(items))
       .catch(() => undefined);
   }, []);
@@ -39,14 +37,18 @@ export function ModeratorsList() {
   useEffect(load, [load]);
 
   const keyword = normalizeName(query);
-  const shown = items?.filter((item) =>
-    normalizeName(item.name).includes(keyword),
+  const shown = items?.filter(
+    (item) =>
+      normalizeName(item.name).includes(keyword) &&
+      (roleFilter === "" || item.role === roleFilter),
   );
-  const columns = COLUMNS[isAdmin ? "admin" : "moderator"];
+  const columns = COLUMNS[isAdmin ? "admin" : "viewer"];
 
   return (
     <>
-      <h1 className="mt-5 text-[28px] font-bold sm:mt-7 sm:text-[32px]">Kiểm duyệt viên</h1>
+      <h1 className="mt-5 text-[28px] font-bold sm:mt-7 sm:text-[32px]">
+        Đội ngũ quản trị
+      </h1>
 
       <div className="mt-5 flex flex-col gap-4 sm:mt-7 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
         <label className="flex h-14 w-full min-w-0 items-center sm:max-w-110 sm:flex-1 gap-3 rounded-[20px] border-2 border-foreground bg-white/60 px-5 focus-within:border-primary">
@@ -60,13 +62,31 @@ export function ModeratorsList() {
             className="w-full bg-transparent text-lg font-medium outline-none placeholder:text-foreground/50"
           />
         </label>
+        <label className="relative h-14 w-full shrink-0 sm:mr-auto sm:w-60">
+          <span className="sr-only">Lọc theo vai trò</span>
+          <select
+            value={roleFilter}
+            onChange={(event) =>
+              setRoleFilter(event.target.value as StaffListItem["role"] | "")
+            }
+            className="size-full appearance-none rounded-[20px] border-2 border-foreground bg-white/60 pr-12 pl-5 text-lg font-medium outline-none focus:border-primary"
+          >
+            <option value="">Tất cả vai trò</option>
+            {Object.entries(ROLE_LABELS).map(([role, label]) => (
+              <option key={role} value={role}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute top-1/2 right-5 size-5.5 -translate-y-1/2" />
+        </label>
         {isAdmin && (
           <Button
             className={cn(actionButton("primary"), "shrink-0")}
             onClick={() => setIsCreating(true)}
           >
             <Plus strokeWidth={2.5} />
-            Tạo kiểm duyệt viên
+            Tạo tài khoản
           </Button>
         )}
       </div>
@@ -92,7 +112,7 @@ export function ModeratorsList() {
         )}
         {shown?.length === 0 && (
           <p className="px-7 py-6 text-lg font-medium text-foreground/50">
-            Không có ai khớp với tên này.
+            Không có ai khớp với bộ lọc này.
           </p>
         )}
 
@@ -144,7 +164,7 @@ export function ModeratorsList() {
           return isAdmin ? (
             <Link
               key={item.id}
-              to="/admin/moderators/$id"
+              to="/admin/staff/$id"
               params={{ id: item.id }}
               className={cn(rowClass, "hover:bg-foreground/3")}
             >
@@ -159,7 +179,7 @@ export function ModeratorsList() {
       </div>
 
       {isAdmin && (
-        <CreateModeratorDialog
+        <CreateStaffDialog
           open={isCreating}
           onOpenChange={setIsCreating}
           onCreated={load}

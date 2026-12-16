@@ -10,7 +10,7 @@ import { actionButton } from "@/components/app-dialog";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
 import { imageUrl } from "@/lib/cloudinary";
-import { formatDateTime } from "@/lib/moderators";
+import { formatDateTime } from "@/lib/staff";
 import type { EditorDetail as Detail } from "@/lib/publishers";
 import { BACK_LINK_CLASS } from "../-publisher-detail";
 

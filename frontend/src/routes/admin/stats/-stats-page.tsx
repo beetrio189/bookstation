@@ -20,6 +20,7 @@ const ROLE_ROWS = [
   ["reader", "Độc giả"],
   ["editor", "Biên tập viên"],
   ["moderator", "Kiểm duyệt viên"],
+  ["sales", "Nhân viên kinh doanh"],
   ["admin", "Admin"],
 ] as const;
 

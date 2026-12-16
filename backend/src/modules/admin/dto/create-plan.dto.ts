@@ -1,4 +1,4 @@
-import { IsIn, IsOptional } from 'class-validator';
+import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import { RequiredNoteDto } from './required-note.dto';
 import {
   IsPlanDescription,
@@ -6,10 +6,7 @@ import {
   IsPlanName,
   IsPlanPrice,
   IsPlanWeight,
-  PLAN_DURATION_MONTHS,
 } from './plan-fields';
-
-export { PLAN_DURATION_MONTHS };
 
 /**
  * Admin thêm gói trả phí. Tên gói cũng là tên hiển thị, trùng tên gói khác (kể cả
@@ -19,9 +16,10 @@ export class CreatePlanDto extends RequiredNoteDto {
   @IsPlanName()
   name: string;
 
-  @IsIn(PLAN_DURATION_MONTHS, {
-    message: `Thời hạn chỉ được là ${PLAN_DURATION_MONTHS.join(', ')} tháng`,
-  })
+  // Service kiểm tiếp: phải nằm trong danh sách nhân viên kinh doanh cài (settings)
+  @Max(120, { message: 'Thời hạn tối đa 120 tháng' })
+  @Min(1, { message: 'Thời hạn tối thiểu 1 tháng' })
+  @IsInt({ message: 'Thời hạn phải là số nguyên' })
   durationMonths: number;
 
   @IsPlanDescription()

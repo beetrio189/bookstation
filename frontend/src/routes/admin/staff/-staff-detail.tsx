@@ -13,25 +13,25 @@ import { imageUrl } from "@/lib/cloudinary";
 import {
   formatDateTime,
   ROLE_LABELS,
-  type ModeratorDetail as Detail,
-} from "@/lib/moderators";
+  type StaffDetail as Detail,
+} from "@/lib/staff";
 
-const LIST_PATH = "/admin/moderators" as const;
+const LIST_PATH = "/admin/staff" as const;
 const NOT_FOUND_STATUS = 404;
 const SERVICE_UNAVAILABLE_STATUS = 503;
 
 type Confirm = "delete" | "reset" | null;
 
 // Theo Figma "KDV / Chi tiết (kiểm duyệt viên)" và "(quản trị viên, không có nút)"
-export function ModeratorDetail() {
-  const { id } = useParams({ from: "/admin/moderators/$id" });
+export function StaffDetail() {
+  const { id } = useParams({ from: "/admin/staff/$id" });
   const navigate = useNavigate();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [isNotFound, setIsNotFound] = useState(false);
   const [confirm, setConfirm] = useState<Confirm>(null);
 
   const load = useCallback(() => {
-    api<Detail>(`/admin/moderators/${id}`, { auth: true })
+    api<Detail>(`/admin/staff/${id}`, { auth: true })
       .then((data) => {
         setDetail(data);
         setIsNotFound(false);
@@ -47,7 +47,7 @@ export function ModeratorDetail() {
 
   // Đã bị xóa (bởi người khác) trong lúc đang xem
   const handleGone = () => {
-    toast.error("Kiểm duyệt viên này không còn tồn tại");
+    toast.error("Tài khoản này không còn tồn tại");
     void navigate({ to: LIST_PATH });
   };
 
@@ -66,7 +66,7 @@ export function ModeratorDetail() {
       <>
         {back}
         <p className="mt-6 rounded-[20px] bg-white px-5 py-6 text-xl font-semibold sm:px-12 sm:py-11">
-          Không tìm thấy kiểm duyệt viên này.
+          Không tìm thấy tài khoản này.
         </p>
       </>
     );
@@ -76,8 +76,8 @@ export function ModeratorDetail() {
     return back;
   }
 
-  // Chỉ thao tác được trên KDV, không trên admin
-  const canManage = detail.role === "moderator";
+  // Chỉ thao tác được trên KDV và nhân viên kinh doanh, không trên admin
+  const canManage = detail.role !== "admin";
 
   return (
     <>
@@ -188,7 +188,7 @@ function DeleteDialog({
     setError(null);
 
     try {
-      await api(`/admin/moderators/${detail.id}`, {
+      await api(`/admin/staff/${detail.id}`, {
         method: "DELETE",
         auth: true,
       });
@@ -209,7 +209,7 @@ function DeleteDialog({
       {...dialog}
       width={560}
       title={`Xóa ${detail.name}?`}
-      description="Tài khoản sẽ bị xóa hẳn và không thể hoàn tác, kiểm duyệt viên sẽ nhận email thông báo. Nhớ gỡ ủy quyền Gmail của email này trên hộp thư BookStation."
+      description={`Tài khoản sẽ bị xóa hẳn và không thể hoàn tác, ${ROLE_LABELS[detail.role].toLowerCase()} sẽ nhận email thông báo. Nhớ gỡ ủy quyền Gmail của email này trên hộp thư BookStation.`}
     >
       {error && <FormMessage tone="error">{error}</FormMessage>}
       <div className="flex justify-end gap-3">
@@ -252,7 +252,7 @@ function ResetPasswordDialog({
 
     try {
       // Lỗi hiện ngay trong hộp thoại (có nút Thử lại) nên không cần toast
-      await api(`/admin/moderators/${detail.id}/reset-password`, {
+      await api(`/admin/staff/${detail.id}/reset-password`, {
         method: "POST",
         auth: true,
         silent: true,
@@ -281,7 +281,7 @@ function ResetPasswordDialog({
       onOpenChange={handleOpenChange}
       width={560}
       title="Đặt lại mật khẩu?"
-      description={`Mật khẩu hiện tại sẽ hết hiệu lực ngay và kiểm duyệt viên bị đăng xuất khỏi mọi thiết bị. Mật khẩu mới sẽ được gửi tới ${detail.email}.`}
+      description={`Mật khẩu hiện tại sẽ hết hiệu lực ngay và ${ROLE_LABELS[detail.role].toLowerCase()} bị đăng xuất khỏi mọi thiết bị. Mật khẩu mới sẽ được gửi tới ${detail.email}.`}
     >
       {error && (
         <p

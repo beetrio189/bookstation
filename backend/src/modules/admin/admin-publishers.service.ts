@@ -33,6 +33,7 @@ import { User } from '../users/entities/user.entity';
 import { CreatePublisherDto } from './dto/create-publisher.dto';
 import { SearchPageQuery } from '../../utils/dto/search-page.query';
 import { PasswordResetQuota } from './password-reset-quota';
+import { SettingsService } from '../settings/settings.service';
 import { writeSystemLog } from './write-system-log';
 
 export interface PublisherCreated {
@@ -121,6 +122,7 @@ export class AdminPublishersService {
     private readonly publishersRepository: Repository<Publisher>,
     private readonly mailQueueService: MailQueueService,
     @Inject(REDIS_CLIENT) redis: Redis,
+    private readonly settingsService: SettingsService,
   ) {
     this.resetQuota = new PasswordResetQuota(redis);
   }
@@ -316,7 +318,10 @@ export class AdminPublishersService {
     id: string,
     note: string,
   ): Promise<Record<string, never>> {
-    await this.resetQuota.take(`publisher:${id}`);
+    await this.resetQuota.take(
+      `publisher:${id}`,
+      await this.settingsService.get('passwordResetDailyLimit'),
+    );
 
     let publisher: LockedPublisher;
 

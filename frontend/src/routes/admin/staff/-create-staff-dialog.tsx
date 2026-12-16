@@ -2,18 +2,21 @@ import { CircleCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { actionButton, AppDialog } from "@/components/app-dialog";
 import { BoxedInput } from "@/components/boxed-input";
+import { BoxedSelect } from "@/components/boxed-select";
 import { FormMessage } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { api, ApiError, isSystemError } from "@/lib/api";
+import { ROLE_LABELS, type StaffRole } from "@/lib/staff";
 
 const EMAIL_ALREADY_EXISTS = 2000;
 
 type State =
   | { step: "form"; emailError?: string; formError?: string }
-  | { step: "done"; email: string };
+  | { step: "done"; email: string; role: StaffRole };
 
-// Theo Figma "KDV / Tạo (hộp thoại)", "(lỗi email đã có tài khoản)", "(thành công)"
-export function CreateModeratorDialog({
+// Theo Figma "KDV / Tạo (hộp thoại)", "(lỗi email đã có tài khoản)", "(thành công)";
+// thêm ô chọn vai trò: kiểm duyệt viên hoặc nhân viên kinh doanh
+export function CreateStaffDialog({
   open,
   onOpenChange,
   onCreated,
@@ -37,17 +40,18 @@ export function CreateModeratorDialog({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email")).trim();
+    const role = String(form.get("role")) as StaffRole;
 
     setIsPending(true);
     setState({ step: "form" });
 
     try {
-      await api("/admin/moderators", {
+      await api("/admin/staff", {
         method: "POST",
         auth: true,
-        body: { email, name: String(form.get("name")).trim() },
+        body: { role, email, name: String(form.get("name")).trim() },
       });
-      setState({ step: "done", email });
+      setState({ step: "done", email, role });
       onCreated();
     } catch (error) {
       // Lỗi hệ thống đã có toast (api.ts)
@@ -67,22 +71,24 @@ export function CreateModeratorDialog({
   };
 
   if (state.step === "done") {
+    const doneTitle = `Đã tạo ${ROLE_LABELS[state.role].toLowerCase()}`;
+
     return (
       <AppDialog
         open={open}
         onOpenChange={handleOpenChange}
-        title={<span className="sr-only">Đã tạo kiểm duyệt viên</span>}
+        title={<span className="sr-only">{doneTitle}</span>}
       >
         <div className="flex flex-col items-center gap-3.5 text-center">
           <CircleCheck className="size-14 text-primary" strokeWidth={1.75} />
-          <p className="text-[26px] font-bold">Đã tạo kiểm duyệt viên</p>
+          <p className="text-[26px] font-bold">{doneTitle}</p>
           <p className="text-[17px]/[1.4] font-medium">
             Mật khẩu đăng nhập đang được gửi tới {state.email}.
           </p>
         </div>
         <p className="rounded-xl bg-primary/10 px-4.5 py-3.5 text-base/[1.4] font-semibold">
           Nhớ vào Gmail của hộp thư BookStation để thêm ủy quyền cho email này,
-          kiểm duyệt viên mới đọc được thư của nhà xuất bản.
+          người này mới đọc được thư của nhà xuất bản.
         </p>
         <div className="flex justify-end">
           <Button
@@ -100,12 +106,16 @@ export function CreateModeratorDialog({
     <AppDialog
       open={open}
       onOpenChange={handleOpenChange}
-      title="Tạo kiểm duyệt viên"
+      title="Tạo tài khoản quản trị"
       description="Mật khẩu sẽ được tạo tự động và gửi tới email này."
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <BoxedSelect id="staff-role" name="role" label="Vai trò" required>
+          <option value="moderator">{ROLE_LABELS.moderator}</option>
+          <option value="sales">{ROLE_LABELS.sales}</option>
+        </BoxedSelect>
         <BoxedInput
-          id="moderator-email"
+          id="staff-email"
           name="email"
           type="email"
           label="Email"
@@ -116,7 +126,7 @@ export function CreateModeratorDialog({
           error={state.emailError}
         />
         <BoxedInput
-          id="moderator-name"
+          id="staff-name"
           name="name"
           label="Họ và tên"
           placeholder="Nguyễn Văn A"

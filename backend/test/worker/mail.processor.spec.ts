@@ -45,6 +45,8 @@ describe('MailProcessor', () => {
     sendPublisherUnlockedEmail: jest.fn(),
     sendPlanUpdatedEmail: jest.fn(),
     sendPlanDeletedEmail: jest.fn(),
+    sendSubscriptionExpiringEmail: jest.fn(),
+    sendSubscriptionExpiredEmail: jest.fn(),
   };
   const usersService = {
     setLocalPasswordHash: jest.fn(),
@@ -384,6 +386,64 @@ describe('MailProcessor', () => {
         'basic',
         new Date('2027-05-01T00:00:00.000Z'),
       );
+    });
+
+    it('sends the expiring notice with a real date', async () => {
+      await processor.process(
+        job(MailJob.SUBSCRIPTION_EXPIRING, {
+          ...DATA,
+          planName: 'Basic',
+          periodEndsAt: '2027-01-15T03:00:00.000Z',
+          daysLeft: 7,
+          bookCount: 1,
+          editorCount: 0,
+          freeBookLimit: 10,
+          freeEditorLimit: 1,
+        } as MailJobData),
+      );
+
+      expect(mailService.sendSubscriptionExpiringEmail).toHaveBeenCalledWith(
+        'a@example.com',
+        expect.objectContaining({
+          planName: 'Basic',
+          periodEndsAt: new Date('2027-01-15T03:00:00.000Z'),
+          daysLeft: 7,
+        }),
+      );
+    });
+
+    it('sends the expired notice, with the next plan only when there is one', async () => {
+      const base = {
+        ...DATA,
+        planName: 'Basic',
+        endedAt: '2027-01-15T03:00:00.000Z',
+        bookCount: 1,
+        editorCount: 0,
+        freeBookLimit: 10,
+        freeEditorLimit: 1,
+      };
+
+      await processor.process(
+        job(MailJob.SUBSCRIPTION_EXPIRED, base as MailJobData),
+      );
+      await processor.process(
+        job(MailJob.SUBSCRIPTION_EXPIRED, {
+          ...base,
+          nextPlanName: 'Advanced',
+          nextStartsAt: '2027-01-20T00:00:00.000Z',
+        } as MailJobData),
+      );
+
+      const calls = mailService.sendSubscriptionExpiredEmail.mock.calls as [
+        string,
+        { endedAt: Date; next?: unknown },
+      ][];
+      expect(calls[0][1].endedAt).toEqual(new Date('2027-01-15T03:00:00.000Z'));
+      expect(calls[0][1].next).toBeUndefined();
+      expect(calls[1][1].next).toEqual({
+        planName: 'Advanced',
+        startsAt: new Date('2027-01-20T00:00:00.000Z'),
+      });
     });
 
     it('logs the fan-out job without a user id', () => {

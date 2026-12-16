@@ -17,8 +17,6 @@ import { AdminBannedWordsController } from './admin-banned-words.controller';
 import { AdminEditorsController } from './admin-editors.controller';
 import { AdminEditorsService } from './admin-editors.service';
 import { AdminGenresController } from './admin-genres.controller';
-import { AdminModeratorsController } from './admin-moderators.controller';
-import { AdminModeratorsService } from './admin-moderators.service';
 import { AdminPlansController } from './admin-plans.controller';
 import { AdminPlansService } from './admin-plans.service';
 import { AdminPublishersController } from './admin-publishers.controller';
@@ -32,6 +30,11 @@ import { AdminReportsService } from './admin-reports.service';
 import { AdminReviewsController } from './admin-reviews.controller';
 import { AdminReviewsService } from './admin-reviews.service';
 import { AdminSubscriptionsController } from './admin-subscriptions.controller';
+import { SettingsModule } from '../settings/settings.module';
+import { AdminSettingsController } from './admin-settings.controller';
+import { AdminSettingsService } from './admin-settings.service';
+import { AdminStaffController } from './admin-staff.controller';
+import { AdminStaffService } from './admin-staff.service';
 import { AdminSubscriptionsService } from './admin-subscriptions.service';
 
 @Module({
@@ -50,9 +53,11 @@ import { AdminSubscriptionsService } from './admin-subscriptions.service';
     ]),
     MailQueueModule,
     GenresModule,
+    SettingsModule,
   ],
   controllers: [
-    AdminModeratorsController,
+    AdminStaffController,
+    AdminSettingsController,
     AdminPublishersController,
     AdminEditorsController,
     AdminPlansController,
@@ -65,7 +70,8 @@ import { AdminSubscriptionsService } from './admin-subscriptions.service';
     AdminBannedWordsController,
   ],
   providers: [
-    AdminModeratorsService,
+    AdminStaffService,
+    AdminSettingsService,
     AdminPublishersService,
     AdminEditorsService,
     AdminPlansService,

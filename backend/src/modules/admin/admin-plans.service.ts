@@ -6,6 +6,7 @@ import { SystemActionType } from '../../utils/enums/system-action-type.enum';
 import { AppException } from '../../utils/errors/app.exception';
 import { ERRORS } from '../../utils/errors/errors';
 import { MailQueueService } from '../mail/mail-queue.service';
+import { SettingsService } from '../settings/settings.service';
 import { Plan } from '../subscriptions/entities/plan.entity';
 import {
   findPlanSubscribers,
@@ -55,6 +56,7 @@ export class AdminPlansService {
     @InjectRepository(Plan)
     private readonly plansRepository: Repository<Plan>,
     private readonly mailQueueService: MailQueueService,
+    private readonly settingsService: SettingsService,
   ) {}
 
   /** Mọi gói, kể cả gói Free. Sắp theo thời hạn rồi giá: gói Free tự xuống cuối. */
@@ -75,6 +77,12 @@ export class AdminPlansService {
    * giữa các gói cùng tên không cần khớp nhau.
    */
   async create(actorId: string, dto: CreatePlanDto): Promise<PlanCreated> {
+    const allowed = await this.settingsService.get('planDurationMonths');
+
+    if (!allowed.includes(dto.durationMonths)) {
+      throw new AppException(ERRORS.PLAN_DURATION_NOT_ALLOWED);
+    }
+
     const savedDescription = dto.description || null;
 
     try {

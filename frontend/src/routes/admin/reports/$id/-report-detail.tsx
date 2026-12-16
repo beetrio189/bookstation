@@ -15,7 +15,7 @@ import {
 import { actionButton } from "@/components/app-dialog";
 import { Button } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api";
-import { formatDateTime } from "@/lib/moderators";
+import { formatDateTime } from "@/lib/staff";
 import { type AdminReportDetail, REPORT_DETAIL_TITLES } from "@/lib/reports";
 import { getRole } from "@/lib/session";
 import { Comment, StarText } from "../../../_reader/books/-book-reviews";

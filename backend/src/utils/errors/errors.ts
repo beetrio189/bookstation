@@ -146,6 +146,12 @@ export const ERRORS = {
     message:
       'Đã quá số lần đặt lại mật khẩu trong ngày, vui lòng thử lại sau 24 tiếng',
   },
+  // Thời hạn không nằm trong danh sách nhân viên kinh doanh cài (settings plan_duration_months)
+  PLAN_DURATION_NOT_ALLOWED: {
+    code: 3018,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Thời hạn này không còn được dùng, hãy tải lại trang',
+  },
   // Trùng cặp (tên gói, thời hạn)
   PLAN_ALREADY_EXISTS: {
     code: 3004,

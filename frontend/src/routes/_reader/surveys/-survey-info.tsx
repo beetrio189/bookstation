@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight, Timer } from "lucide-react";
 import type { ReactNode } from "react";
 import { PublisherLogo } from "@/components/reader/publisher-logo";
-import { formatDateTime } from "@/lib/moderators";
+import { formatDateTime } from "@/lib/staff";
 import { daysLeft } from "@/lib/reader";
 import type { ReaderSurvey } from "@/lib/reader-surveys";
 

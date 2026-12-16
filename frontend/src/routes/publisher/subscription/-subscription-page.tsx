@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Pagination } from "@/components/admin/pagination";
 import { SubscriptionHistoryTable } from "@/components/subscription-history-table";
 import { api } from "@/lib/api";
-import { formatDateTime } from "@/lib/moderators";
+import { formatDateTime } from "@/lib/staff";
 import { formatNumber, type CurrentSubscription } from "@/lib/plans";
 import {
   CONTACT_EMAIL,

@@ -58,7 +58,7 @@ export interface StatsReviewPage {
   next?: { afterId: string };
 }
 
-type CountedRole = "reader" | "editor" | "moderator" | "admin";
+type CountedRole = "reader" | "editor" | "moderator" | "sales" | "admin";
 
 export interface AdminStatsOverview {
   users: Record<CountedRole, { active: number; locked: number }>;

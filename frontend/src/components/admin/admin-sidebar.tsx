@@ -4,6 +4,7 @@ import {
   ChartLine,
   Flag,
   Package,
+  Settings,
   ShieldCheck,
   Tags,
   Users,
@@ -13,43 +14,70 @@ import {
   AreaSidebar,
   type AreaNavItem,
 } from "@/components/area-sidebar";
-import { getRole } from "@/lib/session";
+import { getRole, type Role } from "@/lib/session";
 
-const NAV: (AreaNavItem & {
-  // Chỉ KDV thấy (admin chỉ quản lý tài khoản)
-  moderatorOnly?: boolean;
-  // Chỉ admin thấy
-  adminOnly?: boolean;
-})[] = [
-  { to: "/admin/publishers", label: "Nhà xuất bản", icon: Building2 },
-  { to: "/admin/moderators", label: "Kiểm duyệt viên", icon: ShieldCheck },
-  { to: "/admin/readers", label: "Độc giả", icon: Users },
-  { to: "/admin/reports", label: "Khiếu nại", icon: Flag },
+type AdminRole = Extract<Role, "admin" | "moderator" | "sales">;
+
+// Mỗi mục ghi các role được vào. Dùng cho cả sidebar lẫn chặn URL (routes/admin/route.tsx)
+export const ADMIN_NAV: (AreaNavItem & { roles: AdminRole[] })[] = [
+  {
+    to: "/admin/publishers",
+    label: "Nhà xuất bản",
+    icon: Building2,
+    roles: ["admin", "moderator", "sales"],
+  },
+  {
+    to: "/admin/staff",
+    label: "Đội ngũ quản trị",
+    icon: ShieldCheck,
+    roles: ["admin", "moderator", "sales"],
+  },
+  {
+    to: "/admin/readers",
+    label: "Độc giả",
+    icon: Users,
+    roles: ["admin", "moderator"],
+  },
+  {
+    to: "/admin/reports",
+    label: "Khiếu nại",
+    icon: Flag,
+    roles: ["admin", "moderator"],
+  },
   {
     to: "/admin/plans",
     label: "Gói hội viên",
     icon: Package,
-    moderatorOnly: true,
+    roles: ["sales"],
   },
-  { to: "/admin/genres", label: "Thể loại", icon: Tags, moderatorOnly: true },
+  { to: "/admin/genres", label: "Thể loại", icon: Tags, roles: ["moderator"] },
   {
     to: "/admin/banned-words",
     label: "Từ ngữ cấm",
     icon: Ban,
-    moderatorOnly: true,
+    roles: ["moderator"],
   },
-  { to: "/admin/stats", label: "Thống kê", icon: ChartLine, adminOnly: true },
+  { to: "/admin/stats", label: "Thống kê", icon: ChartLine, roles: ["admin"] },
+  {
+    to: "/admin/settings",
+    label: "Cài đặt",
+    icon: Settings,
+    roles: ["admin", "moderator", "sales"],
+  },
 ];
 
+export const canOpenAdminItem = (
+  item: (typeof ADMIN_NAV)[number],
+  role: Role | null,
+) => (item.roles as (Role | null)[]).includes(role);
+
 function navProps() {
-  const isModerator = getRole() === "moderator";
+  const role = getRole();
 
   return {
     home: "/admin" as const,
     label: "QUẢN TRỊ",
-    items: NAV.filter((item) =>
-      isModerator ? !item.adminOnly : !item.moderatorOnly,
-    ),
+    items: ADMIN_NAV.filter((item) => canOpenAdminItem(item, role)),
   };
 }
 

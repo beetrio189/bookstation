@@ -4,4 +4,5 @@ export enum RoleCode {
   EDITOR = 'editor',
   ADMIN = 'admin',
   MODERATOR = 'moderator',
+  SALES = 'sales',
 }

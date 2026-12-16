@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { actionButton, AppDialog } from "@/components/app-dialog";
 import { BoxedInput } from "@/components/boxed-input";
 import { BoxedSelect } from "@/components/boxed-select";
@@ -14,7 +14,6 @@ import {
   isValidPlanName,
   normalizePlanName,
   PLAN_DESCRIPTION_MAX_LENGTH,
-  PLAN_DURATION_MONTHS,
   PLAN_ERROR_CODES,
   PLAN_NAME_MAX_LENGTH,
   PLAN_NUMBER_MAX,
@@ -23,6 +22,7 @@ import {
   planTitle,
   type PlanItem,
 } from "@/lib/plans";
+import { fetchSettings } from "@/lib/settings";
 
 const NOT_FOUND_STATUS = 404;
 const NOTE_MAX_LENGTH = 1000;
@@ -42,7 +42,7 @@ type Errors = Partial<Record<keyof Values | "form", string>>;
 
 const toValues = (plan?: PlanItem): Values => ({
   name: plan?.name ?? "",
-  durationMonths: String(plan?.durationMonths ?? PLAN_DURATION_MONTHS[0]),
+  durationMonths: plan?.durationMonths ? String(plan.durationMonths) : "",
   price: plan ? String(plan.price) : "",
   bookLimit: plan ? String(plan.bookLimit) : "",
   editorLimit: plan ? String(plan.editorLimit) : "",
@@ -123,6 +123,28 @@ export function PlanFormDialog({
   const [values, setValues] = useState(() => toValues(plan));
   const [errors, setErrors] = useState<Errors>({});
   const [isPending, setIsPending] = useState(false);
+  // Thêm gói: các thời hạn nhân viên kinh doanh cài ở trang Cài đặt
+  const [durations, setDurations] = useState<number[]>();
+
+  useEffect(() => {
+    if (isEdit) {
+      return;
+    }
+
+    fetchSettings()
+      .then(({ planDurationMonths = [] }) => {
+        setDurations(planDurationMonths);
+        setValues((current) =>
+          current.durationMonths
+            ? current
+            : {
+                ...current,
+                durationMonths: String(planDurationMonths[0] ?? ""),
+              },
+        );
+      })
+      .catch(() => undefined);
+  }, [isEdit]);
 
   const set =
     (field: keyof Values, digitsOnly = false) =>
@@ -166,6 +188,10 @@ export function PlanFormDialog({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const found = validate(values, isFree);
+
+    if (!isEdit && !values.durationMonths) {
+      found.form = "Chưa có thời hạn gói nào, hãy thêm ở trang Cài đặt";
+    }
 
     if (Object.keys(found).length > 0) {
       setErrors(found);
@@ -258,8 +284,10 @@ export function PlanFormDialog({
               label="Thời hạn"
               value={values.durationMonths}
               onChange={set("durationMonths")}
+              disabled={!durations}
             >
-              {PLAN_DURATION_MONTHS.map((months) => (
+              {!durations && <option value="">Đang tải...</option>}
+              {durations?.map((months) => (
                 <option key={months} value={months}>
                   {months} tháng
                 </option>

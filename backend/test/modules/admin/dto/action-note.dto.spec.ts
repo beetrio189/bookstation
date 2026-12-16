@@ -1,7 +1,10 @@
 import { ValidationPipe } from '@nestjs/common';
 import { validationExceptionFactory } from '../../../../src/utils/errors/validation-exception.factory';
 import { ActionNoteDto } from '../../../../src/modules/admin/dto/action-note.dto';
-import { CreateModeratorDto } from '../../../../src/modules/admin/dto/create-moderator.dto';
+import {
+  CreateAccountDto,
+  CreateStaffDto,
+} from '../../../../src/modules/admin/dto/create-staff.dto';
 
 const pipe = new ValidationPipe({
   transform: true,
@@ -35,9 +38,28 @@ describe('ActionNoteDto', () => {
     });
   });
 
-  it('is part of the create moderator body', async () => {
+  it('is part of the create account body', async () => {
     await expect(
-      validate(CreateModeratorDto, { email: 'kdv@bookstation.vn', name: 'A' }),
+      validate(CreateAccountDto, { email: 'kdv@bookstation.vn', name: 'A' }),
     ).resolves.toEqual({ email: 'kdv@bookstation.vn', name: 'A', note: '' });
   });
+
+  it.each(['moderator', 'sales'])('accepts staff role %s', async (role) => {
+    await expect(
+      validate(CreateStaffDto, { role, email: 'a@bookstation.vn', name: 'A' }),
+    ).resolves.toMatchObject({ role });
+  });
+
+  it.each([undefined, 'admin', 'reader'])(
+    'rejects staff role %s',
+    async (role) => {
+      await expect(
+        validate(CreateStaffDto, {
+          role,
+          email: 'a@bookstation.vn',
+          name: 'A',
+        }),
+      ).rejects.toMatchObject({ status: 400 });
+    },
+  );
 });

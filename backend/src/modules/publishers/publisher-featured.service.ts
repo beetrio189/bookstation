@@ -4,13 +4,14 @@ import { DataSource } from 'typeorm';
 import { BOOK_CARD_COLUMNS, BookCard, toBookCard } from '../books/book-card';
 import { Book } from '../books/entities/book.entity';
 import { REDIS_CLIENT } from '../redis/redis.module';
+import { SettingsService } from '../settings/settings.service';
 import { BookStatus } from '../../utils/enums/book-status.enum';
 import { ACTIVE_PERIOD } from '../subscriptions/plan-subscribers';
 import { Publisher } from './entities/publisher.entity';
 
-const CACHE_KEY = 'home:featured-publisher';
-const CACHE_TTL_SECONDS = 3600;
-const BOOKS_LIMIT = 7;
+export const FEATURED_PUBLISHER_CACHE_KEY = 'home:featured-publisher';
+// Khớp HOME_ROW_SIZE ở FE (trang chủ hiện 6 sách mỗi hàng)
+const BOOKS_LIMIT = 6;
 
 export interface FeaturedPublisher {
   publisher?: {
@@ -39,6 +40,7 @@ export class PublisherFeaturedService {
   constructor(
     private readonly dataSource: DataSource,
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
+    private readonly settingsService: SettingsService,
   ) {}
 
   async get(): Promise<FeaturedPublisher> {
@@ -51,7 +53,7 @@ export class PublisherFeaturedService {
         return { publisher, books: await this.newestBooks(publisher.id) };
       }
 
-      await this.redis.del(CACHE_KEY).catch(() => undefined);
+      await this.redis.del(FEATURED_PUBLISHER_CACHE_KEY).catch(() => undefined);
     }
 
     const pickedId = await this.drawPublisherId();
@@ -69,8 +71,13 @@ export class PublisherFeaturedService {
       return {};
     }
 
+    // Giữ NXB này trong số phút KDV cài (settings featured_publisher_cache_minutes)
+    const keepMinutes = await this.settingsService.get(
+      'featuredPublisherCacheMinutes',
+    );
+
     await this.redis
-      .set(CACHE_KEY, picked.id, 'EX', CACHE_TTL_SECONDS)
+      .set(FEATURED_PUBLISHER_CACHE_KEY, picked.id, 'EX', keepMinutes * 60)
       .catch((error: Error) =>
         this.logger.error(`Không lưu được NXB nổi bật: ${error.message}`),
       );
@@ -88,7 +95,7 @@ export class PublisherFeaturedService {
 
   private async readCache(): Promise<string | null> {
     try {
-      return await this.redis.get(CACHE_KEY);
+      return await this.redis.get(FEATURED_PUBLISHER_CACHE_KEY);
     } catch (error) {
       this.logger.error(
         `Không đọc được NXB nổi bật: ${(error as Error).message}`,

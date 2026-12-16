@@ -28,6 +28,8 @@ import { RatingProcessor } from './rating.processor';
 import { StatsProcessor } from './stats.processor';
 import { NewPasswordMailService } from '../modules/auth/new-password-mail.service';
 import { PlanNoticeService } from '../modules/subscriptions/plan-notice.service';
+import { SettingsModule } from '../modules/settings/settings.module';
+import { SubscriptionExpiryReminderService } from '../modules/subscriptions/subscription-expiry-reminder.service';
 import { SubscriptionSyncService } from '../modules/subscriptions/subscription-sync.service';
 import { TokenMailService } from '../modules/auth/token-mail.service';
 
@@ -44,6 +46,7 @@ import { TokenMailService } from '../modules/auth/token-mail.service';
     RatingQueueModule,
     PageViewsQueueModule,
     StatsQueueModule,
+    SettingsModule,
   ],
   providers: [
     MailProcessor,
@@ -58,6 +61,7 @@ import { TokenMailService } from '../modules/auth/token-mail.service';
     RatingProcessor,
     RatingScoresService,
     SubscriptionSyncService,
+    SubscriptionExpiryReminderService,
     PageViewsProcessor,
     PageViewsFlushService,
     StatsProcessor,

@@ -19,6 +19,8 @@ import {
   ReportClosedJobData,
   ReportReceivedJobData,
   ReviewDeletedJobData,
+  SubscriptionExpiredJobData,
+  SubscriptionExpiringJobData,
 } from './mail-queue.constants';
 
 @Injectable()
@@ -233,6 +235,20 @@ export class MailQueueService {
     await this.queue.addBulk(
       notices.map((data) => ({ name: MailJob.PLAN_DELETED_NOTICE, data })),
     );
+  }
+
+  async enqueueSubscriptionExpiringNotices(
+    notices: SubscriptionExpiringJobData[],
+  ): Promise<void> {
+    await this.queue.addBulk(
+      notices.map((data) => ({ name: MailJob.SUBSCRIPTION_EXPIRING, data })),
+    );
+  }
+
+  async enqueueSubscriptionExpiredNotice(
+    data: SubscriptionExpiredJobData,
+  ): Promise<void> {
+    await this.queue.add(MailJob.SUBSCRIPTION_EXPIRED, data);
   }
 
   async enqueueRatingRecalculateAlerts(

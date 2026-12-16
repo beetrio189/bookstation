@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { MailQueueService } from '../../../src/modules/mail/mail-queue.service';
 import { Publisher } from '../../../src/modules/publishers/entities/publisher.entity';
 import { activateSubscription } from '../../../src/modules/subscriptions/activate-subscription';
 import { Subscription } from '../../../src/modules/subscriptions/entities/subscription.entity';
@@ -49,13 +50,18 @@ describe('SubscriptionSyncService', () => {
   const outer = { createQueryBuilder: jest.fn() };
   const manager = {
     findOne: jest.fn(),
+    query: jest.fn(),
     createQueryBuilder: jest.fn(() => txQuery),
   };
+  const mailQueueService = { enqueueSubscriptionExpiredNotice: jest.fn() };
   const dataSource = {
     manager: outer,
     transaction: jest.fn((run: (m: typeof manager) => unknown) => run(manager)),
   } as unknown as DataSource;
-  const service = new SubscriptionSyncService(dataSource);
+  const service = new SubscriptionSyncService(
+    dataSource,
+    mailQueueService as unknown as MailQueueService,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -68,6 +74,7 @@ describe('SubscriptionSyncService', () => {
     dueQuery.getRawMany.mockResolvedValue([]);
     txQuery.execute.mockResolvedValue({ affected: 1 });
     txQuery.getExists.mockResolvedValue(true);
+    manager.query.mockResolvedValue([]);
   });
 
   it('picks at most 500 due rows per task, oldest first', async () => {
@@ -110,6 +117,117 @@ describe('SubscriptionSyncService', () => {
     expect(txQuery.andWhere).toHaveBeenCalledWith('period_ends_at <= now()');
   });
 
+  describe('expired mail', () => {
+    const ENDED_AT = new Date('2026-12-20T03:00:00Z');
+    const NOTICE = {
+      userId: 'owner-1',
+      email: 'nxb@example.com',
+      planName: 'Basic',
+      endedAt: ENDED_AT,
+      nextPlanName: null,
+      nextStartsAt: null,
+      bookCount: 12,
+      editorCount: 2,
+      freeBookLimit: 10,
+      freeEditorLimit: 1,
+    };
+
+    beforeEach(() => {
+      expiredQuery.getRawMany.mockResolvedValue([
+        { id: 'sub-1', publisherId: 'pub-1' },
+      ]);
+    });
+
+    it('emails the owner after the subscription ends', async () => {
+      manager.query.mockResolvedValue([NOTICE]);
+
+      await expect(service.sync()).resolves.toEqual({
+        ended: 1,
+        activated: 0,
+      });
+
+      expect(manager.query).toHaveBeenCalledWith(expect.any(String), [
+        'sub-1',
+        'active',
+      ]);
+      expect(
+        mailQueueService.enqueueSubscriptionExpiredNotice,
+      ).toHaveBeenCalledWith({
+        userId: 'owner-1',
+        email: 'nxb@example.com',
+        planName: 'Basic',
+        endedAt: '2026-12-20T03:00:00.000Z',
+        bookCount: 12,
+        editorCount: 2,
+        freeBookLimit: 10,
+        freeEditorLimit: 1,
+      });
+    });
+
+    it('mentions a scheduled plan that starts after the gap', async () => {
+      manager.query.mockResolvedValue([
+        {
+          ...NOTICE,
+          nextPlanName: 'Advanced',
+          nextStartsAt: new Date('2026-12-25T00:00:00Z'),
+        },
+      ]);
+
+      await service.sync();
+
+      expect(
+        mailQueueService.enqueueSubscriptionExpiredNotice,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          nextPlanName: 'Advanced',
+          nextStartsAt: '2026-12-25T00:00:00.000Z',
+        }),
+      );
+    });
+
+    it.each([
+      ['starts right when it ends', ENDED_AT],
+      ['starts before it ends', new Date('2026-12-19T00:00:00Z')],
+    ])('sends nothing when the scheduled plan %s', async (_, nextStartsAt) => {
+      manager.query.mockResolvedValue([
+        { ...NOTICE, nextPlanName: 'Advanced', nextStartsAt },
+      ]);
+
+      await expect(service.sync()).resolves.toEqual({
+        ended: 1,
+        activated: 0,
+      });
+      expect(
+        mailQueueService.enqueueSubscriptionExpiredNotice,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing to a locked publisher', async () => {
+      manager.query.mockResolvedValue([]);
+
+      await service.sync();
+
+      expect(
+        mailQueueService.enqueueSubscriptionExpiredNotice,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('still ends the subscription when the mail cannot be queued', async () => {
+      manager.query.mockResolvedValue([NOTICE]);
+      mailQueueService.enqueueSubscriptionExpiredNotice.mockRejectedValueOnce(
+        new Error('Redis down'),
+      );
+
+      await expect(service.sync()).resolves.toEqual({
+        ended: 1,
+        activated: 0,
+      });
+      expect(Logger.prototype.error).toHaveBeenCalledWith(
+        'Không đẩy được mail gói hết hạn cho nxb@example.com: Redis down',
+      );
+    });
+  });
+
   it('does not count a subscription an API changed meanwhile', async () => {
     expiredQuery.getRawMany.mockResolvedValue([
       { id: 'sub-1', publisherId: 'pub-1' },
@@ -126,6 +244,7 @@ describe('SubscriptionSyncService', () => {
 
     await expect(service.sync()).resolves.toEqual({ ended: 1, activated: 0 });
     expect(manager.findOne).not.toHaveBeenCalled();
+    expect(manager.query).not.toHaveBeenCalled();
   });
 
   it('activates a scheduled subscription that is still due after locking', async () => {

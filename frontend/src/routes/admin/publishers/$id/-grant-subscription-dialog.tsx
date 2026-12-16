@@ -107,7 +107,7 @@ export function GrantSubscriptionDialog({
       }));
     };
 
-  // Đổi gói thì điền lại giá theo giá gói (KDV sửa theo hóa đơn nếu khác)
+  // Đổi gói thì điền lại giá theo giá gói (nhân viên kinh doanh sửa theo hóa đơn nếu khác)
   const choosePlan = (event: { target: { value: string } }) => {
     const chosen = plans?.find((item) => item.id === event.target.value);
     setValues((current) => ({

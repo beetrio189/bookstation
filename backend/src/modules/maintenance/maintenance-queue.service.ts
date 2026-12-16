@@ -9,6 +9,7 @@ import {
 
 const EVERY_DAY_AT_MIDNIGHT = { pattern: '0 0 * * *', tz: 'Asia/Ho_Chi_Minh' };
 const EVERY_MINUTE = { pattern: '* * * * *' };
+const EVERY_DAY_AT_9AM = { pattern: '0 9 * * *', tz: 'Asia/Ho_Chi_Minh' };
 
 @Injectable()
 export class MaintenanceQueueService implements OnApplicationBootstrap {
@@ -33,6 +34,15 @@ export class MaintenanceQueueService implements OnApplicationBootstrap {
       {
         name: MaintenanceJob.SYNC_SUBSCRIPTIONS,
         opts: { ...DEFAULT_JOB_OPTIONS, attempts: 1 },
+      },
+    );
+
+    await this.queue.upsertJobScheduler(
+      MaintenanceJob.REMIND_EXPIRING_SUBSCRIPTIONS,
+      EVERY_DAY_AT_9AM,
+      {
+        name: MaintenanceJob.REMIND_EXPIRING_SUBSCRIPTIONS,
+        opts: DEFAULT_JOB_OPTIONS,
       },
     );
   }
