@@ -123,7 +123,7 @@ describe('AdminSettingsService', () => {
         actorId: 'sales-1',
         actorName: 'NVKD A',
         actionType: SystemActionType.SETTING_UPDATE,
-        targetId: '00000000-0000-0000-0000-000000000000',
+        targetId: null,
         targetName:
           'Thời hạn gói (tháng): 6, 12, 24 → 3, 12; Mốc nhắc gói sắp hết hạn (ngày): 30, 14, 7 → 7',
         note: '',

@@ -5,9 +5,8 @@ import { Roles } from '../../decorators/roles.decorator';
 import { RoleCode } from '../../utils/enums/role-code.enum';
 import type { AuthUser } from '../../utils/types/auth-user';
 import { AdminReviewsService } from './admin-reviews.service';
-import { RequiredNoteDto } from './dto/required-note.dto';
+import { DeleteReviewDto } from './dto/delete-review.dto';
 
-// Chỉ KDV xóa đánh giá (admin không)
 @Roles(RoleCode.MODERATOR)
 @Controller('admin/reviews')
 export class AdminReviewsController {
@@ -17,8 +16,8 @@ export class AdminReviewsController {
   remove(
     @CurrentUser() user: AuthUser,
     @IdParam() id: string,
-    @Body() dto: RequiredNoteDto,
+    @Body() dto: DeleteReviewDto,
   ) {
-    return this.reviewsService.remove(user.id, id, dto.note);
+    return this.reviewsService.remove(user.id, id, dto);
   }
 }

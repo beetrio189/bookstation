@@ -1,6 +1,7 @@
 import { DataSource, QueryFailedError } from 'typeorm';
 import { BookReviewsService } from '../../../src/modules/books/book-reviews.service';
 import { BookReviewSort } from '../../../src/modules/books/dto/book-reviews.query';
+import { ModerationQueueService } from '../../../src/modules/moderation/moderation-queue.service';
 import { Publisher } from '../../../src/modules/publishers/entities/publisher.entity';
 import { ERRORS } from '../../../src/utils/errors/errors';
 
@@ -30,12 +31,16 @@ describe('BookReviewsService', () => {
     update: jest.fn(),
     createQueryBuilder: jest.fn(() => queryBuilder),
   };
-  const service = new BookReviewsService({
-    manager,
-    transaction: jest.fn((work: (m: typeof manager) => unknown) =>
-      work(manager),
-    ),
-  } as unknown as DataSource);
+  const moderationQueueService = { enqueueReviewCheck: jest.fn() };
+  const service = new BookReviewsService(
+    {
+      manager,
+      transaction: jest.fn((work: (m: typeof manager) => unknown) =>
+        work(manager),
+      ),
+    } as unknown as DataSource,
+    moderationQueueService as unknown as ModerationQueueService,
+  );
 
   const bookId = '00000000-0000-7000-8000-00000000b00c';
   const createdAt = new Date('2026-11-30T01:00:00Z');
@@ -295,6 +300,9 @@ describe('BookReviewsService', () => {
         },
         book,
       });
+      expect(moderationQueueService.enqueueReviewCheck).toHaveBeenCalledWith(
+        saved.review,
+      );
     });
 
     it('stores an empty comment as null', async () => {
@@ -378,6 +386,9 @@ describe('BookReviewsService', () => {
       );
       expect(saved.book).toEqual(book);
       expect(saved.review).toMatchObject({ rating: 3, comment: 'Bình thường' });
+      expect(moderationQueueService.enqueueReviewCheck).toHaveBeenCalledWith(
+        saved.review,
+      );
     });
 
     it('only reads the book rating when the stars stay the same', async () => {

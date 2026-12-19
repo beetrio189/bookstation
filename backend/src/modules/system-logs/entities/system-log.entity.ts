@@ -7,7 +7,6 @@ import {
 } from 'typeorm';
 import { SystemActionType } from '../../../utils/enums/system-action-type.enum';
 
-// Không có khóa ngoại tới users: xóa hẳn người làm / người bị tác động thì log vẫn giữ uuid
 @Entity('system_logs')
 export class SystemLog {
   @PrimaryGeneratedColumn('uuid')
@@ -16,7 +15,6 @@ export class SystemLog {
   @Column({ name: 'actor_id', type: 'uuid' })
   actorId: string;
 
-  // Tên lúc ghi log: users.name, người làm là NXB thì publisher_name
   @Column({ name: 'actor_name', type: 'text' })
   actorName: string;
 
@@ -28,8 +26,8 @@ export class SystemLog {
   })
   actionType: SystemActionType;
 
-  @Column({ name: 'target_id', type: 'uuid' })
-  targetId: string;
+  @Column({ name: 'target_id', type: 'uuid', nullable: true })
+  targetId: string | null;
 
   /**
    * Tên lúc ghi log, tùy action_type: tài khoản = users.name, publisher_* =
@@ -38,7 +36,6 @@ export class SystemLog {
   @Column({ name: 'target_name', type: 'text' })
   targetName: string;
 
-  // Lý do do người làm nhập, có thể là chuỗi rỗng
   @Column({ type: 'text', default: '' })
   note: string;
 

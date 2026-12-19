@@ -97,6 +97,8 @@ export function ReportDetailPage() {
               <NewTabLink href={`/admin/readers/${detail.reporterId}`}>
                 {detail.reporterName}
               </NewTabLink>
+            ) : detail.reporterName === "Hệ thống moderation" ? (
+              detail.reporterName
             ) : (
               <DeletedName name={detail.reporterName} />
             )}
@@ -236,12 +238,13 @@ function CurrentReview({
           placeholder="VD: Lời lẽ xúc phạm"
           confirmLabel="Xóa đánh giá"
           kind="danger"
-          submit={(note) =>
+          classify={Boolean(target.comment)}
+          submit={(note, label) =>
             api(`/admin/reviews/${detail.targetId}`, {
               method: "DELETE",
               auth: true,
               silent: true,
-              body: { note },
+              body: { note, label: label ?? "other" },
             })
           }
           onDone={() => {

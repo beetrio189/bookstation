@@ -4,12 +4,15 @@ import { BookReview } from '../../../src/modules/books/entities/book-review.enti
 import { MailQueueService } from '../../../src/modules/mail/mail-queue.service';
 import { Publisher } from '../../../src/modules/publishers/entities/publisher.entity';
 import { SystemLog } from '../../../src/modules/system-logs/entities/system-log.entity';
+import { TrainingSample } from '../../../src/modules/training-samples/entities/training-sample.entity';
 import { SystemActionType } from '../../../src/utils/enums/system-action-type.enum';
+import { TrainingSampleLabel } from '../../../src/utils/enums/training-sample-label.enum';
 
 const REVIEW = {
   id: 'review-1',
   bookId: 'book-1',
   rating: 1,
+  comment: 'đồ ngu',
   userId: 'reader-1',
   userName: 'Độc giả A',
   notificationEmail: 'a@example.com',
@@ -67,7 +70,10 @@ describe('AdminReviewsService', () => {
     queryBuilder.getRawOne.mockResolvedValueOnce(REVIEW);
 
     await expect(
-      service.remove('kdv-1', 'review-1', 'Lời lẽ thô tục'),
+      service.remove('kdv-1', 'review-1', {
+        label: 'other',
+        note: 'Lời lẽ thô tục',
+      }),
     ).resolves.toEqual({});
 
     expect(queryBuilder.setLock).toHaveBeenCalledWith(
@@ -101,6 +107,45 @@ describe('AdminReviewsService', () => {
       bookTitle: 'Dế Mèn',
       reason: 'Lời lẽ thô tục',
     });
+    expect(manager.insert).not.toHaveBeenCalledWith(
+      TrainingSample,
+      expect.anything(),
+    );
+  });
+
+  it('copies the comment into training_samples and tags the log note for OFFENSIVE/HATE', async () => {
+    queryBuilder.getRawOne.mockResolvedValueOnce(REVIEW);
+
+    await service.remove('kdv-1', 'review-1', {
+      label: TrainingSampleLabel.HATE,
+      note: 'Công kích người khác',
+    });
+
+    expect(manager.insert).toHaveBeenCalledWith(TrainingSample, {
+      content: 'đồ ngu',
+      label: TrainingSampleLabel.HATE,
+    });
+    expect(manager.delete).toHaveBeenCalled();
+    expect(manager.insert).toHaveBeenCalledWith(
+      SystemLog,
+      expect.objectContaining({ note: '[HATE] Công kích người khác' }),
+    );
+    expect(mailQueueService.enqueueReviewDeletedEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: 'Công kích người khác' }),
+    );
+  });
+
+  it('rejects OFFENSIVE/HATE when the review has no comment', async () => {
+    queryBuilder.getRawOne.mockResolvedValueOnce({ ...REVIEW, comment: null });
+
+    await expect(
+      service.remove('kdv-1', 'review-1', {
+        label: TrainingSampleLabel.OFFENSIVE,
+        note: 'x',
+      }),
+    ).rejects.toMatchObject({ code: 5009 });
+    expect(manager.delete).not.toHaveBeenCalled();
+    expect(manager.insert).not.toHaveBeenCalled();
   });
 
   it('does not email an unverified address', async () => {
@@ -109,7 +154,7 @@ describe('AdminReviewsService', () => {
       notificationEmailVerified: false,
     });
 
-    await service.remove('kdv-1', 'review-1', 'x');
+    await service.remove('kdv-1', 'review-1', { label: 'other', note: 'x' });
 
     expect(manager.delete).toHaveBeenCalled();
     expect(mailQueueService.enqueueReviewDeletedEmail).not.toHaveBeenCalled();
@@ -119,7 +164,7 @@ describe('AdminReviewsService', () => {
     queryBuilder.getRawOne.mockResolvedValueOnce(undefined);
 
     await expect(
-      service.remove('kdv-1', 'review-1', 'x'),
+      service.remove('kdv-1', 'review-1', { label: 'other', note: 'x' }),
     ).rejects.toMatchObject({ code: 1003 });
     expect(manager.delete).not.toHaveBeenCalled();
     expect(manager.insert).not.toHaveBeenCalled();

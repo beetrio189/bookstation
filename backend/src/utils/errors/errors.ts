@@ -327,6 +327,12 @@ export const ERRORS = {
     status: HttpStatus.BAD_REQUEST,
     message: 'Lời bình chứa từ ngữ không phù hợp',
   },
+  // KDV xóa đánh giá chỉ có sao mà chọn OFFENSIVE/HATE (không có lời bình để gán nhãn)
+  REVIEW_NO_COMMENT: {
+    code: 5009,
+    status: HttpStatus.BAD_REQUEST,
+    message: 'Đánh giá này không có lời bình để phân loại',
+  },
   SURVEY_START_IN_PAST: {
     code: 6000,
     status: HttpStatus.BAD_REQUEST,

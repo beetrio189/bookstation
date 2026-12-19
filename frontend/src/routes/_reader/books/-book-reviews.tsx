@@ -515,12 +515,13 @@ function PinnedReviewBox({
           placeholder="VD: Lời lẽ xúc phạm"
           confirmLabel="Xóa đánh giá"
           kind="danger"
-          submit={(note) =>
+          classify={Boolean(review.comment)}
+          submit={(note, label) =>
             api(`/admin/reviews/${review.id}`, {
               method: "DELETE",
               auth: true,
               silent: true,
-              body: { note },
+              body: { note, label: label ?? "other" },
             })
           }
           onDone={() => {

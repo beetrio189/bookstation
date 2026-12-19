@@ -6,6 +6,7 @@ import { PublisherStatus } from '../../utils/enums/publisher-status.enum';
 import { AppException } from '../../utils/errors/app.exception';
 import { ERRORS } from '../../utils/errors/errors';
 import { cleanText } from '../banned-words/clean-text';
+import { ModerationQueueService } from '../moderation/moderation-queue.service';
 import { BannedWord } from '../banned-words/entities/banned-word.entity';
 import { Publisher } from '../publishers/entities/publisher.entity';
 import { User } from '../users/entities/user.entity';
@@ -109,7 +110,10 @@ export async function applyRatingChange(
 
 @Injectable()
 export class BookReviewsService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly moderationQueueService: ModerationQueueService,
+  ) {}
 
   /** Không có sách thì 404; sách bị ẩn hoặc NXB bị đình chỉ thì BOOK_HIDDEN (xóa đánh giá không gọi hàm này) */
   private async assertBookVisible(bookId: string): Promise<void> {
@@ -157,7 +161,7 @@ export class BookReviewsService {
    * Viết đánh giá: cập nhật điểm sách trước (khóa dòng sách, không có sách thì 404)
    * rồi thêm đánh giá; đã đánh giá sách này (unique (user_id, book_id)) thì 409 và
    * transaction trả lại điểm cũ. Lời bình rỗng lưu null. Trả kèm điểm mới để FE
-   * cập nhật luôn dòng điểm.
+   * cập nhật luôn dòng điểm. Sau commit đưa lời bình cho model chấm (không chờ).
    */
   async create(
     userId: string,
@@ -167,8 +171,10 @@ export class BookReviewsService {
     await this.assertBookVisible(bookId);
     await this.assertCommentAllowed(dto.comment);
 
+    let saved: SavedBookReview;
+
     try {
-      return await this.dataSource.transaction(async (manager) => {
+      saved = await this.dataSource.transaction(async (manager) => {
         const book = await applyRatingChange(manager, bookId, dto.rating, 1);
 
         if (!book) {
@@ -201,13 +207,18 @@ export class BookReviewsService {
       }
       throw error;
     }
+
+    await this.moderationQueueService.enqueueReviewCheck(saved.review);
+
+    return saved;
   }
 
   /**
    * Sửa đánh giá của mình (thay cả sao lẫn lời bình; không gửi lời bình = xóa lời bình).
    * Khóa đánh giá trước; chưa có thì 404 (FE dùng POST). Luôn lưu, kể cả giống hệt cũ
    * (updated_at đổi nên hiện "đã chỉnh sửa", chấp nhận). Sao không đổi thì không
-   * đụng điểm sách, chỉ đọc điểm hiện tại để trả về.
+   * đụng điểm sách, chỉ đọc điểm hiện tại để trả về. Sau commit đưa lời bình cho model
+   * chấm lại (không chờ).
    */
   async update(
     userId: string,
@@ -217,7 +228,7 @@ export class BookReviewsService {
     await this.assertBookVisible(bookId);
     await this.assertCommentAllowed(dto.comment);
 
-    return this.dataSource.transaction(async (manager) => {
+    const saved = await this.dataSource.transaction(async (manager) => {
       const review = await manager.findOne(BookReview, {
         where: { userId, bookId },
         lock: { mode: 'pessimistic_write' },
@@ -261,6 +272,10 @@ export class BookReviewsService {
         },
       };
     });
+
+    await this.moderationQueueService.enqueueReviewCheck(saved.review);
+
+    return saved;
   }
 
   /**

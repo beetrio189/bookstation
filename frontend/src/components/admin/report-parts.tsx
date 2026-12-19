@@ -219,13 +219,14 @@ export function ReportCloseActions({
 export const REPORT_ROW_CLASS =
   "flex flex-col gap-2 border-t border-foreground/8 px-5 py-4 hover:bg-foreground/3 xl:grid xl:items-center xl:gap-x-4 xl:px-7 xl:py-4.5";
 
-// Người gửi trong danh sách; đã bị xóa thì "Tên (đã xóa)"
+// Người gửi trong danh sách; đã bị xóa thì "Tên (đã xóa)". Khiếu nại do model lọc lời bình
+// tạo (không có reporterId, tên "Hệ thống moderation") thì chỉ hiện tên
 export function ReporterName({
   item,
 }: {
   item: { reporterId?: string; reporterName: string };
 }) {
-  return item.reporterId ? (
+  return item.reporterId || item.reporterName === "Hệ thống moderation" ? (
     <>{item.reporterName}</>
   ) : (
     <span className="text-foreground/50">

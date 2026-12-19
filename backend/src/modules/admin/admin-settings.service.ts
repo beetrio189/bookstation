@@ -16,8 +16,6 @@ import {
 } from '../settings/settings.constants';
 import { writeSystemLog } from './write-system-log';
 
-const NO_TARGET_ID = '00000000-0000-0000-0000-000000000000';
-
 export type SettingsView = Partial<SettingValues> & { updatedAt?: Date };
 
 const formatValue = (value: unknown) =>
@@ -109,7 +107,7 @@ export class AdminSettingsService {
 
         await writeSystemLog(manager, actorId, {
           actionType: SystemActionType.SETTING_UPDATE,
-          targetId: NO_TARGET_ID,
+          targetId: null,
           targetName: names
             .map(
               (name) =>

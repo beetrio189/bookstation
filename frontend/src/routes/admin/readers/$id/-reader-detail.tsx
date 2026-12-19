@@ -372,12 +372,13 @@ function ReaderReviews({
           placeholder="VD: Lời lẽ xúc phạm"
           confirmLabel="Xóa đánh giá"
           kind="danger"
-          submit={(note) =>
+          classify={Boolean(deleting.comment)}
+          submit={(note, label) =>
             api(`/admin/reviews/${deleting.id}`, {
               method: "DELETE",
               auth: true,
               silent: true,
-              body: { note },
+              body: { note, label: label ?? "other" },
             })
           }
           onDone={() => {

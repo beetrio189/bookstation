@@ -71,6 +71,26 @@ services:
       api:
         condition: service_healthy
 
+  # Lọc lời bình bằng ViHateT5 (CPU). Không mở cổng: chỉ worker gọi qua mạng nội bộ
+  # (http://moderation:8000). Lần đầu chạy tự tải model ~0,9 GB vào volume, mất vài phút.
+  moderation:
+    image: bookstation-moderation
+    build: ./moderation
+    restart: unless-stopped
+    volumes:
+      - moderation-models:/models
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 10s
+      start_period: 600s
+      retries: 6
+
   web:
     image: bookstation-web
     build: ./frontend
@@ -83,3 +103,4 @@ services:
 volumes:
   postgres-data:
   redis-data:
+  moderation-models:

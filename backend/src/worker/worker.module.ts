@@ -14,6 +14,8 @@ import { StatsQueueModule } from '../modules/stats/stats-queue.module';
 import { PageViewsFlushService } from '../modules/page-views/page-views-flush.service';
 import { PageViewsQueueModule } from '../modules/page-views/page-views-queue.module';
 import { MaintenanceQueueModule } from '../modules/maintenance/maintenance-queue.module';
+import { ModerationQueueModule } from '../modules/moderation/moderation-queue.module';
+import { ReviewModerationService } from '../modules/moderation/review-moderation.service';
 import { RatingQueueModule } from '../modules/rating/rating-queue.module';
 import { RatingScoresService } from '../modules/rating/rating-scores.service';
 import { RedisModule } from '../modules/redis/redis.module';
@@ -23,6 +25,7 @@ import { UsersService } from '../modules/users/users.service';
 import { CoverProcessor } from './cover.processor';
 import { MailProcessor } from './mail.processor';
 import { MaintenanceProcessor } from './maintenance.processor';
+import { ModerationProcessor } from './moderation.processor';
 import { PageViewsProcessor } from './page-views.processor';
 import { RatingProcessor } from './rating.processor';
 import { StatsProcessor } from './stats.processor';
@@ -46,6 +49,7 @@ import { TokenMailService } from '../modules/auth/token-mail.service';
     RatingQueueModule,
     PageViewsQueueModule,
     StatsQueueModule,
+    ModerationQueueModule,
     SettingsModule,
   ],
   providers: [
@@ -66,6 +70,8 @@ import { TokenMailService } from '../modules/auth/token-mail.service';
     PageViewsFlushService,
     StatsProcessor,
     RatingStatsRefreshService,
+    ModerationProcessor,
+    ReviewModerationService,
   ],
 })
 export class WorkerModule {}

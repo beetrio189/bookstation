@@ -8,7 +8,9 @@ import { applyRatingChange } from '../books/book-reviews.service';
 import { BookReview } from '../books/entities/book-review.entity';
 import { Book } from '../books/entities/book.entity';
 import { MailQueueService } from '../mail/mail-queue.service';
+import { TrainingSample } from '../training-samples/entities/training-sample.entity';
 import { User } from '../users/entities/user.entity';
+import { DeleteReviewDto } from './dto/delete-review.dto';
 import { writeSystemLog } from './write-system-log';
 
 @Injectable()
@@ -25,12 +27,14 @@ export class AdminReviewsService {
    * KDV xóa hẳn một đánh giá (cả sao lẫn lời bình), kể cả trên sách ẩn hay của NXB bị
    * đình chỉ. Khóa đánh giá trước rồi mới trừ điểm sách / NXB (cùng thứ tự với độc giả
    * tự xóa). Độc giả vẫn viết lại được đánh giá cho sách đó. Báo người viết qua mail
-   * nếu email đã xác minh.
+   * nếu email đã xác minh (lý do = note, không nhắc nhãn).
+   * Nhãn OFFENSIVE/HATE: chép lời bình vào training_samples cùng transaction và ghi
+   * nhãn vào đầu note của log ("[HATE] …"); đánh giá chỉ có sao thì 400. other: như cũ.
    */
   async remove(
     actorId: string,
     id: string,
-    note: string,
+    dto: DeleteReviewDto,
   ): Promise<Record<string, never>> {
     const review = await this.reviewsRepository.manager.transaction(
       async (manager) => {
@@ -41,6 +45,7 @@ export class AdminReviewsService {
           .select('review.id', 'id')
           .addSelect('review.book_id', 'bookId')
           .addSelect('review.rating', 'rating')
+          .addSelect('review.comment', 'comment')
           .addSelect('user.id', 'userId')
           .addSelect('user.name', 'userName')
           .addSelect('user.notification_email', 'notificationEmail')
@@ -55,6 +60,7 @@ export class AdminReviewsService {
             id: string;
             bookId: string;
             rating: number;
+            comment: string | null;
             userId: string;
             userName: string;
             notificationEmail: string;
@@ -66,6 +72,17 @@ export class AdminReviewsService {
           throw new AppException(ERRORS.NOT_FOUND);
         }
 
+        if (dto.label !== 'other') {
+          if (!review.comment) {
+            throw new AppException(ERRORS.REVIEW_NO_COMMENT);
+          }
+
+          await manager.insert(TrainingSample, {
+            content: review.comment,
+            label: dto.label,
+          });
+        }
+
         await manager.delete(BookReview, { id });
         await applyRatingChange(manager, review.bookId, -review.rating, -1);
 
@@ -73,7 +90,10 @@ export class AdminReviewsService {
           actionType: SystemActionType.REVIEW_DELETION,
           targetId: id,
           targetName: `${review.userName} tại ${review.bookTitle}`,
-          note,
+          note:
+            dto.label === 'other'
+              ? dto.note
+              : `[${dto.label.toUpperCase()}] ${dto.note}`,
         });
 
         return review;
@@ -86,7 +106,7 @@ export class AdminReviewsService {
           userId: review.userId,
           email: review.notificationEmail,
           bookTitle: review.bookTitle,
-          reason: note,
+          reason: dto.note,
         });
       } catch (error) {
         this.logger.error(error);

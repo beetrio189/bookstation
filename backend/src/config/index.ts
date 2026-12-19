@@ -22,6 +22,8 @@ const envSchema = z
     CLOUDINARY_CLOUD_NAME: z.string().min(1),
     CLOUDINARY_API_KEY: z.string().min(1),
     CLOUDINARY_API_SECRET: z.string().min(1),
+    // Container lọc lời bình (ViHateT5), chỉ trong mạng nội bộ docker-compose
+    MODERATION_URL: z.url().default('http://moderation:8000'),
   })
   .superRefine((value, context) => {
     if (value.RESEND_API_KEY && !value.MAIL_FROM) {
@@ -75,6 +77,7 @@ export const env = {
   cloudinaryCloudName: parsed.data.CLOUDINARY_CLOUD_NAME,
   cloudinaryApiKey: parsed.data.CLOUDINARY_API_KEY,
   cloudinaryApiSecret: parsed.data.CLOUDINARY_API_SECRET,
+  moderationUrl: parsed.data.MODERATION_URL,
   googleRedirectUri:
     parsed.data.GOOGLE_REDIRECT_URI ??
     `http://localhost:${parsed.data.PORT}/api/auth/google/callback`,
